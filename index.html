@@ -579,8 +579,11 @@ function configureMap(map){
 const other=(e,v)=>e.a===v?e.b:e.a;
 function fresh(cfg){
  cfg.endMode??=cfg.radius>=3?'build':'points';cfg.target??=cfg.guild?9:10;cfg.mode??='classic';const map=generateMap(cfg.radius);configureMap(map);const count=cfg.seats.length,deck=shuffle([...Array(14).fill('knight'),...Array(5).fill('vp'),'roads','roads','plenty','plenty','monopoly','monopoly',...(cfg.mode==='war'?Array(6).fill('bribe'):[])]);
- return {version:3,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),rev:0,cfg,map,count,p:0,round:1,turn:0,phase:'village',step:0,anchor:null,bandit:tiles.find(t=>t.b===5).id,homes:{},roads:{},bags:cfg.seats.map(bag),hands:cfg.seats.map(()=>[]),deck,bank:Array(5).fill(19),knights:Array(count).fill(0),army:null,longest:null,lengths:Array(count).fill(0),prestige:Array(count).fill(0),order:0,commissioned:false,played:false,free:0,after:'action',victims:[],discard:[],offer:null,dice:null,log:['Die Gründung beginnt.'],event:0,deliveries:[],winner:null,armies:{}};
+ const g={version:3,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),rev:0,cfg,map,count,p:0,round:1,turn:0,phase:'village',step:0,anchor:null,bandit:tiles.find(t=>t.b===5).id,homes:{},roads:{},bags:cfg.seats.map(bag),hands:cfg.seats.map(()=>[]),deck,bank:Array(5).fill(19),knights:Array(count).fill(0),army:null,longest:null,lengths:Array(count).fill(0),prestige:Array(count).fill(0),order:0,commissioned:false,played:false,free:0,after:'action',victims:[],discard:[],offer:null,dice:null,log:['Die Gründung beginnt.'],event:0,deliveries:[],winner:null,armies:{}};
+ // Zufällige Zugreihenfolge: bestimmt, wer zuerst gründet und wer die Partie beginnt.
+ g.seq=shuffle([...Array(count).keys()]);g.p=g.seq[0];g.log=['Zugreihenfolge: '+g.seq.map(q=>cfg.seats[q].name).join(' → ')+'. '+cfg.seats[g.seq[0]].name+' beginnt.'];return g
 }
+const SEQ=()=>s?.seq||[...Array(s?.count||0).keys()];
 // Bester Tauschkurs eines Hauses für einen Rohstoff: Bank 4:1 (Zünfte 3:1), Schiff 3:1 allgemein oder 2:1 für seine Ware.
 function rate(p,i){let r=s.cfg.guild?3:4;for(const pt of s.map.ports){const e=edges[pt.e];if(s.homes[e.a]?.p===p||s.homes[e.b]?.p===p){if(pt.r<0)r=Math.min(r,3);else if(pt.r===i)r=Math.min(r,2)}}return r}
 const goal=()=>s.cfg.target??(s.cfg.guild?9:10);
@@ -632,7 +635,7 @@ function build(k,id){
  if(!setup&&!free){moveGoods(s.bags[s.p],s.bank,recipes[k]);addVec(ST().spent[s.p],recipes[k])}if(k!=='road')s.lastHome=s.round;ST().built[s.p][k]++;if(k==='road')s.roads[id]=s.p;else s.homes[id]={p:s.p,level:k==='city'?2:1};
  writeLog(who(s.p)+' baut '+({road:'eine Strasse',village:'eine Siedlung',city:'eine Stadt'})[k]+'.');
  if(setup&&k==='village'){s.anchor=id;s.phase='road';if(s.step>=s.count){let gains=bag();for(const tid of vertices[id].ts){const t=tiles[tid];if(t.b<5&&s.bank[t.b]>0){grant(s.p,t.b,1);gains[t.b]++;statGot(s.p,t.b,1,'start')}}writeLog('Zweite Siedlung · '+(costText(gains)||'kein Ertrag'))}}
- else if(setup){s.step++;s.anchor=null;if(s.step===s.count*2){s.p=0;s.phase='roll'}else{s.p=s.step<s.count?s.step:2*s.count-1-s.step;s.phase='village'}}
+ else if(setup){s.step++;s.anchor=null;if(s.step===s.count*2){s.p=SEQ()[0];s.phase='roll'}else{s.p=SEQ()[s.step<s.count?s.step:2*s.count-1-s.step];s.phase='village'}}
  else{if(free&&(--s.free===0||!candidates('road').length))s.phase=s.after;s.lengths=s.cfg.seats.map((_,p)=>roadLength(p));s.longest=titleHolder(s.lengths,5,s.longest)}return true;
 }
 function rollDice(a,b){
@@ -656,7 +659,7 @@ function playCard(k,rs){let hand=s.hands[s.p],i=hand.findIndex(c=>c.k===k&&c.bor
  else if(k==='bribe'){s.after=s.phase;s.phase='bandit'}
  else if(k==='roads'){if(!candidates('road').length)return false;s.after=s.phase;s.phase='free';s.free=2}else return false;
  hand.splice(i,1);s.played=true;{const P=ST().played[s.p];P[k]=(P[k]||0)+1}writeLog(who(s.p)+' spielt '+cardNames[k]+'.');return true}
-function steal(v){if(!s.victims.includes(v))return false;const hand=s.bags[v],r=sample(hand.flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){hand[r]--;s.bags[s.p][r]++;const S=ST();S.stolen[s.p]++;S.robbed[v]++;S.gave[v][r]++;statGot(s.p,r,1,'steal')}s.victims=[];s.phase=s.after;return true}
+function steal(v){if(!s.victims.includes(v))return false;const hand=s.bags[v],r=sample(hand.flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){hand[r]--;s.bags[s.p][r]++;s.lastSteal={n:(s.lastSteal?.n||0)+1,from:v,to:s.p,r,t:s.bandit};writeLog(who(s.p)+' raubt '+who(v)+' 1 '+names[r]+'.');const S=ST();S.stolen[s.p]++;S.robbed[v]++;S.gave[v][r]++;statGot(s.p,r,1,'steal')}s.victims=[];s.phase=s.after;return true}
 function decision(){if(s.phase==='discard')return s.discard.findIndex(Boolean);return s.p}
 function apply(p,a){
  if(!a||!Number.isInteger(p)||p<0||p>=s.count||s.phase==='won')return false;
@@ -686,7 +689,7 @@ function apply(p,a){
  if(a.type==='offer'){if(!tradeVec(a.give,a.want)||!enough(s.bags[p],a.give))return false;
  writeLog(who(p)+(s.trade?' ändert sein Angebot.':' legt ein Angebot auf den Tisch.'));s.trade={from:p,give:a.give.slice(),want:a.want.slice(),res:{},n:(s.tradeCount=(s.tradeCount||0)+1),until:s.cfg.kind==='online'?Date.now()+30000:0};return true}
  if(a.type==='commission'&&s.cfg.guild&&!s.commissioned){const cost=orderCosts[s.order%5];if(!enough(s.bags[p],cost))return false;moveGoods(s.bags[p],s.bank,cost);addVec(ST().spent[p],cost);s.order++;s.commissioned=true;s.prestige[p]+=2;return true}
- if(a.type==='end'){s.p=(p+1)%s.count;s.turn++;if(!s.p){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
+ if(a.type==='end'){{const q=SEQ();s.p=q[(q.indexOf(p)+1)%s.count]}s.turn++;if(s.p===SEQ()[0]){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
 }
 const palette=[['#93a96f','#647e53'],['#c18b62','#ad7753'],['#a9bb79','#819b61'],['#d9ba71','#bc9c55'],['#a0aaa0','#7e8a80'],['#c4ad81','#a9936c']];
 const hex=Array.from({length:6},(_,i)=>{let a=(60*i-90)*Math.PI/180;return [R*Math.cos(a),R*Math.sin(a)].map(v=>v.toFixed(2)).join(',')}).join(' ');
@@ -1002,7 +1005,7 @@ function drawMap(){
  collectAmbient();cullTiles()}
  // Figuren und Bauten in Teilebenen: nur die Ebene, die sich wirklich geändert hat, wird neu aufgebaut.
  // (Ein Marsch baut nur die Armeen neu, ein Wurf gar nichts, eine neue Siedlung Häuser und Arbeiter.)
- if(!el('pRoads')){el('pieces').innerHTML='<g id="pRoads"></g><g id="pFolk"></g><g id="pBack"></g><g id="pHomes"></g><g id="pArmy"></g><g id="pFight" pointer-events="none"></g><g id="pMarks"></g>';pieceKeys={}}
+ if(!el('pRoads')){el('pieces').innerHTML='<g id="pRoads"></g><g id="pFolk"></g><g id="pBack"></g><g id="pHomes"></g><g id="pArmy"></g><g id="pFight" pointer-events="none"></g><g id="pMarks"></g><g id="pFly" pointer-events="none"></g>';pieceKeys={}}
  const k=buildMode(),hk=JSON.stringify(s.homes),ak=war()?JSON.stringify(s.armies||{}):'',put=(id,key,html)=>{if(pieceKeys[id]===key)return false;pieceKeys[id]=key;el(id).innerHTML=html();return true};
  put('pRoads',mapKey+JSON.stringify(s.roads),()=>{let m='',sh='',top='';for(const [id,p] of Object.entries(s.roads)){const e=edges[id],a=vertices[e.a],b=vertices[e.b],d='M'+a.x+' '+a.y+'L'+b.x+' '+b.y;sh+=path(d,'none','stroke="#1f2b1d" stroke-opacity=".22" stroke-width="9.5" stroke-linecap="round" transform="translate(.6 1.6)"');m+=path(d,'none','stroke="'+colours[p]+'" stroke-width="9" stroke-linecap="round"')+path(d,'none','stroke="#4e4231" stroke-width="6.4" stroke-linecap="round"');top+=path(d,'none','stroke="#cdb88a" stroke-width="5.2" stroke-linecap="round"')+path(d,'none','stroke="#a88f62" stroke-width="3.4" stroke-dasharray="2.1 1.3"')+path(d,'none','stroke="#efe2bd" stroke-opacity=".55" stroke-width="1" stroke-dasharray="1.6 1.8" transform="translate(-.4 -.9)"')+path(d,'none','stroke="'+colours[p]+'" stroke-width="2.3" stroke-dasharray="8 6" stroke-dashoffset="3" stroke-linecap="round"')}return sh+m+top});
  // Jede Figur bekommt eine Gruppe: Figur + Kopien der Bäume/Felsen, die gerade vor ihr stehen (so wirkt sie dahinter).
@@ -1673,7 +1676,7 @@ function scheduleAI(){clearTimeout(aiTimer);if(menuOpen||s.phase==='won'||(net&&
 function refresh(){
  if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
  {const tc=el('tradeCard'),o=s.trade,me=viewer(),open=!!o,forMe=open&&o.from!==me&&me>=0&&me<s.count&&!o.res?.[me];tc.classList.toggle('offer',forMe||open&&o.from===me);
-  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();
+  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();
  if(!net&&s.cfg.kind==='local'){let next=decision();if(s.trade){const q=s.cfg.seats.findIndex((h,i)=>!h.ai&&i!==s.trade.from&&!s.trade.res[i]);if(q>=0)next=q}
  if(!seatAI(next)&&front!==next){front=-2;drawMap();panel();dialog('Gerät weitergeben','<p>Jetzt übernimmt <b>'+esc(who(next))+'</b>.</p><button class="primary" id="handoff">Ich bin '+esc(who(next))+'</button>',true);el('handoff').onclick=()=>{front=next;closeDialog();refresh()};return}}
  drawMap();panel();soundEvents();warEvents();const tv=viewer(),view=el('dlg').open?el('dlg').dataset.view:'';
@@ -1688,7 +1691,31 @@ function refresh(){
 setInterval(()=>{if(!s?.trade?.until||menuOpen)return;const left=Math.max(0,Math.ceil((s.trade.until-Date.now())/1000)),sp=el('tradeTimer');if(sp)sp.textContent=left+' s';
  if(net?.host&&net.active&&left<=0){let any=false;for(let q=0;q<s.count;q++)if(q!==s.trade.from&&!s.trade.res[q]){s.trade.res[q]={st:'decline',auto:true};any=true}if(any){writeLog('Zeit abgelaufen: offene Antworten gelten als Ablehnung.');changed()}}},500);
 function saveLocal(){try{return JSON.parse(localStorage.getItem(STORE))}catch{return null}}
-function loadMatch(game){rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
+
+// Raub für alle sichtbar: Karte springt aus dem Haus des Opfers, hüpft zum Banditenzelt und fliegt in das nächste Haus des Diebs.
+function stealFx(){const L=s?.lastSteal;if(!L)return;const key=(s.id||'')+':'+L.n;if(key===stealSeen)return;stealSeen=key;const layer=el('pFly');if(!layer)return;
+ const t=tiles[L.t]||tiles[s.bandit],tent={x:t.x,y:t.y-6},homes=p=>Object.entries(s.homes).filter(([v,h])=>h.p===p).map(([v])=>vertices[+v]),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const vic=homes(L.from).filter(v=>t.vs.includes(v.id)).sort((a,b)=>d(a,tent)-d(b,tent))[0]||homes(L.from).sort((a,b)=>d(a,tent)-d(b,tent))[0]||tent,
+  dst=homes(L.to).sort((a,b)=>d(a,tent)-d(b,tent))[0]||tent,cf=colours[L.from],ct=colours[L.to];
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.innerHTML='<circle class="r1" r="10" fill="none" stroke="'+cf+'" stroke-width="3"/><circle class="r2" r="10" fill="none" stroke="'+ct+'" stroke-width="3"/>'
+  +'<g class="tag1"><rect x="-17" y="-9" width="34" height="17" rx="8.5" fill="#3a1d14" stroke="'+cf+'" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="11" fill="#ffd0c2">−1</text></g>'
+  +'<g class="tag2"><rect x="-17" y="-9" width="34" height="17" rx="8.5" fill="#163a3f" stroke="'+ct+'" stroke-width="1.6"/><text y="4.2" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="11" fill="#d8f5d0">+1</text></g>'
+  +'<g class="trail"></g><g class="card"><ellipse class="sh" cy="16" rx="9" ry="3" fill="#000" opacity=".25"/><g class="body"><rect x="-10" y="-13" width="20" height="26" rx="3.5" fill="#f7efd6" stroke="'+ct+'" stroke-width="2"/><rect x="-7.5" y="-10.5" width="15" height="21" rx="2" fill="none" stroke="#c9b98f" stroke-width=".7"/>'+svg('res'+L.r,-8.5,-8.5,.68)+'</g></g>';
+ layer.appendChild(g);g.querySelector('.card').dataset.k=1.5;for(const c of g.querySelectorAll('.tag1,.tag2,.r1,.r2'))c.dataset.k=1.35;const card=g.querySelector('.card'),body=g.querySelector('.body'),sh=g.querySelector('.sh'),r1=g.querySelector('.r1'),r2=g.querySelector('.r2'),t1=g.querySelector('.tag1'),t2=g.querySelector('.tag2'),trail=g.querySelector('.trail');
+ const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,arc=(a,b,k,h)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k-Math.sin(Math.PI*k)*h}),set=(n,x,y,sc=1,op=1)=>{n.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(sc*(+n.dataset.k||1)).toFixed(3)+')');n.setAttribute('opacity',op.toFixed(2))};
+ const T0=performance.now(),A=500,B=1050,C=2350,END=3100,far=d(tent,dst);let lastTrail=0;try{playEffect('bandit',{level:.5})}catch{}
+ set(r2,dst.x,dst.y,1,0);set(t2,dst.x,dst.y-30,1,0);
+ (function step(now){const e=now-T0;
+  if(e<A){const k=e/A;set(r1,vic.x,vic.y,1+k*1.6,1-k);set(t1,vic.x,vic.y-30-k*6,1,Math.min(1,k*3));const p=arc(vic,vic,k,22);set(card,vic.x,vic.y-6-Math.sin(Math.PI*Math.min(1,k*1.4))*16,.4+.6*Math.min(1,k*2.2),1)}
+  else if(e<B){const k=ease((e-A)/(B-A)),p=arc({x:vic.x,y:vic.y-6},tent,k,26);set(card,p.x,p.y,1,1);set(t1,vic.x,vic.y-36,1,1-(e-A)/(B-A)*.4);r1.setAttribute('opacity','0')}
+  else if(e<C){const k=ease((e-B)/(C-B)),p=arc(tent,dst,k,Math.min(80,30+far*.35));set(card,p.x,p.y,1+Math.sin(Math.PI*k)*.25,1);body.setAttribute('transform','rotate('+(Math.sin(k*Math.PI*2)*14).toFixed(1)+')');sh.setAttribute('cy',(16+Math.sin(Math.PI*k)*Math.min(80,30+far*.35)).toFixed(1));
+   set(t1,vic.x,vic.y-36,1,Math.max(0,.6-(e-B)/600));if(e-lastTrail>45){lastTrail=e;const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('cx',p.x.toFixed(1));dot.setAttribute('cy',p.y.toFixed(1));dot.setAttribute('r','2.6');dot.setAttribute('fill','#f3e2a6');dot.dataset.t=e;trail.appendChild(dot)}}
+  else{const k=Math.min(1,(e-C)/(END-C));set(card,dst.x,dst.y-6-k*4,1-k*.7,1-k);set(r2,dst.x,dst.y,1+k*1.8,1-k);set(t2,dst.x,dst.y-30-k*8,1,k<.15?k/.15:1-Math.max(0,(k-.6)/.4));body.removeAttribute('transform');set(t1,vic.x,vic.y-36,1,0)}
+  for(const dot of [...trail.children]){const a=(e-+dot.dataset.t)/420;if(a>=1)dot.remove();else{dot.setAttribute('opacity',(1-a).toFixed(2));dot.setAttribute('r',(2.6*(1-a*.6)).toFixed(2))}}
+  if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+let stealSeen='';
+function loadMatch(game){stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
 function closeDialog(){const d=el('dlg');if(d.open)d.close();d.classList.remove('setup','tradeview');d.dataset.lock='';d.dataset.view=''}
 function dialog(title,html,lock=false,view=''){const d=el('dlg');el('dTitle').textContent=title;el('dBody').innerHTML=html;d.dataset.lock=lock?'1':'';d.dataset.view=view;el('close').hidden=lock;d.classList.toggle('setup',view==='setup');d.classList.toggle('tradeview',view==='trade');d.classList.toggle('statsview',view==='stats');if(!d.open)d.showModal()}
 el('dlg').addEventListener('cancel',e=>{if(el('dlg').dataset.lock)e.preventDefault()});
@@ -1710,7 +1737,7 @@ function panel(){
  el('builds').innerHTML=['road','village','city'].map(k=>'<button class="build" data-build="'+k+'" '+(active&&!s.trade&&phase==='action'&&enough(s.bags[s.p],recipes[k])&&candidates(k).length?'':'disabled')+' title="'+costText(recipes[k])+'">'+mini(({road:'roadIcon',village:'house',city:'chapel'})[k],k==='road'?'0 0 32 24':'0 0 40 40')+labels[k]+' '+(limits[k]-used(k))+'</button>').join('');
  el('troops').innerHTML=war()?'<div class="troophead"><span class="smallcap">Truppen · je 2 Figuren</span><small>'+(own?unitCount(p):0)+' / '+UNIT_CAP+'</small></div><div class="builds troops">'+BUY.map(k=>'<button class="build troop" data-recruit="'+k+'" '+(active&&!s.trade&&phase==='action'&&enough(s.bags[s.p],UNIT[k].cost)&&unitCount(s.p)+2<=UNIT_CAP&&recruitSpots(s.p).length?'':'disabled')+' title="'+costText(UNIT[k].cost)+'">'+unitIcon(k,s.p,30)+'<span>'+UNIT[k].name+'</span><small>'+costText(UNIT[k].cost)+'</small></button>').join('')+'</div>':'';
  el('guild').hidden=!s.cfg.guild;el('guild').disabled=!(active&&phase==='action'&&!s.trade&&!s.commissioned&&enough(s.bags[s.p],orderCosts[s.order%5]));el('cards').disabled=!own;el('trade').disabled=!own;
- el('roster').innerHTML=s.cfg.seats.map((h,i)=>'<div class="seatline"><span><i class="flag" style="--flag:'+colours[i]+'"></i>'+esc(h.name)+(h.ai?' · KI':'')+'</span><span class="seatcards">'+handCount(i)+' Rohstoffe · '+devCount(i)+' Karten <b>'+points(i,p===i||phase==='won')+' SP</b></span></div>').join('')+'<p class="section-help">Entwicklungskarten im Stapel · '+s.deck.length+'</p>';
+ el('roster').innerHTML='<p class="section-help">Zugreihenfolge: '+SEQ().map(q=>esc(who(q))).join(' → ')+'</p>'+SEQ().map(i=>[s.cfg.seats[i],i]).map(([h,i])=>'<div class="seatline"><span><i class="flag" style="--flag:'+colours[i]+'"></i>'+esc(h.name)+(h.ai?' · KI':'')+'</span><span class="seatcards">'+handCount(i)+' Rohstoffe · '+devCount(i)+' Karten <b>'+points(i,p===i||phase==='won')+' SP</b></span></div>').join('')+'<p class="section-help">Entwicklungskarten im Stapel · '+s.deck.length+'</p>';
  el('log').innerHTML=s.log.slice(0,8).map(l=>'<li>'+esc(l)+'</li>').join('');el('notice').textContent=notice||saveWarning;
  const b=el('hudBtn');b.disabled=false;
  b.classList.toggle('dupe',isPhone&&(!active||!({roll:1,action:1,free:1,victim:1,discard:1})[phase])&&phase!=='won'&&!s.trade&&!mode);b.textContent=phase==='won'?'Ergebnis':s.trade?'Handelstisch':!active?'Spielrat':mode?'Abbrechen':({roll:'Würfeln',action:'Zug beenden',free:'Verzichten',victim:'Spieler wählen',discard:'Abgeben'})[phase]||'Spielrat';
@@ -1729,7 +1756,7 @@ let draft=null,bankSel={g:-1,t:-1};
 const cards=i=>s.counts?.[i]??total(s.bags[i]);
 const chips=v=>v.map((n,i)=>n?'<span class="chip">'+mini('res'+i)+n+'</span>':'').join('')||'<span class="chip">–</span>';
 // Du sitzt unten, die Bank oben gegenüber; die übrigen Häuser in Zugreihenfolge links und rechts.
-function seatOrder(p){const others=Array.from({length:s.count-1},(_,k)=>(p+1+k)%s.count),kl=Math.ceil(others.length/2),kr=others.length-kl,out=[{a:90,who:p},{a:270,who:'bank'}];
+function seatOrder(p){const q=SEQ(),ix=Math.max(0,q.indexOf(p)),others=Array.from({length:s.count-1},(_,k)=>q[(ix+1+k)%s.count]),kl=Math.ceil(others.length/2),kr=others.length-kl,out=[{a:90,who:p},{a:270,who:'bank'}];
  others.forEach((q,i)=>out.push({a:i<kl?90+180*(i+1)/(kl+1):270+180*(i-kl+1)/(kr+1),who:q}));return out}
 // ---------- Würfelfenster und Schlussstatistik ----------
 const DIE_PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
@@ -1839,7 +1866,7 @@ function updateStock(){const box=el('stockStrip'),p=viewer();if(!box)return;
  el('stockToggle').innerHTML=stockOpen?'<span aria-hidden="true">▴</span>':'Lager <b>'+sum+'</b> · ★ <b>'+pts[p]+'</b> <span aria-hidden="true">▾</span>';
  el('ssItems').innerHTML=stockOpen?names.map((n,i)=>{const d=stockPrev&&stockPrev.p===p?b[i]-stockPrev.b[i]:0;return '<span class="ss'+(b[i]?'':' none')+(d>0?' up':d<0?' down':'')+'" title="'+n+'">'+mini('res'+i)+'<b>'+b[i]+'</b>'+(d?'<i>'+(d>0?'+':'')+d+'</i>':'')+'</span>'}).join('')+'<span class="ss sum'+(sum>7?' warn':'')+'" title="Rohstoffe gesamt'+(sum>7?' – bei einer 7 musst du die Hälfte abgeben':'')+'">Σ <b>'+sum+'</b></span>'
   // Punkte aller Spieler: offen sichtbare Punkte; deine verdeckten Siegpunktkarten siehst nur du
-  +'<span class="ss-pts" title="Siegpunkte (Ziel '+target+')">'+pts.map((n,q)=>'<span class="sp'+(q===s.p?' turn':'')+(q===p?' me':'')+'" style="--c:'+colours[q]+'" title="'+esc(who(q))+(q===p?' (du)':'')+': '+n+' von '+target+' Punkten'+(q===p&&hid?' – davon '+hid+' verdeckte Siegpunktkarte'+(hid>1?'n':'')+', die nur du siehst':'')+(q===s.p?' · am Zug':'')+'"><i></i><b>'+(q===p?n-hid:n)+'</b>'+(q===p&&hid?'<small>+'+hid+'</small>':'')+(buildEnd()?'<span class="sph'+(homesBuilt(q)>=HOMES_ALL-1?' near':'')+'" title="'+homesBuilt(q)+' von 9 Häusern gebaut">⌂'+homesBuilt(q)+'</span>':'')+(q!==p?'<span class="spc'+(handCount(q)>7?' over':'')+'" title="'+handCount(q)+' Rohstoffkarten'+(handCount(q)>7?' – muss bei einer 7 abgeben':'')+', '+devCount(q)+' Entwicklungskarten">'+cardGlyph(false)+handCount(q)+cardGlyph(true)+devCount(q)+'</span>':'')+'</span>').join('')+(buildEnd()?'':'<span class="sp-goal">/'+target+'</span>')+'</span>':'';
+  +'<span class="ss-pts" title="Siegpunkte (Ziel '+target+')">'+SEQ().map(q=>[pts[q],q]).map(([n,q])=>'<span class="sp'+(q===s.p?' turn':'')+(q===p?' me':'')+'" style="--c:'+colours[q]+'" title="'+esc(who(q))+(q===p?' (du)':'')+': '+n+' von '+target+' Punkten'+(q===p&&hid?' – davon '+hid+' verdeckte Siegpunktkarte'+(hid>1?'n':'')+', die nur du siehst':'')+(q===s.p?' · am Zug':'')+'"><i></i><b>'+(q===p?n-hid:n)+'</b>'+(q===p&&hid?'<small>+'+hid+'</small>':'')+(buildEnd()?'<span class="sph'+(homesBuilt(q)>=HOMES_ALL-1?' near':'')+'" title="'+homesBuilt(q)+' von 9 Häusern gebaut">⌂'+homesBuilt(q)+'</span>':'')+(q!==p?'<span class="spc'+(handCount(q)>7?' over':'')+'" title="'+handCount(q)+' Rohstoffkarten'+(handCount(q)>7?' – muss bei einer 7 abgeben':'')+', '+devCount(q)+' Entwicklungskarten">'+cardGlyph(false)+handCount(q)+cardGlyph(true)+devCount(q)+'</span>':'')+'</span>').join('')+(buildEnd()?'':'<span class="sp-goal">/'+target+'</span>')+'</span>':'';
  stockPrev={p,b:b.slice()}}
 el('diceChip').onclick=()=>{rollsOpen=!rollsOpen;stockKey='';updateStock();renderRolls()};
 el('stockToggle').onclick=()=>{stockOpen=!stockOpen;try{localStorage.setItem('siedlerreiche.stock',stockOpen?'auf':'zu')}catch{}stockKey='';updateStock()};
