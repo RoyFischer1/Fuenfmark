@@ -115,6 +115,99 @@ body.phone .awards li>b,body.phone .awards .aw-names{border-bottom:0}
 .r-out{stroke:#2a261d;stroke-width:calc(8.6px * var(--rs,1))}
 .r-col{stroke-width:calc(6.2px * var(--rs,1))}
 .r-hi{stroke:#fff;stroke-opacity:.32;stroke-width:calc(1.5px * var(--rs,1))}
+
+/* ===== Schmalere Ränder ===== */
+body:not(.phone) header{height:42px;padding-top:0;padding-bottom:0}
+body:not(.phone) .brand{font-size:20px}body:not(.phone) .brand svg{height:28px;width:24px}
+body:not(.phone) header button{padding-top:4px;padding-bottom:4px;min-height:0}
+body:not(.phone) main{height:calc(100dvh - 42px)}
+body:not(.phone) .hud{bottom:10px;padding:5px 8px;gap:8px}
+body:not(.phone) .map-title{top:56px}
+body.phone header{height:calc(34px + env(safe-area-inset-top))}
+body.phone main{height:calc(100dvh - 34px - env(safe-area-inset-top))}
+body.phone .hud{padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom));gap:4px 8px}
+body.phone .dock button,body.phone #hudBtn{min-height:38px;padding:5px 8px}
+/* ===== Hofleiste ===== */
+#stockStrip{backdrop-filter:none;-webkit-backdrop-filter:none;contain:layout paint;height:auto;min-height:0;top:6px;padding:5px 6px 5px 6px;gap:6px;border-radius:14px;background:rgba(17,40,43,.95);border-color:#7b8e6b;align-items:center;max-width:calc(100% - 120px)}
+#stockStrip.closed{padding:4px 6px}
+#stockStrip #ssItems{display:flex;align-items:center;gap:8px;min-width:0}
+#stockStrip .hres{display:flex;gap:4px}
+#stockStrip .hr{position:relative;display:grid;grid-template-columns:auto auto;align-items:center;justify-items:center;gap:0 4px;min-width:46px;padding:3px 6px 2px;border-radius:8px;background:#ffffff10;border-bottom:3px solid var(--rc,#d9c79a);transition:opacity .2s}
+#stockStrip .hr svg{width:20px;height:20px}
+#stockStrip .hr b{font-size:17px;line-height:1;color:#fff8e6;font-variant-numeric:tabular-nums}
+#stockStrip .hr small{grid-column:1/-1;white-space:nowrap;font-size:9.5px;letter-spacing:.04em;color:#c9d3c4;line-height:1.2}
+#stockStrip .hr.zero{opacity:.45}
+#stockStrip .hr.hsum{border-bottom-color:#e8dcb8;background:#ffffff08;min-width:40px;grid-template-columns:auto}
+#stockStrip .hr.hsum.warn{border-bottom-color:#ff9a5c;background:#ff7a3a22}#stockStrip .hr.hsum.warn b,#stockStrip .hr.hsum.warn small{color:#ffbf8a}
+#stockStrip .hr i{position:absolute;top:-9px;right:-5px;font-style:normal;font-size:10px;font-weight:700;padding:0 4px;border-radius:7px;animation:ssPop 2.2s ease-out forwards}
+#stockStrip .hr.up i{background:#2f7a3a;color:#fff}#stockStrip .hr.down i{background:#b03030;color:#fff}
+#stockStrip .hr.bump{animation:hrBump .45s ease-out}
+@keyframes hrBump{0%{transform:scale(1)}35%{transform:scale(1.22);background:#ffffff38}100%{transform:scale(1)}}
+#stockStrip .hpl{display:flex;align-items:stretch;gap:4px;padding-left:8px;border-left:1px solid #5d7068}
+#stockStrip .hp{display:grid;gap:1px;padding:3px 7px 3px 8px;border-radius:8px;background:#ffffff0c;border:1px solid transparent;border-left:4px solid var(--c);min-width:0}
+#stockStrip .hp.turn{background:#f0cf7a26;border-color:#f0cf7a;border-left-color:var(--c);box-shadow:0 0 0 1px #f0cf7a55,0 0 10px #f0cf7a55}
+#stockStrip .hp-name{display:flex;align-items:center;gap:4px;font-size:11.5px;color:#dfe6da;white-space:nowrap;max-width:118px}
+#stockStrip .hp-name em{font-style:normal;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#stockStrip .hp-name u{text-decoration:none;font-size:9.5px;padding:0 4px;border-radius:5px;background:#ffffff22;color:#fff}
+#stockStrip .hp-arrow{color:#f0cf7a;font-size:9px;animation:hpTurn 1.2s ease-in-out infinite}
+@keyframes hpTurn{50%{opacity:.35;transform:translateX(2px)}}
+#stockStrip .hp-stats{display:flex;align-items:center;gap:7px;font-size:12px;color:#c9d3c4;white-space:nowrap}
+#stockStrip .hp-stats b{color:#fff8e6;font-size:13px;margin-left:2px;font-variant-numeric:tabular-nums}
+#stockStrip .hp-pts{color:#f0cf7a}#stockStrip .hp-pts b{font-size:15px}
+#stockStrip .hp-pts small{color:#ffd98a;font-weight:700;margin-left:1px}
+#stockStrip .hp-cards svg,#stockStrip .hp-dev svg{width:9px;height:12px;vertical-align:-1px}
+#stockStrip .hp-cards.over b{color:#ffb070}
+#stockStrip .hp-die{display:inline-flex;align-items:center;gap:2px;padding:0 4px;border-radius:6px;background:#ffffff12}
+#stockStrip .hp-die.last{background:#f0cf7a33;outline:1px solid #f0cf7a88}
+#stockStrip .hp-die.seven b{color:#ff9a8a}#stockStrip .hp-die.none{color:#7f8f88}
+#stockStrip .hgoal{align-self:center;font-size:10.5px;color:#9fb0a6;white-space:nowrap;padding-left:2px}
+#stockStrip .hturn{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:8px;background:#f0cf7a22;border-left:4px solid var(--c);font-size:12px;white-space:nowrap}
+#stockStrip .hturn em{font-style:normal;font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#stockStrip.closed .hr{min-width:0;padding:2px 5px 1px;border-bottom-width:2px}#stockStrip.closed .hr svg{width:16px;height:16px}#stockStrip.closed .hr b{font-size:14px}
+#stockStrip #stockToggle{order:3;align-self:stretch;padding:0 6px;font-size:13px}
+#stockStrip #diceChip{order:-1;align-self:stretch;padding:2px 6px}
+/* Handy: zwei Zeilen, volle Breite */
+body.phone #stockStrip{left:6px;right:58px;transform:none;max-width:none;padding:4px;flex-wrap:nowrap}
+body.phone #stockStrip #ssItems{flex-direction:column;align-items:stretch;gap:4px;flex:1}
+body.phone #stockStrip .hres{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+body.phone #stockStrip .hr{min-width:0;padding:2px 2px 1px;gap:0 2px}
+body.phone #stockStrip .hr svg{width:16px;height:16px}body.phone #stockStrip .hr b{font-size:15px}body.phone #stockStrip .hr small{font-size:8.5px}
+body.phone #stockStrip .hpl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px 0 0;border-left:0;border-top:1px solid #5d7068;gap:3px}
+body.phone #stockStrip .hp{padding:2px 5px 2px 6px}
+body.phone #stockStrip .hp-name{max-width:none;font-size:11px}
+body.phone #stockStrip .hp-stats{gap:5px;font-size:11px}
+body.phone #stockStrip .hgoal{display:none}
+body.phone #stockStrip.closed #ssItems{flex-direction:row;align-items:center}
+body.phone #stockStrip.closed .hres{display:flex;gap:3px}
+body.phone #stockStrip .hturn{font-size:11px;padding:2px 6px;min-width:0}
+body.phone #stockStrip #diceChip{display:none}
+/* Ertragskarten */
+#gainFx{position:fixed;inset:0;pointer-events:none;z-index:40}
+.gcard{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:9px;background:linear-gradient(180deg,#fffaf0,#f1e6c8);border:2px solid var(--rc);box-shadow:0 6px 16px #0006,inset 0 0 0 3px #fff8;will-change:transform,opacity}
+.gcard svg{width:56%;height:auto}.gcard b{font-size:11px;color:#3b3326;letter-spacing:.02em}
+/* Handel: Geben / Bekommen */
+.tx{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tx-col{border-radius:10px;padding:6px 8px;border:1px solid}
+.tx-col.give{background:#fbeee8;border-color:#e3b9a8}.tx-col.want{background:#ecf5e6;border-color:#b5d2a6}
+.tx-h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;margin:0 0 4px;letter-spacing:.02em}
+.tx-col.give .tx-h{color:#9a3d22}.tx-col.want .tx-h{color:#2f6b3a}
+.tx-ar{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font-size:12px}
+.tx-col.give .tx-ar{background:#b5502e}.tx-col.want .tx-ar{background:#3d8a4a}
+.txr{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px;border-radius:7px;border-left:3px solid transparent}
+.txr.on{background:#ffffffaa;border-left-color:var(--rc)}
+.txn{display:flex;align-items:center;gap:6px;min-width:0}.txn svg{width:22px;height:22px;flex:none}
+.txn span{display:grid;line-height:1.15}.txn b{font-size:13px}.txn small{font-size:11px;color:#7b705d}
+.tx-sum{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 2px;flex-wrap:wrap}
+.tx-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;border:1px solid}
+.tx-pill small{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.tx-pill.give{background:#fbeee8;border-color:#e3b9a8}.tx-pill.give small{color:#9a3d22}
+.tx-pill.want{background:#ecf5e6;border-color:#b5d2a6}.tx-pill.want small{color:#2f6b3a}
+.tx-sum.big .tx-pill{padding:8px 14px}.tx-sum.big .chip{font-size:15px}
+.tx-swap{font-size:18px;color:#8a7a5a}
+.tx-ended{margin-top:6px;padding:6px 10px;border-radius:8px;background:#fbeee8;color:#7a3a22;font-size:12.5px}
+.bubble .bl{display:inline-block;min-width:30px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;opacity:.75}
+.stockbar .stock{padding:4px 8px;border-radius:8px;background:#f6efdc}
+body.phone .tx{grid-template-columns:1fr;gap:6px}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-foot"><ellipse cy="3" rx="5" ry="4" fill="#101b19" opacity=".6"/><path d="M-2 3v4m4-4v4" stroke="#211c17" stroke-width="2"/><rect x="-4" y="-2" width="8" height="7" rx="2" fill="currentColor" stroke="#1c2423" stroke-width="1"/><circle cy="-3" r="2.8" fill="#d1ba95" stroke="#2c2924"/></g>
@@ -672,11 +765,14 @@ function playCard(k,rs){let hand=s.hands[s.p],i=hand.findIndex(c=>c.k===k&&c.bor
  hand.splice(i,1);s.played=true;{const P=ST().played[s.p];P[k]=(P[k]||0)+1}writeLog(who(s.p)+' spielt '+cardNames[k]+'.');return true}
 function steal(v){if(!s.victims.includes(v))return false;const hand=s.bags[v],r=sample(hand.flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){hand[r]--;s.bags[s.p][r]++;s.lastSteal={n:(s.lastSteal?.n||0)+1,from:v,to:s.p,r,t:s.bandit};writeLog(who(s.p)+' raubt '+who(v)+' 1 '+names[r]+'.');const S=ST();S.stolen[s.p]++;S.robbed[v]++;S.gave[v][r]++;statGot(s.p,r,1,'steal')}s.victims=[];s.phase=s.after;return true}
 function decision(){if(s.phase==='discard')return s.discard.findIndex(Boolean);return s.p}
+// Haben alle abgelehnt (selbst, mangels Rohstoffen oder durch Zeitablauf), ist das Angebot vom Tisch.
+function tradeSettle(){const o=s.trade;if(!o)return;const others=[...Array(s.count).keys()].filter(q=>q!==o.from);if(!others.every(q=>o.res[q]?.st==='decline'))return;
+ const lack=others.filter(q=>o.res[q].auto==='lack').length;s.tradeEnd={n:o.n,from:o.from,lack,all:others.length};writeLog('Niemand nimmt das Angebot von '+who(o.from)+' an'+(lack?' ('+lack+'× fehlen die Rohstoffe)':'')+'.');s.trade=null}
 function apply(p,a){
  if(!a||!Number.isInteger(p)||p<0||p>=s.count||s.phase==='won')return false;
  // Handelstisch: Mitspieler antworten (annehmen, ablehnen, Gegenangebot); nur das Haus am Zug schliesst einen Handel ab.
  if(a.type==='respond'||a.type==='counter'){const o=s.trade;if(!o||p===o.from)return false;
- if(a.type==='respond'){if(a.yes&&!enough(s.bags[p],o.want))return false;o.res[p]={st:a.yes?'accept':'decline'};return true}
+ if(a.type==='respond'){if(a.yes&&!enough(s.bags[p],o.want))return false;o.res[p]={st:a.yes?'accept':'decline'};tradeSettle();return true}
  if(!tradeVec(a.give,a.want)||!enough(s.bags[p],a.give))return false;o.res[p]={st:'counter',give:a.give.slice(),want:a.want.slice()};writeLog(who(p)+' macht ein Gegenangebot.');return true}
  if(p!==decision())return false;
  if(s.trade){
@@ -698,7 +794,7 @@ function apply(p,a){
  if(a.type==='march')return war()&&Number.isInteger(a.from)&&Number.isInteger(a.to)&&march(p,a.from,a.to,a.sel);
  if(a.type==='bank')return bankTrade(a.i,a.j);
  if(a.type==='offer'){if(!tradeVec(a.give,a.want)||!enough(s.bags[p],a.give))return false;
- writeLog(who(p)+(s.trade?' ändert sein Angebot.':' legt ein Angebot auf den Tisch.'));s.trade={from:p,give:a.give.slice(),want:a.want.slice(),res:{},n:(s.tradeCount=(s.tradeCount||0)+1),until:s.cfg.kind==='online'?Date.now()+30000:0};return true}
+ writeLog(who(p)+(s.trade?' ändert sein Angebot.':' legt ein Angebot auf den Tisch.'));s.trade={from:p,give:a.give.slice(),want:a.want.slice(),res:{},n:(s.tradeCount=(s.tradeCount||0)+1),until:Date.now()+20000};for(let q=0;q<s.count;q++)if(q!==p&&!enough(s.bags[q],a.want))s.trade.res[q]={st:'decline',auto:'lack'};tradeSettle();return true}
  if(a.type==='commission'&&s.cfg.guild&&!s.commissioned){const cost=orderCosts[s.order%5];if(!enough(s.bags[p],cost))return false;moveGoods(s.bags[p],s.bank,cost);addVec(ST().spent[p],cost);s.order++;s.commissioned=true;s.prestige[p]+=2;return true}
  if(a.type==='end'){{const q=SEQ();s.p=q[(q.indexOf(p)+1)%s.count]}s.turn++;if(s.p===SEQ()[0]){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
 }
@@ -1692,20 +1788,21 @@ function scheduleAI(){clearTimeout(aiTimer);if(menuOpen||s.phase==='won'||(net&&
 function refresh(){
  if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
  {const tc=el('tradeCard'),o=s.trade,me=viewer(),open=!!o,forMe=open&&o.from!==me&&me>=0&&me<s.count&&!o.res?.[me];tc.classList.toggle('offer',forMe||open&&o.from===me);
-  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();
+  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();gainFx();
  if(!net&&s.cfg.kind==='local'){let next=decision();if(s.trade){const q=s.cfg.seats.findIndex((h,i)=>!h.ai&&i!==s.trade.from&&!s.trade.res[i]);if(q>=0)next=q}
  if(!seatAI(next)&&front!==next){front=-2;drawMap();panel();dialog('Gerät weitergeben','<p>Jetzt übernimmt <b>'+esc(who(next))+'</b>.</p><button class="primary" id="handoff">Ich bin '+esc(who(next))+'</button>',true);el('handoff').onclick=()=>{front=next;closeDialog();refresh()};return}}
  drawMap();panel();soundEvents();warEvents();const tv=viewer(),view=el('dlg').open?el('dlg').dataset.view:'';
  if(s.trade&&tv>=0&&tv<s.count&&!seatAI(tv)&&(view==='trade'||tv===s.trade.from||!s.trade.res[tv]))tradeDialog();
  else if(view==='trade'&&canAct()&&s.phase==='action')tradeDialog();
+ else if(view==='trade'&&!s.trade)closeDialog();
  else if(canAct()&&s.phase==='discard')discardDialog();
  else if(canAct()&&s.phase==='victim')victimDialog();
  else if(['trade','discard','victim','cards'].includes(view))closeDialog();
  scheduleAI();setTimeout(checkTips,450)
 }
-// Online-Handel: nach 30 Sekunden gilt keine Antwort als Ablehnung (entscheidet der Spielleiter).
+// Handel: nach 20 Sekunden gilt keine Antwort als Ablehnung (online entscheidet der Spielleiter).
 setInterval(()=>{if(!s?.trade?.until||menuOpen)return;const left=Math.max(0,Math.ceil((s.trade.until-Date.now())/1000)),sp=el('tradeTimer');if(sp)sp.textContent=left+' s';
- if(net?.host&&net.active&&left<=0){let any=false;for(let q=0;q<s.count;q++)if(q!==s.trade.from&&!s.trade.res[q]){s.trade.res[q]={st:'decline',auto:true};any=true}if(any){writeLog('Zeit abgelaufen: offene Antworten gelten als Ablehnung.');changed()}}},500);
+ if((!net||net.host&&net.active)&&left<=0){let any=false;for(let q=0;q<s.count;q++)if(q!==s.trade.from&&!s.trade.res[q]){s.trade.res[q]={st:'decline',auto:true};any=true}if(any){writeLog('Zeit abgelaufen: offene Antworten gelten als Ablehnung.');tradeSettle();changed()}}},500);
 function saveLocal(){try{return JSON.parse(localStorage.getItem(STORE))}catch{return null}}
 
 // Raub für alle sichtbar: Karte springt aus dem Haus des Opfers, hüpft zum Banditenzelt und fliegt in das nächste Haus des Diebs.
@@ -1730,12 +1827,25 @@ function stealFx(){const L=s?.lastSteal;if(!L)return;const key=(s.id||'')+':'+L.
   else{const k=Math.min(1,(e-C)/(END-C));set(card,dst.x,dst.y-6-k*4,1-k*.7,1-k);set(r2,dst.x,dst.y,1+k*1.8,1-k);set(t2,dst.x,dst.y-30-k*8,1,k<.15?k/.15:1-Math.max(0,(k-.6)/.4));body.removeAttribute('transform');set(t1,vic.x,vic.y-36,1,0)}
   for(const dot of [...trail.children]){const a=(e-+dot.dataset.t)/420;if(a>=1)dot.remove();else{dot.setAttribute('opacity',(1-a).toFixed(2));dot.setAttribute('r',(2.6*(1-a*.6)).toFixed(2))}}
   if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+let gainSeen='';
+function gainFx(){const R=s?.stats?.rolls;if(!R)return;const key=(s.id||'')+':'+R.length;if(key===gainSeen)return;const first=!gainSeen;gainSeen=key;if(first||!R.length)return;
+ const p=viewer(),r=R[R.length-1],g=r.g?.[p];if(!g||p<0||document.hidden||menuOpen)return;const list=[];g.forEach((n,i)=>{for(let k=0;k<Math.min(n,4);k++)list.push(i)});if(!list.length)return;
+ let layer=el('gainFx');if(!layer){layer=document.createElement('div');layer.id='gainFx';document.body.appendChild(layer)}
+ const H=innerHeight,cw=isPhone?54:66,ch=cw*1.36,x0=isPhone?10:22,y0=Math.max(70,H*.5-(list.length*ch*.55)/2);
+ list.forEach((i,k)=>{const c=document.createElement('div');c.className='gcard';c.style.setProperty('--rc',RES_COL[i]);c.style.width=cw+'px';c.style.height=ch+'px';c.innerHTML=mini('res'+i)+'<b>'+names[i]+'</b>';
+  const x=x0+(k%2)*(cw*.38),y=y0+k*ch*.55;c.style.left=x+'px';c.style.top=y+'px';c.style.transform='scale(.2) rotate(-12deg)';c.style.opacity='0';layer.appendChild(c);
+  const tPop=60+k*110,tFly=tPop+900+k*40;
+  setTimeout(()=>{c.style.transition='transform .32s cubic-bezier(.2,1.6,.4,1),opacity .2s';c.style.transform='scale(1) rotate('+((k%2?4:-4))+'deg)';c.style.opacity='1'},tPop);
+  setTimeout(()=>{const t=document.querySelector('#ssItems .hr.r'+i)||el('stockStrip'),tb=t&&!t.closest('[hidden]')?t.getBoundingClientRect():{left:innerWidth/2,top:8,width:30,height:30},cb=c.getBoundingClientRect(),dx=tb.left+tb.width/2-(cb.left+cb.width/2),dy=tb.top+tb.height/2-(cb.top+cb.height/2);
+   c.style.transition='transform .62s cubic-bezier(.55,0,.75,.4),opacity .62s ease-in';c.style.transform='translate('+dx.toFixed(0)+'px,'+dy.toFixed(0)+'px) scale(.28) rotate(0deg)';c.style.opacity='.35';
+   setTimeout(()=>{c.remove();if(t?.classList){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}},640)},tFly)})}
 let stealSeen='';
-function loadMatch(game){stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
+function loadMatch(game){stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);gainSeen=(game.id||'')+':'+(game.stats?.rolls?.length||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
 function closeDialog(){const d=el('dlg');if(d.open)d.close();d.classList.remove('setup','tradeview');d.dataset.lock='';d.dataset.view=''}
 function dialog(title,html,lock=false,view=''){const d=el('dlg');el('dTitle').textContent=title;el('dBody').innerHTML=html;d.dataset.lock=lock?'1':'';d.dataset.view=view;el('close').hidden=lock;d.classList.toggle('setup',view==='setup');d.classList.toggle('tradeview',view==='trade');d.classList.toggle('statsview',view==='stats');if(!d.open)d.showModal()}
-el('dlg').addEventListener('cancel',e=>{if(el('dlg').dataset.lock)e.preventDefault()});
-el('close').onclick=closeDialog;
+function declineOnClose(){const d=el('dlg');if(d.dataset.view!=='trade'||!s?.trade)return;const p=viewer(),o=s.trade;if(p>=0&&p<s.count&&p!==o.from&&!seatAI(p)&&o.res[p]?.st!=='accept'&&o.res[p]?.st!=='counter'&&o.res[p]?.st!=='decline'){draft=null;command({type:'respond',yes:false})}}
+el('dlg').addEventListener('cancel',e=>{if(el('dlg').dataset.lock){e.preventDefault();return}declineOnClose()});
+el('close').onclick=()=>{declineOnClose();closeDialog()};
 function setPanel(open){el('panel').classList.toggle('hidden',!open);el('togglePanel').setAttribute('aria-expanded',String(open));el('togglePanel').textContent=open?'Rat schliessen':'Spielrat';el('ratTab').hidden=open;el('ratTab').setAttribute('aria-expanded',String(open))}
 el('ratTab').onclick=()=>setPanel(true);el('tradeCard').onclick=()=>tradeDialog();el('ratTab').hidden=!el('panel').classList.contains('hidden');
 el('togglePanel').onclick=()=>setPanel(el('panel').classList.contains('hidden'));el('fold').onclick=()=>setPanel(false);
@@ -1772,8 +1882,9 @@ let draft=null,bankSel={g:-1,t:-1};
 const cards=i=>s.counts?.[i]??total(s.bags[i]);
 const chips=v=>v.map((n,i)=>n?'<span class="chip">'+mini('res'+i)+n+'</span>':'').join('')||'<span class="chip">–</span>';
 // Du sitzt unten, die Bank oben gegenüber; die übrigen Häuser in Zugreihenfolge links und rechts.
-function seatOrder(p){const q=SEQ(),ix=Math.max(0,q.indexOf(p)),others=Array.from({length:s.count-1},(_,k)=>q[(ix+1+k)%s.count]),kl=Math.ceil(others.length/2),kr=others.length-kl,out=[{a:90,who:p},{a:270,who:'bank'}];
- others.forEach((q,i)=>out.push({a:i<kl?90+180*(i+1)/(kl+1):270+180*(i-kl+1)/(kr+1),who:q}));return out}
+function seatOrder(p){const q=SEQ(),ix=Math.max(0,q.indexOf(p)),others=Array.from({length:s.count-1},(_,k)=>q[(ix+1+k)%s.count]),out=[{a:90,who:p}];
+ // Die Bank sitzt nicht mehr am Tisch (eigener Abschnitt unten); die Mitspieler verteilen sich rundum.
+ others.forEach((q,i)=>out.push({a:90+360*(i+1)/(others.length+1),who:q}));return out}
 // ---------- Würfelfenster und Schlussstatistik ----------
 const DIE_PIPS={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
 function dieSvg(n,size=18,red=false){return '<svg class="die" width="'+size+'" height="'+size+'" viewBox="-10 -10 20 20" aria-label="'+n+'"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#fffaf0" stroke="#5b4e3c" stroke-width="1.2"/>'+(DIE_PIPS[n]||[]).map(([x,y])=>'<circle cx="'+x*4.6+'" cy="'+y*4.6+'" r="1.9" fill="'+(red?'#b3362a':'#2b2620')+'"/>').join('')+'</svg>'}
@@ -1875,14 +1986,21 @@ let winShown=null;function winStats(){if(s?.phase!=='won'||winShown===s.id)retur
 const handCount=q=>s.cardCount?.[q]??total(s.bags[q]),devCount=q=>s.devCount?.[q]??s.hands[q].length;
 const cardGlyph=dark=>'<svg class="cg" viewBox="0 0 8 11" aria-hidden="true"><rect x=".5" y=".5" width="7" height="10" rx="1.4" fill="'+(dark?'#3c5a8a':'#efe3c4')+'" stroke="'+(dark?'#a9bfe0':'#7d6c4e')+'" stroke-width=".8"/></svg>';
 let stockOpen=localStorage.getItem('siedlerreiche.stock')!=='zu',stockKey='',stockPrev=null;
+const RES_COL=['#5f8f45','#c0703f','#b9cf8a','#e2bd4e','#9aa3a6'];
+function lastRollOf(q){const R=s.stats?.rolls||[];for(let k=R.length-1;k>=0;k--)if(R[k].p===q)return R[k];return null}
 function updateStock(){const box=el('stockStrip'),p=viewer();if(!box)return;
  if(!s||!s.started||p<0||p>=s.count||front===-2||s.cfg.seats[p]?.ai){box.hidden=true;stockPrev=null;return}
- box.hidden=false;const b=s.bags[p],sum=b.reduce((a,n)=>a+n,0),pts=[...Array(s.count).keys()].map(q=>q===p?points(q,true):points(q,false)),hid=points(p,true)-points(p,false),target=s.cfg.target??(s.cfg.guild?9:10),key=p+'|'+b.join()+'|'+stockOpen+'|'+(buildEnd()?s.cfg.seats.map((_,q)=>homesBuilt(q)).join():'')+'|'+(s.stats?.rolls.length||0)+'|'+pts.join()+'|'+s.cfg.seats.map((_,q)=>handCount(q)+'/'+devCount(q)).join()+'|'+s.p+'|'+s.cfg.seats.map(x=>x.name).join();if(key===stockKey)return;stockKey=key;
+ box.hidden=false;const b=s.bags[p],sum=b.reduce((a,n)=>a+n,0),pts=[...Array(s.count).keys()].map(q=>q===p?points(q,true):points(q,false)),hid=points(p,true)-points(p,false),target=s.cfg.target??(s.cfg.guild?9:10),R=s.stats?.rolls||[],key=p+'|'+b.join()+'|'+stockOpen+'|'+(buildEnd()?s.cfg.seats.map((_,q)=>homesBuilt(q)).join():'')+'|'+R.length+'|'+pts.join()+'|'+s.cfg.seats.map((_,q)=>handCount(q)+'/'+devCount(q)).join()+'|'+s.p+'|'+s.phase+'|'+s.cfg.seats.map(x=>x.name).join()+'|'+isPhone;if(key===stockKey)return;stockKey=key;
  el('diceChip').innerHTML=diceChipHtml();el('diceChip').classList.toggle('on',rollsOpen);box.classList.toggle('closed',!stockOpen);el('stockToggle').setAttribute('aria-expanded',stockOpen);
- el('stockToggle').innerHTML=stockOpen?'<span aria-hidden="true">▴</span>':'Lager <b>'+sum+'</b> · ★ <b>'+pts[p]+'</b> <span aria-hidden="true">▾</span>';
- el('ssItems').innerHTML=stockOpen?names.map((n,i)=>{const d=stockPrev&&stockPrev.p===p?b[i]-stockPrev.b[i]:0;return '<span class="ss'+(b[i]?'':' none')+(d>0?' up':d<0?' down':'')+'" title="'+n+'">'+mini('res'+i)+'<b>'+b[i]+'</b>'+(d?'<i>'+(d>0?'+':'')+d+'</i>':'')+'</span>'}).join('')+'<span class="ss sum'+(sum>7?' warn':'')+'" title="Rohstoffe gesamt'+(sum>7?' – bei einer 7 musst du die Hälfte abgeben':'')+'">Σ <b>'+sum+'</b></span>'
-  // Punkte aller Spieler: offen sichtbare Punkte; deine verdeckten Siegpunktkarten siehst nur du
-  +'<span class="ss-pts" title="Siegpunkte (Ziel '+target+')">'+SEQ().map(q=>[pts[q],q]).map(([n,q])=>'<span class="sp'+(q===s.p?' turn':'')+(q===p?' me':'')+'" style="--c:'+colours[q]+'" title="'+esc(who(q))+(q===p?' (du)':'')+': '+n+' von '+target+' Punkten'+(q===p&&hid?' – davon '+hid+' verdeckte Siegpunktkarte'+(hid>1?'n':'')+', die nur du siehst':'')+(q===s.p?' · am Zug':'')+'"><i></i><b>'+(q===p?n-hid:n)+'</b>'+(q===p&&hid?'<small>+'+hid+'</small>':'')+(buildEnd()?'<span class="sph'+(homesBuilt(q)>=HOMES_ALL-1?' near':'')+'" title="'+homesBuilt(q)+' von 9 Häusern gebaut">⌂'+homesBuilt(q)+'</span>':'')+(q!==p?'<span class="spc'+(handCount(q)>7?' over':'')+'" title="'+handCount(q)+' Rohstoffkarten'+(handCount(q)>7?' – muss bei einer 7 abgeben':'')+', '+devCount(q)+' Entwicklungskarten">'+cardGlyph(false)+handCount(q)+cardGlyph(true)+devCount(q)+'</span>':'')+'</span>').join('')+(buildEnd()?'':'<span class="sp-goal">/'+target+'</span>')+'</span>':'';
+ el('stockToggle').innerHTML='<span aria-hidden="true">'+(stockOpen?'▴':'▾')+'</span>';el('stockToggle').title=stockOpen?'Leiste einklappen':'Leiste ausklappen';
+ const last=R[R.length-1],res=names.map((n,i)=>{const d=stockPrev&&stockPrev.p===p?b[i]-stockPrev.b[i]:0;return '<span class="hr r'+i+(b[i]?'':' zero')+(d>0?' up':d<0?' down':'')+'" style="--rc:'+RES_COL[i]+'" title="'+n+': '+b[i]+'">'+mini('res'+i)+'<b>'+b[i]+'</b>'+(stockOpen?'<small>'+n+'</small>':'')+(d?'<i>'+(d>0?'+':'')+d+'</i>':'')+'</span>'}).join('')
+  +'<span class="hr hsum'+(sum>7?' warn':'')+'" title="Rohstoffe gesamt'+(sum>7?' – bei einer 7 musst du die Hälfte abgeben':'')+'"><b>'+sum+'</b>'+(stockOpen?'<small>'+(sum>7?'über 7':'total')+'</small>':'')+'</span>';
+ const die=r=>{if(!r)return '<span class="hp-die none" title="noch nicht gewürfelt">–</span>';const t=r.d[0]+r.d[1];return '<span class="hp-die'+(r===last?' last':'')+(t===7?' seven':'')+'" title="Letzter Wurf: '+r.d[0]+' + '+r.d[1]+' = '+t+'">'+dieSvg(Math.min(6,Math.max(1,r.d[0])),12,t===7)+'<b>'+t+'</b></span>'};
+ const pl=SEQ().map(q=>{const n=q===p?pts[q]-hid:pts[q],turn=q===s.p;return '<span class="hp'+(turn?' turn':'')+(q===p?' me':'')+'" style="--c:'+colours[q]+'" title="'+esc(who(q))+(q===p?' (du)':'')+': '+pts[q]+' von '+target+' Punkten'+(q===p&&hid?' (davon '+hid+' verdeckt)':'')+', '+handCount(q)+' Rohstoffkarten, '+devCount(q)+' Entwicklungskarten'+(turn?' · am Zug':'')+'">'
+   +'<span class="hp-name">'+(turn?'<span class="hp-arrow" aria-hidden="true">▶</span>':'')+'<em>'+esc(who(q))+'</em>'+(q===p?'<u>du</u>':'')+'</span>'
+   +'<span class="hp-stats"><span class="hp-pts">★<b>'+n+'</b>'+(q===p&&hid?'<small>+'+hid+'</small>':'')+'</span><span class="hp-cards'+(handCount(q)>7?' over':'')+'">'+cardGlyph(false)+'<b>'+handCount(q)+'</b></span>'+(devCount(q)?'<span class="hp-dev">'+cardGlyph(true)+'<b>'+devCount(q)+'</b></span>':'')+(buildEnd()?'<span class="hp-homes" title="'+homesBuilt(q)+' von 9 Häusern">⌂<b>'+homesBuilt(q)+'</b></span>':'')+die(lastRollOf(q))+'</span></span>'}).join('');
+ const turnMini='<span class="hturn" style="--c:'+colours[s.p]+'"><span class="hp-arrow">▶</span><em>'+esc(who(s.p))+'</em>'+(last?' · '+(last.d[0]+last.d[1]):'')+'</span>';
+ el('ssItems').innerHTML='<div class="hres">'+res+'</div>'+(stockOpen?'<div class="hpl">'+pl+(buildEnd()?'':'<span class="hgoal" title="Siegpunkte zum Sieg">Ziel '+target+'</span>')+'</div>':turnMini);
  stockPrev={p,b:b.slice()}}
 el('diceChip').onclick=()=>{rollsOpen=!rollsOpen;stockKey='';updateStock();renderRolls()};
 el('stockToggle').onclick=()=>{stockOpen=!stockOpen;try{localStorage.setItem('siedlerreiche.stock',stockOpen?'auf':'zu')}catch{}stockKey='';updateStock()};
@@ -1894,23 +2012,24 @@ function tradeDialog(){
  const rx=innerWidth<700?32:41,seat=({a,who:q})=>{const x=50+Math.cos(a*Math.PI/180)*rx,y=50+Math.sin(a*Math.PI/180)*39,pos='style="'+(isPhone?'':'left:'+x.toFixed(1)+'%;top:'+y.toFixed(1)+'%;')+'--c:'+(q==='bank'?'#8a6741':colours[q])+'"';
  if(q==='bank')return '<div class="seatcard bankseat" '+pos+'><b>Bank</b><small>'+(me?'Deine Kurse':'Kurse')+'</small><div class="rates">'+names.map((n,i)=>{const r=me?rate(p,i):(s.cfg.guild?3:4);return '<span class="'+(r<(s.cfg.guild?3:4)?'ship':'')+'" title="'+n+' '+r+' : 1">'+mini('res'+i)+r+':1</span>'}).join('')+'</div></div>';
  let bub='';if(o){const r=o.res[q];
- if(q===o.from)bub='<div class="bubble offer">bietet '+chips(o.give)+'<br>sucht '+chips(o.want)+'</div>';
+ if(q===o.from)bub='<div class="bubble offer"><span class="bl">gibt</span>'+chips(o.give)+'<br><span class="bl">will</span>'+chips(o.want)+'</div>';
  else if(!r)bub='<div class="bubble wait">überlegt …</div>';
- else if(r.st==='decline')bub='<div class="bubble decline">'+(r.auto?'keine Antwort':'lehnt ab')+'</div>';
+ else if(r.st==='decline')bub='<div class="bubble decline">'+(r.auto==='lack'?'hat die Rohstoffe nicht':r.auto?'keine Antwort':'lehnt ab')+'</div>';
  else if(r.st==='accept')bub='<div class="bubble accept">nimmt an ✓'+(isFrom&&turn?'<button class="action dealbtn" data-deal="'+q+'" '+(enough(s.bags[p],o.give)?'':'disabled')+'>Mit '+esc(who(q))+' handeln</button>':'')+'</div>';
  else bub='<div class="bubble counter">Gegenangebot<br>gibt '+chips(r.give)+'<br>will '+chips(r.want)+(isFrom&&turn?'<button class="action dealbtn" data-deal="'+q+'" '+(enough(s.bags[p],r.want)?'':'disabled')+'>Gegenangebot annehmen</button>':'')+'</div>'}
  return '<div class="seatcard'+(q===s.p?' turn':'')+'" '+pos+'><b><i class="flag" style="--flag:'+colours[q]+'"></i>'+esc(who(q))+(q===p?' · du':'')+'</b><small>'+(seatAI(q)?'KI · ':'')+cards(q)+' Karten'+(q===s.p?' · am Zug':'')+'</small>'+bub+'</div>'};
  const centre=o?'<div><div class="smallcap">Angebot von '+esc(who(o.from))+'</div><div class="deal-line">'+chips(o.give)+'<span class="arrow">⇄</span>'+chips(o.want)+'</div><small>Antworten: '+Object.keys(o.res).length+' von '+(s.count-1)+(o.until&&Object.keys(o.res).length<s.count-1?' · noch <b id="tradeTimer">'+Math.max(0,Math.ceil((o.until-Date.now())/1000))+' s</b>':'')+'</small></div>'
- :'<div><div class="smallcap">Handelstisch</div><p>'+(turn?'Stelle unten dein Angebot zusammen oder tausche mit der Bank.':esc(who(s.p))+' ist am Zug. Nur wer am Zug ist, eröffnet einen Handel.')+'</p></div>';
+ :'<div><div class="smallcap">Handelstisch</div><p>'+(turn?'Stelle unten dein Angebot zusammen oder tausche mit der Bank.':esc(who(s.p))+' ist am Zug. Nur wer am Zug ist, eröffnet einen Handel.')+'</p>'+(s.tradeEnd&&s.tradeEnd.n===s.tradeCount&&s.tradeEnd.from===p&&turn?'<p class="tx-ended">Niemand hat dein letztes Angebot angenommen'+(s.tradeEnd.lack?' – '+(s.tradeEnd.lack===s.tradeEnd.all?'keinem':s.tradeEnd.lack+' Mitspieler'+(s.tradeEnd.lack>1?'n':''))+' fehlten die Rohstoffe':'')+'.</p>':'')+'</div>';
  const table=isPhone?'<div class="felt phonefelt">'+centre+'</div><div class="seatgrid">'+seatOrder(me?p:s.p).sort((a,b)=>(a.who==='bank')-(b.who==='bank')).map(seat).join('')+'</div>':'<div class="table-wrap"><div class="felt">'+centre+'</div>'+seatOrder(me?p:s.p).map(seat).join('')+'</div>';
  // Linke Tafel: Angebot, Antwort oder Gegenangebot
  let left='';
  const stepper=(side,i)=>{const v=draft[side][i];return '<span class="stepper"><button data-step="'+side+','+i+',-1" '+(v?'':'disabled')+' aria-label="weniger">−</button><b>'+v+'</b><button data-step="'+side+','+i+',1" aria-label="mehr">+</button></span>'};
- const editor=(title,send,extra='')=>'<h3>'+title+'</h3><div class="crow head"><span>Rohstoff</span><span>Ich gebe</span><span>Ich will</span></div>'+names.map((n,i)=>'<div class="crow"><span class="cname">'+mini('res'+i)+n+'<small>'+s.bags[p][i]+' da</small></span>'+stepper('give',i)+stepper('want',i)+'</div>').join('')+'<p id="error" class="toast"></p><div class="links"><button class="action" id="sendDraft" '+(total(draft.give)&&total(draft.want)?'':'disabled')+'>'+send+'</button>'+extra+'</div>';
+ const col=(side)=>'<div class="tx-col '+side+'"><div class="tx-h">'+(side==='give'?'<span class="tx-ar">↑</span>Du gibst':'<span class="tx-ar">↓</span>Du bekommst')+'</div>'+names.map((n,i)=>'<div class="txr'+(draft[side][i]?' on':'')+'" style="--rc:'+RES_COL[i]+'"><span class="txn">'+mini('res'+i)+'<span><b>'+n+'</b><small>du hast '+s.bags[p][i]+'</small></span></span>'+stepper(side,i)+'</div>').join('')+'</div>';
+ const editor=(title,send,extra='')=>'<h3>'+title+'</h3><div class="tx">'+col('give')+col('want')+'</div><div class="tx-sum"><span class="tx-pill give"><small>Du gibst</small>'+chips(draft.give)+'</span><span class="tx-swap">⇄</span><span class="tx-pill want"><small>Du bekommst</small>'+chips(draft.want)+'</span></div><p id="error" class="toast"></p><div class="links"><button class="action" id="sendDraft" '+(total(draft.give)&&total(draft.want)?'':'disabled')+'>'+send+'</button>'+extra+'</div>';
  if(draft&&draft.kind==='offer')left=editor(o?'Angebot ändern':'Dein Angebot an alle Mitspieler',o?'Geändertes Angebot senden':'Angebot auf den Tisch legen',o?'<button class="minor" id="dropDraft">Zurück</button>':'');
  else if(draft&&draft.kind==='counter')left=editor('Gegenangebot an '+esc(who(o.from)),'Gegenangebot senden','<button class="minor" id="dropDraft">Zurück</button>');
  else if(o&&isFrom)left='<h3>Antworten abwarten</h3><p class="section-help">Wer annimmt oder ein Gegenangebot macht, erscheint am Tisch mit einem Knopf. Du entscheidest selbst, mit wem du wirklich handelst.</p><div class="links"><button class="minor" id="editOffer" '+(turn?'':'disabled')+'>Angebot ändern</button><button class="minor" id="closeTrade" '+(turn?'':'disabled')+'>Angebot zurückziehen</button></div>';
- else if(o&&me){const r=o.res[p];left='<h3>Deine Antwort an '+esc(who(o.from))+'</h3><p>'+esc(who(o.from))+' gibt dir '+chips(o.give)+' und möchte '+chips(o.want)+'.</p>'+(r?'<p class="section-help">Deine Antwort: <b>'+({accept:'angenommen',decline:'abgelehnt',counter:'Gegenangebot gesendet'})[r.st]+'</b>. Du kannst sie ändern, bis gehandelt wird.</p>':'')+(enough(s.bags[p],o.want)?'':'<p class="toast">Dir fehlen Waren, um anzunehmen.</p>')+'<div class="links"><button class="action" id="acceptOffer" '+(enough(s.bags[p],o.want)?'':'disabled')+'>Annehmen</button><button class="minor" id="declineOffer">Ablehnen</button><button class="minor" id="counterOffer">Gegenangebot</button></div>'}
+ else if(o&&me){const r=o.res[p];left='<h3>Angebot von '+esc(who(o.from))+'</h3><div class="tx-sum big"><span class="tx-pill give"><small>Du gibst</small>'+chips(o.want)+'</span><span class="tx-swap">⇄</span><span class="tx-pill want"><small>Du bekommst</small>'+chips(o.give)+'</span></div><p class="section-help">Ohne Antwort gilt das Angebot nach 20 Sekunden als abgelehnt; das × oben rechts lehnt ebenfalls ab.</p>'+(r?'<p class="section-help">Deine Antwort: <b>'+({accept:'angenommen',decline:'abgelehnt',counter:'Gegenangebot gesendet'})[r.st]+'</b>. Du kannst sie ändern, bis gehandelt wird.</p>':'')+(enough(s.bags[p],o.want)?'':'<p class="toast">Dir fehlen Waren, um anzunehmen.</p>')+'<div class="links"><button class="action" id="acceptOffer" '+(enough(s.bags[p],o.want)?'':'disabled')+'>Annehmen</button><button class="minor" id="declineOffer">Ablehnen</button><button class="minor" id="counterOffer">Gegenangebot</button></div>'}
  else left='<h3>Handel</h3><p class="section-help">'+esc(who(s.p))+' ist am Zug. Sobald ein Angebot auf dem Tisch liegt, kannst du hier annehmen, ablehnen oder ein Gegenangebot machen.</p>';
  // Rechte Tafel: Bank und Handelsschiffe
  const can=turn,g=bankSel.g,t=bankSel.t,r=g>=0&&me?rate(p,g):0;
@@ -2016,9 +2135,12 @@ function openHostPeer(cur,tries=0){
 }
 // Platz für einen Gast: derselbe Browser (Token) bekommt seinen alten Platz zurück, sonst den nächsten freien.
 function pickSeat(cur,token){const seats=guestSeats(cur.cfg);
- const own=seats.find(p=>cur.tokens[p]===token);if(own!=null)return own;
- const free=seats.find(p=>!cur.tokens[p]);if(free!=null)return free;
- const lost=seats.find(p=>!linkOpen(p));return lost??-1}
+ const own=seats.find(p=>cur.tokens[p]===token);if(own!=null&&(cur.active||!linkOpen(own)))return own;
+ const free=seats.find(p=>!cur.tokens[p]&&!linkOpen(p));if(free!=null)return free;
+ const lost=seats.find(p=>!linkOpen(p));if(lost!=null)return lost;
+ // Vor dem Start: Ist kein Gastplatz mehr frei, übernimmt der neue Mitspieler einen KI-Platz.
+ if(!cur.active){const ai=cur.cfg.seats.findIndex((h,p)=>p>0&&h.ai);if(ai>0){cur.cfg.seats[ai].ai=false;cur.cfg.seats[ai].name='Gast '+ai;return ai}}
+ return -1}
 function admit(cur,conn){let seat=null;
  conn.on('data',raw=>{if(net!==cur)return;const m=parseMsg(raw);if(!m)return;
  if(seat==null){if(m.type!=='hello')return;
@@ -2046,16 +2168,15 @@ function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(c
  dialog('Online-Tisch',(net.code?'<p class="section-help" style="margin-bottom:4px">Spielcode für deine Mitspieler</p><div class="roomcode">'+net.code+'</div><div class="links" style="margin:8px 0 4px"><button class="minor" id="copyCode">Code kopieren</button><button class="minor" id="shareCode">Einladung kopieren</button></div><p class="section-help">Deine Mitspieler öffnen dieselbe HTML-Datei, wählen «Mehrspieler · online» und «Mit Spielcode beitreten». Lass dieses Fenster offen, solange ihr spielt.</p>'
  :'<p>'+esc(net.status||'')+'</p>'+(net.status&&!/erstellt/.test(net.status)?'<button class="minor" id="retryHost">Erneut versuchen</button>':''))
  +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0)
- +'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">'+(net.active?'Zur Karte':'Zurück')+'</button>'+(!net.active?'<button class="action" id="startNet" '+(ready===guests.length?'':'disabled')+'>Gründung beginnen</button>':'')+'</div>'
- +(!net.active&&ready<guests.length?'<button class="minor" id="startFill" style="margin-top:6px;width:100%">Ohne fehlende Spieler starten (KI übernimmt)</button>':'')
+ +(!net.active?'<p class="section-help" style="margin-top:8px">'+(ready?ready+' von '+(cfg.seats.length-1)+' Mitspielern verbunden.':'Noch niemand verbunden.')+' Plätze, die beim Start leer sind, übernimmt die KI. Kommt jemand dazu, während alle Plätze vergeben sind, ersetzt er eine KI.</p>':'')
+ +'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">'+(net.active?'Zur Karte':'Zurück')+'</button>'+(!net.active?'<button class="action" id="startNet" '+(ready?'':'disabled')+'>Gründung beginnen'+(ready<guests.length?' (Rest KI)':'')+'</button>':'')+'</div>'
  +'<details style="margin-top:12px"><summary>Ersatzweg ohne Vermittler</summary><p class="section-help">Falls der Vermittlungsdienst nicht erreichbar ist: pro Gast einen langen Einladungscode austauschen.</p>'+guests.map(p=>'<div class="cardrow"><span>'+esc(cfg.seats[p].name)+'</span><button class="minor" data-invite="'+p+'">Einladung</button></div>').join('')+relayFields()+'</details>',true,'host');
  el('backLobby').onclick=lobbyBack;document.querySelectorAll('[data-invite]').forEach(b=>b.onclick=()=>invite(+b.dataset.invite));
  const copy=(id,text,done)=>{if(el(id))el(id).onclick=async()=>{try{await navigator.clipboard.writeText(text);el(id).textContent=done}catch{el(id).textContent='Bitte von Hand kopieren'}}};
  if(net.code){copy('copyCode',net.code,'Kopiert ✓');copy('shareCode','Komm an meinen Fünfmark-Tisch! Öffne die Spieldatei, wähle «Mehrspieler · online» → «Mit Spielcode beitreten» und gib ein: '+net.code,'Einladung kopiert ✓')}
  if(el('retryHost'))el('retryHost').onclick=()=>{const cur=net;cur.status='Spielcode wird erstellt …';hostScreen();loadPeer().then(()=>{if(net===cur){try{cur.peer?.destroy()}catch{}openHostPeer(cur)}},e=>{if(net===cur){cur.status=e.message;hostScreen()}})};
- const begin=()=>{const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
+ const begin=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;cfg.seats[p].name=PACKS[cfg.seats[p].pk??p]?.ruler||cfg.seats[p].name;delete net.tokens[p]}applyPacks(cfg.seats);const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
  if(el('startNet'))el('startNet').onclick=begin;
- if(el('startFill'))el('startFill').onclick=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;delete net.tokens[p]}begin()};
  sendLobby()
 }
 function relayFields(){return '<details style="margin:12px 0"><summary>Netzwerkoptionen</summary><p>Zur Adressfindung wird ein öffentlicher STUN-Dienst verwendet. Falls Router eine Direktverbindung blockieren, können beide Seiten einen eigenen TURN-Server eintragen.</p><label>TURN-Adresse<input id="turnUrl" placeholder="turn:server:3478"></label><label>Benutzer<input id="turnUser" autocomplete="off"></label><label>Passwort<input type="password" id="turnPass" autocomplete="off"></label></details>'}
@@ -2155,8 +2276,8 @@ function menuPlay(){
     +(ai?'<small>KI · '+CULTURE_NAME[P.cul]+'</small>':'<select class="packsel" data-pk="'+i+'" aria-label="Kultur und Farbe">'+PACKS.map((x,k)=>'<option value="'+k+'" '+(k===setup.pk[i]?'selected':'')+(setup.hpk.slice(0,setup.humans).some((h,j)=>j!==i&&h===k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select>')+'</label>'}).join('');
   el('seatNames').querySelectorAll('.packsel').forEach(n=>n.onchange=()=>{const i=+n.dataset.pk;setup.hpk[i]=+n.value;if(i===0)store.set('siedlerreiche.pack',n.value);setup.pk=[];seatNames()});
   el('seatNames').querySelectorAll('input[data-seat]').forEach(n=>n.oninput=()=>{setup.names[+n.dataset.seat]=n.value})}
- function counts(){const min=setup.kind==='solo'?1:2,max=setup.kind==='solo'?1:setup.count;setup.humans=Math.max(min,Math.min(max,setup.humans));el('nHumans').innerHTML=Array.from({length:max-min+1},(_,i)=>'<option '+(min+i===setup.humans?'selected':'')+'>'+(min+i)+'</option>').join('');el('nHumans').disabled=max===min;seatNames()}
- counts();el('nPlayers').onchange=e=>{setup.count=+e.target.value;counts()};el('nHumans').onchange=e=>{setup.humans=+e.target.value;seatNames()};el('mapSize').onchange=e=>{setup.radius=+e.target.value;menuPlay()};
+ function counts(){const min=setup.kind==='solo'?1:2,max=setup.kind==='solo'?1:setup.count;if(setup.kind==='online'&&!setup.humansSet)setup.humans=max;setup.humans=Math.max(min,Math.min(max,setup.humans));el('nHumans').innerHTML=Array.from({length:max-min+1},(_,i)=>'<option '+(min+i===setup.humans?'selected':'')+'>'+(min+i)+'</option>').join('');el('nHumans').disabled=max===min;seatNames()}
+ counts();el('nPlayers').onchange=e=>{setup.count=+e.target.value;counts()};el('nHumans').onchange=e=>{setup.humans=+e.target.value;setup.humansSet=true;seatNames()};el('mapSize').onchange=e=>{setup.radius=+e.target.value;menuPlay()};
  el('variant').onchange=e=>{const old=setup.guild?9:10;setup.guild=e.target.value==='1';if(setup.target===old){setup.target=setup.guild?9:10;el('target').value=String(setup.target)}};el('target').onchange=e=>setup.target=+e.target.value;if(setup.radius>=3)el('target').onchange=null;
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setup.kind=b.dataset.mode;menuPlay()});
  document.querySelectorAll('[data-gmode]').forEach(b=>b.onclick=()=>{setup.mode=b.dataset.gmode;menuPlay()});
