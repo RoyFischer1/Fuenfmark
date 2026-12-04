@@ -1257,7 +1257,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('keyup',e=>panKeys.delete(e.key.toLowerCase()));
 window.addEventListener('blur',()=>panKeys.clear());
-document.addEventListener('visibilitychange',()=>panKeys.clear());
+document.addEventListener('visibilitychange',()=>{panKeys.clear();if(document.visibilityState==='visible'&&net?.peer&&!net.peer.destroyed&&net.peer.disconnected)try{net.peer.reconnect()}catch{}});
 let lastPanFrame=0,dragPending={x:0,y:0},fling=null,dragTrail=[];
 function animate(t){
  const dt=Math.min(.05,(t-lastPanFrame)/1000||0);lastPanFrame=t;
@@ -2111,6 +2111,7 @@ function networkMenu(){if(!net)return;dialog('Online-Partie',(net.code?'<div cla
 function resumeHost(h){shutdownNet();net={host:true,seat:0,cfg:h.game.cfg,links:new Map(),tokens:h.tokens||{},active:true,peer:null,code:h.code,status:''};loadMatch(h.game);notice='Spielcode '+h.code+' wird wieder geöffnet …';panel();const cur=net;loadPeer().then(()=>{if(net===cur)openHostPeer(cur)},e=>{if(net===cur){notice=e.message;panel()}})}
 // ---------- Online über Spielcode (PeerJS-Vermittler) ----------
 // Der Vermittler stellt nur den Kontakt her; die Spieldaten laufen direkt und verschlüsselt zwischen den Browsern.
+const ICE={config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}};
 const PEER_LIB=['https://unpkg.com/peerjs@1.5.3/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.3/dist/peerjs.min.js'];
 const ROOM_PREFIX='siedlerreiche3-',CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let peerLib=null;
@@ -2133,33 +2134,36 @@ function hostLobby(cfg){
  const cur=net;loadPeer().then(()=>{if(net===cur)openHostPeer(cur)},e=>{if(net!==cur)return;cur.status=e.message;hostScreen()})
 }
 function openHostPeer(cur,tries=0){
- const code=cur.code||newCode(),peer=new Peer(peerId(code),{debug:0});cur.peer=peer;
+ const code=cur.code||newCode(),peer=new Peer(peerId(code),{debug:0,...ICE});cur.peer=peer;
  peer.on('open',()=>{if(net!==cur||cur.peer!==peer)return;cur.code=code;cur.status='';if(!cur.active)hostScreen();else{saveHost();notice='Spielcode '+code+' ist offen. Mitspieler verbinden sich automatisch wieder.';panel()}});
- peer.on('connection',conn=>{if(net!==cur)return;admit(cur,conn)});
+ peer.on('connection',conn=>{if(net!==cur)return;admit(cur,conn);setTimeout(()=>{if(net===cur&&!conn.open){notice='Jemand versucht beizutreten, aber die Verbindung kommt nicht zustande (Netzwerk blockiert). Wechselt testweise das Netz.';if(cur.active)panel();else{cur.status=notice;hostScreen()}}},20000)});
  peer.on('error',err=>{if(net!==cur||cur.peer!==peer)return;
  if(err?.type==='unavailable-id'&&!cur.active&&tries<6){try{peer.destroy()}catch{}cur.code=null;openHostPeer(cur,tries+1);return}
  if(err?.type==='unavailable-id'&&cur.active&&tries<25){try{peer.destroy()}catch{}notice='Spielcode '+cur.code+' wird wieder freigegeben …';panel();setTimeout(()=>{if(net===cur)openHostPeer(cur,tries+1)},4000);return}
  if(err?.type==='peer-unavailable')return;cur.status=netError(err);if(cur.active){notice=cur.status;panel()}else hostScreen()});
- peer.on('disconnected',()=>{if(net!==cur||cur.peer!==peer)return;setTimeout(()=>{if(net===cur&&cur.peer===peer&&!peer.destroyed)try{peer.reconnect()}catch{}},1500)});
+ peer.on('disconnected',()=>{if(net!==cur||cur.peer!==peer)return;setTimeout(()=>{if(net===cur&&cur.peer===peer&&!peer.destroyed&&peer.disconnected)try{peer.reconnect()}catch{}},400)});
 }
 // Platz für einen Gast: derselbe Browser (Token) bekommt seinen alten Platz zurück, sonst den nächsten freien.
-function pickSeat(cur,token){const seats=guestSeats(cur.cfg);
+function pickSeat(cur,token,nonce){const seats=guestSeats(cur.cfg);cur.nonces=cur.nonces||{};
+ const again=nonce?seats.find(p=>cur.nonces[p]===nonce):undefined;if(again!=null)return again;
  const own=seats.find(p=>cur.tokens[p]===token);if(own!=null&&(cur.active||!linkOpen(own)))return own;
  const free=seats.find(p=>!cur.tokens[p]&&!linkOpen(p));if(free!=null)return free;
  const lost=seats.find(p=>!linkOpen(p));if(lost!=null)return lost;
- // Vor dem Start: Ist kein Gastplatz mehr frei, übernimmt der neue Mitspieler einen KI-Platz.
- if(!cur.active){const ai=cur.cfg.seats.findIndex((h,p)=>p>0&&h.ai);if(ai>0){cur.cfg.seats[ai].ai=false;cur.cfg.seats[ai].name='Gast '+ai;return ai}}
+ // Ist kein Gastplatz mehr frei, übernimmt der neue Mitspieler einen KI-Platz – vor dem Start und auch während der Partie.
+ const cfgNow=cur.active&&s?.cfg?s.cfg:cur.cfg,ai=cfgNow.seats.findIndex((h,p)=>p>0&&h.ai);
+ if(ai>0){for(const c of new Set([cfgNow,cur.cfg]))if(c.seats[ai]){c.seats[ai].ai=false;if(!cur.active)c.seats[ai].name='Gast '+ai}cur.takeover=ai;return ai}
  return -1}
 function admit(cur,conn){let seat=null;
  conn.on('data',raw=>{if(net!==cur)return;const m=parseMsg(raw);if(!m)return;
  if(seat==null){if(m.type!=='hello')return;
  if(m.build!==BUILD){sendTo(conn,{type:'reject',reason:'version'});setTimeout(()=>conn.close(),600);return}
- const p=pickSeat(cur,String(m.token||''));if(p<0){sendTo(conn,{type:'reject',reason:'full'});setTimeout(()=>conn.close(),600);return}
- seat=p;cur.tokens[p]=String(m.token||'');const name=String(m.name||'').trim().slice(0,24);if(name&&!cur.active)cur.cfg.seats[p].name=name;
+ const p=pickSeat(cur,String(m.token||''),String(m.nonce||''));if(p<0){sendTo(conn,{type:'reject',reason:'full'});setTimeout(()=>conn.close(),600);return}
+ seat=p;cur.tokens[p]=String(m.token||'');if(m.nonce)(cur.nonces=cur.nonces||{})[p]=String(m.nonce);const name=String(m.name||'').trim().slice(0,24);if(name&&!cur.active)cur.cfg.seats[p].name=name;
+ if(cur.active&&cur.takeover===p){cur.takeover=null;const nm=name||s.cfg.seats[p].name;s.cfg.seats[p].name=nm;cur.cfg.seats[p]&&(cur.cfg.seats[p].name=nm);writeLog(nm+' übernimmt den Platz der KI.');s.rev++;clearTimeout(aiTimer)}
  const old=cur.links.get(p);if(old&&old.conn!==conn){try{old.conn?.close()}catch{}try{old.pc?.close()}catch{}}
  const link={conn,channel:{get readyState(){return conn.open?'open':'closed'},send:x=>conn.send(x)}};cur.links.set(p,link);
  sendTo(conn,{type:'welcome',seat:p,code:cur.code,name:cur.cfg.seats[p].name});
- if(cur.active){transmit(link,p);notice=who(p)+' ist wieder verbunden.';panel()}else hostScreen();return}
+ if(cur.active){broadcast();notice=who(p)+' ist verbunden.';refresh();panel()}else hostScreen();return}
  if(cur.links.get(seat)?.conn!==conn)return;
  if(cur.active&&m.type==='move'&&Number.isInteger(m.rev)){if(m.rev!==s.rev||!commit(seat,m.a))transmit(cur.links.get(seat),seat)}});
  conn.on('close',()=>{if(net!==cur||seat==null||cur.links.get(seat)?.conn!==conn)return;
@@ -2174,7 +2178,7 @@ function sendLobby(){if(!net?.host||net.active)return;const seats=net.cfg.seats.
 function seatList(seats,you){return '<div class="cardlist">'+seats.map((h,p)=>'<div class="cardrow"><span><i class="flag" style="--flag:'+colours[p]+'"></i><b>'+esc(h.name)+'</b>'+(p===you?' · du':'')+'</span><small>'+(h.ai?'KI':p===0?'Spielleiter':h.here?'<span style="color:#2f6b3f">verbunden ✓</span>':'wartet auf Beitritt')+'</small></div>').join('')+'</div>'}
 function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(cfg),ready=guests.filter(linkOpen).length;
  const seats=cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,here:p===0||linkOpen(p)}));
- dialog('Online-Tisch',(net.code?'<p class="section-help" style="margin-bottom:4px">Spielcode für deine Mitspieler</p><div class="roomcode">'+net.code+'</div><div class="links" style="margin:8px 0 4px"><button class="minor" id="copyCode">Code kopieren</button><button class="minor" id="shareCode">Einladung kopieren</button></div><p class="section-help">Deine Mitspieler öffnen dieselbe HTML-Datei, wählen «Mehrspieler · online» und «Mit Spielcode beitreten». Lass dieses Fenster offen, solange ihr spielt.</p>'
+ dialog('Online-Tisch',(net.code?'<p class="section-help" style="margin-bottom:4px">Spielcode für deine Mitspieler</p><div class="roomcode">'+net.code+'</div><div class="links" style="margin:8px 0 4px"><button class="minor" id="copyCode">Code kopieren</button><button class="minor" id="shareCode">Einladung kopieren</button></div><p class="section-help">Deine Mitspieler öffnen dieselbe HTML-Datei, wählen «Mehrspieler · online» und «Mit Spielcode beitreten». <b>Wichtig am Handy:</b> Bleib im Spiel, bis alle verbunden sind. Wechselst du in eine andere App (etwa um den Code zu verschicken), kann in der Zeit niemand beitreten.</p>'
  :'<p>'+esc(net.status||'')+'</p>'+(net.status&&!/erstellt/.test(net.status)?'<button class="minor" id="retryHost">Erneut versuchen</button>':''))
  +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0)
  +(!net.active?'<p class="section-help" style="margin-top:8px">'+(ready?ready+' von '+(cfg.seats.length-1)+' Mitspielern verbunden.':'Noch niemand verbunden.')+' Plätze, die beim Start leer sind, übernimmt die KI. Kommt jemand dazu, während alle Plätze vergeben sind, ersetzt er eine KI.</p>':'')
@@ -2222,13 +2226,9 @@ function joinLobby(auto=false){shutdownNet();net={host:false,seat:-1,links:new M
 }
 function joinStatus(text,fail=false){if(net?.active){if(fail){if((net.retries||0)<=25&&net.code){guestLost(net)}else lostDialog(text)}return}const e=el('error');if(e){e.textContent=text;e.style.color=fail?'':'#4d6a55'}if(fail&&el('joinNow'))el('joinNow').disabled=false}
 function connectGuest(cur,code,name){cur.code=code;cur.name=name;joinStatus('Verbinde mit dem Vermittler …');
- loadPeer().then(()=>{if(net!==cur)return;try{cur.peer?.destroy()}catch{}const peer=new Peer({debug:0});cur.peer=peer;
- peer.on('open',()=>{if(net!==cur||cur.peer!==peer)return;joinStatus('Suche die Partie …');const conn=peer.connect(peerId(code),{reliable:true});cur.conn=conn;
- const timer=setTimeout(()=>{if(net===cur&&cur.conn===conn&&!conn.open)joinStatus('Keine Antwort vom Spielleiter. Stimmt der Code, und ist sein Online-Tisch noch offen?',true)},15000);
- conn.on('open',()=>{clearTimeout(timer);if(net!==cur||cur.conn!==conn)return;sendTo(conn,{type:'hello',build:BUILD,name,token:guestToken(code)});joinStatus('Verbunden. Der Spielleiter nimmt dich auf …')});
- conn.on('data',raw=>guestMessage(cur,conn,raw));
- conn.on('close',()=>{if(net===cur&&cur.conn===conn)guestLost(cur)});conn.on('error',()=>{})});
- peer.on('error',err=>{if(net!==cur||cur.peer!==peer)return;if(err?.type==='peer-unavailable')joinStatus('Unter diesem Code ist gerade keine Partie offen. Prüfe den Code oder frag den Spielleiter.',true);else joinStatus(netError(err),true)});
+ loadPeer().then(()=>{if(net!==cur)return;try{cur.peer?.destroy()}catch{}const peer=new Peer({debug:0,...ICE});cur.peer=peer;
+ peer.on('open',()=>{if(net!==cur||cur.peer!==peer)return;cur.nonce=cur.nonce||Math.random().toString(36).slice(2);let attempt=0;const MAXTRY=5;const tryConnect=cur.tryConnect=()=>{if(net!==cur||cur.peer!==peer)return;attempt++;cur.attempt=attempt;joinStatus(attempt===1?'Suche die Partie …':'Der Spielleiter antwortet noch nicht – neuer Versuch '+attempt+' von '+MAXTRY+' …');try{if(cur.conn&&!cur.conn.open)cur.conn.close()}catch{}const conn=peer.connect(peerId(code),{reliable:true});cur.conn=conn;let iceFail=false,iceTries=0;const watchIce=()=>{const pc=conn.peerConnection;if(!pc){if(++iceTries<40&&!conn.open&&net===cur)setTimeout(watchIce,300);return}pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed'&&net===cur&&cur.conn===conn&&!conn.open){iceFail=true;joinStatus('Die Partie wurde gefunden, aber euer Netzwerk blockiert die Direktverbindung. Versuch es in einem anderen Netz (WLAN statt Mobilfunk oder umgekehrt).',true)}})};watchIce();const timer=setTimeout(()=>{if(net!==cur||cur.conn!==conn||conn.open||iceFail)return;const st=conn.peerConnection?.iceConnectionState;if(attempt<MAXTRY){tryConnect();return}joinStatus(st&&st!=='new'?'Die Partie wurde gefunden, aber die Verbindung kommt nicht zustande (Netzwerk: '+st+'). Versuch es in einem anderen Netz (WLAN statt Mobilfunk oder umgekehrt).':'Der Spielleiter antwortet nicht. Er muss das Spiel im Vordergrund offen haben – am Handy nicht in eine andere App wechseln (z. B. um den Code zu verschicken). Dann nochmals «Beitreten».',true)},9000);conn.on('open',()=>{clearTimeout(timer);if(net!==cur||cur.conn!==conn)return;sendTo(conn,{type:'hello',build:BUILD,name,token:guestToken(code),nonce:cur.nonce});joinStatus('Verbunden. Der Spielleiter nimmt dich auf …')});conn.on('data',raw=>guestMessage(cur,conn,raw));conn.on('close',()=>{if(net===cur&&cur.conn===conn)guestLost(cur)});conn.on('error',()=>{})};tryConnect()});
+ peer.on('error',err=>{if(net!==cur||cur.peer!==peer)return;if(err?.type==='peer-unavailable'&&!cur.active&&(cur.attempt||0)<5&&cur.tryConnect){joinStatus('Partie noch nicht erreichbar – neuer Versuch …');try{cur.conn?.close()}catch{}cur.conn=null;setTimeout(()=>{if(net===cur&&!cur.conn)cur.tryConnect()},2500);return}if(err?.type==='peer-unavailable')joinStatus('Unter diesem Code ist gerade keine Partie offen. Prüfe den Code oder frag den Spielleiter.',true);else joinStatus(netError(err),true)});
  },e=>{if(net===cur)joinStatus(e.message,true)})}
 function guestMessage(cur,conn,raw){if(net!==cur||cur.conn!==conn)return;const m=parseMsg(raw);if(!m)return;cur.lastMsg=Date.now();if(m.type==='ping')return;
  if(m.type==='reject'){cur.code=null;cur.conn=null;joinStatus(m.reason==='version'?'Der Spielleiter hat eine andere Version der Spieldatei. Verwendet beide genau dieselbe HTML-Datei.':'Alle Plätze an diesem Tisch sind schon besetzt.',true);try{conn.close()}catch{}return}
