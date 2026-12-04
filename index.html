@@ -1105,6 +1105,9 @@ function setCamera(){
  view={w:area.w/base/cam.z,h:area.h/base/cam.z};clampCam();renderAt(cam);
  clearTimeout(settleTimer);camMoving=false;for(const l of layers()){l.style.transform='';l.classList.remove('panning')}el('zoomLabel').textContent=Math.round(cam.z*100)+' %'
 }
+// Browser behalten bei Ebenen mit will-change die Rasterauflösung aus der Zoombewegung bei (unscharf).
+// Nach dem Zoomen die Ebene einen Frame lang freigeben, damit sie in voller Auflösung neu gerastert wird.
+let rasterDirty=false;function sharpen(){if(!rasterDirty)return;rasterDirty=false;const ls=[...layers()];for(const l of ls)l.style.willChange='auto';requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const l of ls)l.style.willChange=''}))}
 // Läuft gerade ein weicher Zoom, wird direkt (nahe) am Ziel gezeichnet; den Rest der Bewegung übernimmt wieder die GPU.
 function renderAhead(){const g=zoomGoal,zr=Math.min(cam.z*Math.min(1.75,BUF*.88),Math.max(cam.z/2.3,g.z)),c={x:cam.x+(g.cx-.5)*view.w*(1-cam.z/zr),y:cam.y+(g.cy-.5)*view.h*(1-cam.z/zr),z:zr};
  const mx=R*1.74*(mapRadius+.5)+60,my=R*(1.5*mapRadius+1)+60;c.x=Math.min(mx,Math.max(-mx,c.x));c.y=Math.min(my,Math.max(-my,c.y));renderAt(c)}
@@ -1113,7 +1116,7 @@ function applyView(again=false){
  const k=cam.z/drawn.z,S=base*cam.z,tx=(drawn.x-cam.x)*S,ty=(drawn.y-cam.y)*S;
  if(area.w/2+Math.abs(tx)>k*area.w*BUF/2*.97||area.h/2+Math.abs(ty)>k*area.h*BUF/2*.97||k>1.6){if(again){setCamera();return}if(!zoomGoal){if(Math.abs(k-1)<1e-4){renderLead();return}if(k>1.6&&cam.z<zMax()*.98){const zr=Math.min(zMax(),cam.z*1.35);renderAt({x:cam.x,y:cam.y,z:zr});return applyView(true)}setCamera();return}renderAhead();return applyView(true)}
  const dpr=window.devicePixelRatio||1,r=v=>Math.round(v*dpr)/dpr,tr='translate('+r(tx)+'px,'+r(ty)+'px)'+(Math.abs(k-1)>1e-4?' scale('+k.toFixed(5)+')':'');
- camMoving=true;for(const l of layers()){l.classList.add('panning');l.style.transform=tr}
+ camMoving=true;if(Math.abs(k-1)>1e-4)rasterDirty=true;for(const l of layers()){l.classList.add('panning');l.style.transform=tr}
  el('zoomLabel').textContent=Math.round(cam.z*100)+' %';clearTimeout(settleTimer);settleTimer=setTimeout(settle,110)
 }
 let lastMove={x:0,y:0};
@@ -1124,7 +1127,8 @@ function renderLead(){const d=Math.hypot(lastMove.x,lastMove.y);if(d<.5){setCame
  c.x=Math.min(mx,Math.max(-mx,c.x));c.y=Math.min(my,Math.max(-my,c.y));renderAt(c);applyView(true)}
 // Nach dem Stillstand: Ebene auflösen und in voller Auflösung neu zeichnen.
 function settle(){if(panKeys.size||panVel.x||panVel.y||drag?.moved||zoomGoal||fling||camFly){settleTimer=setTimeout(settle,90);return}
- if(Math.abs(cam.z/drawn.z-1)<1e-4){camMoving=false;lastMove={x:0,y:0};return}setCamera()}
+ if(Math.abs(cam.z/drawn.z-1)<1e-4){camMoving=false;lastMove={x:0,y:0};queueSharpen();return}setCamera();queueSharpen()}
+let sharpTimer=0;function queueSharpen(){clearTimeout(sharpTimer);sharpTimer=setTimeout(()=>{if(!camMoving&&!drag&&!zoomGoal&&!fling&&!camFly&&!panKeys.size)sharpen()},220)}
 function zoomBy(f,cx=.5,cy=.5){const z=Math.min(zMax(),Math.max(.8,cam.z*f));cam.x+=(cx-.5)*view.w*(1-cam.z/z);cam.y+=(cy-.5)*view.h*(1-cam.z/z);cam.z=z;applyView()}
 // Mausrad und Knöpfe: weicher Zoom zum Ziel, der Punkt unter dem Mauszeiger bleibt stehen.
 function zoom(f,cx=.5,cy=.5){camFly=null;if(warAnim)warAnim.userCam=true;const g=zoomGoal?zoomGoal.z:cam.z;zoomGoal={z:Math.min(zMax(),Math.max(.8,g*f)),cx,cy}}
@@ -1576,8 +1580,8 @@ function flyTo(x,y,z=cam.z,dur=900){zoomGoal=null;fling=null;const d=Math.hypot(
  // einmal grosszügig vorzeichnen, damit der Flug ohne Nachladen auskommt
  const zm=Math.min(cam.z,z),hw=area.w/base/2,hh=area.h/base/2,zr=Math.max(.8,Math.min(zm*(1-dip),BUF*hw/(Math.abs(x-cam.x)/2+hw/zm),BUF*hh/(Math.abs(y-cam.y)/2+hh/zm))*.98);renderAt({x:(cam.x+x)/2,y:(cam.y+y)/2,z:zr})}
 const smooth=k=>k*k*k*(k*(k*6-15)+10);
-function stepCamFly(t){const f=camFly,k=Math.min(1,(t-f.t0)/f.dur),e=smooth(k);cam.x=f.x0+(f.x1-f.x0)*e;cam.y=f.y0+(f.y1-f.y0)*e;
- cam.z=Math.exp(Math.log(f.z0)+(Math.log(f.z1)-Math.log(f.z0))*smooth(Math.min(1,k*1.08)))*(1-f.dip*Math.sin(Math.PI*k));applyView();if(k>=1){camFly=null;setCamera()}}
+function stepCamFly(t){clearTimeout(sharpTimer);const f=camFly,k=Math.min(1,(t-f.t0)/f.dur),e=smooth(k);cam.x=f.x0+(f.x1-f.x0)*e;cam.y=f.y0+(f.y1-f.y0)*e;
+ cam.z=Math.exp(Math.log(f.z0)+(Math.log(f.z1)-Math.log(f.z0))*smooth(Math.min(1,k*1.08)))*(1-f.dip*Math.sin(Math.PI*k));applyView();if(k>=1){camFly=null;setCamera();queueSharpen()}}
 function setFig(f,x,y,face,scale,lx,rot,op){f.node.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(face*scale).toFixed(2)+' '+scale.toFixed(2)+')');
  f.inner.setAttribute('transform',rot?'translate('+lx.toFixed(1)+' 0) rotate('+rot.toFixed(0)+' 0 5)':lx?'translate('+lx.toFixed(1)+' 0)':'');if(op!==f.op){f.op=op;f.node.setAttribute('opacity',op.toFixed(2))}}
 function stepWar(t){const w=warAnim;if(!w)return;const el0=t-w.t0;
