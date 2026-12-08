@@ -854,9 +854,12 @@ function generateMap(radius,sea=false,shape='hex'){
 // Handelsschiffe liegen gleichmässig verteilt vor der Küste; benachbarte Schiffe teilen sich nie eine Ecke.
 function makePorts(radius,kinds,sea){
  const coast=sea?coastOrder.filter(id=>!waterTile({b:kinds[edges[id].ts[0]]})):coastOrder;
- const count=Math.min(radius===2?9:radius===3?12:15,Math.floor(coast.length/2)),M=coast.length,step=M/count,offset=Math.random()*step;
- const types=shuffle([0,1,2,3,4,...Array(count-5).fill(-1)]);
- return types.slice(0,count).map((r,i)=>({e:coast[Math.floor(offset+i*step)%M],r}));
+ const limit=(sea?[4,5,6]:[9,12,15])[radius-2],count=Math.min(limit,Math.floor(coast.length/2));
+ if(!count)return [];
+ const step=coast.length/count,offset=Math.random()*step,wares=[...names.keys()];
+ const specialised=sea?shuffle(wares).slice(0,count-1):wares.slice(0,count);
+ const types=shuffle([...specialised,...Array(count-specialised.length).fill(-1)]);
+ return types.map((r,i)=>({e:coast[Math.floor(offset+i*step)],r}));
 }
 function configureMap(map){
  buildGeometry(map.radius,map.shape);
@@ -1111,7 +1114,7 @@ function apply(p,a){
  if(a.type==='commission'&&s.cfg.guild&&!s.commissioned){const cost=orderCosts[s.order%5];if(!enough(s.bags[p],cost))return false;moveGoods(s.bags[p],s.bank,cost);addVec(ST().spent[p],cost);s.order++;s.commissioned=true;s.prestige[p]+=2;return true}
  if(a.type==='end'){{const q=SEQ();s.p=q[(q.indexOf(p)+1)%s.count]}s.turn++;if(s.p===SEQ()[0]){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
 }
-const seaPalette=['#4a8591','#245865'];
+const seaPalette=['#42747a','#2a5360'];
 const palette=[['#93a96f','#647e53'],['#c18b62','#ad7753'],['#a9bb79','#819b61'],['#d9ba71','#bc9c55'],['#a0aaa0','#7e8a80'],['#c4ad81','#a9936c'],seaPalette,seaPalette,seaPalette,['#a99a76','#6e6958']];
 const hex=Array.from({length:6},(_,i)=>{let a=(60*i-90)*Math.PI/180;return [R*Math.cos(a),R*Math.sin(a)].map(v=>v.toFixed(2)).join(',')}).join(' ');
 const rim=Array.from({length:6},(_,i)=>{let a=(60*i-90)*Math.PI/180;return [R*.955*Math.cos(a),R*.955*Math.sin(a)].map(v=>v.toFixed(2)).join(',')}).join(' ');
@@ -1212,7 +1215,7 @@ function waterLandscape(t,rand){
  let ground='';
  for(let i=0;i<50;i++){
   const x=(rand()-.5)*195,y=(rand()-.5)*230,l=3+rand()*11;
-  ground+=path('M'+BP([[x,y]])+'q'+BQ(l*.52)+' -2 '+BQ(l)+' 0t'+BQ(l)+' 0','none','stroke="#b2d9d5" stroke-width=".85" stroke-linecap="round" opacity="'+(.12+rand()*.3).toFixed(2)+'"');
+  ground+=path('M'+BP([[x,y]])+'q'+BQ(l*.52)+' -2 '+BQ(l)+' 0t'+BQ(l)+' 0','none','stroke="#b2d9d5" stroke-width=".85" stroke-linecap="round" opacity="'+(.12+rand()*.26).toFixed(2)+'"');
  }
  if(t.b===FISH)ground+=shoal();
  if(t.b===WHALE)ground+=whaleArt();
