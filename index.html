@@ -1858,6 +1858,322 @@ const MARK_ART={
   +bEastHall(9,10,12,10,6,5,{wall:'#f1e7d2',wall2:'#dccdb0',roof:c,posts:'#b43a2c',door:1,eave:2.6,lift:1.6,ridge:.28,horns:1,ridgeCol:'#c9a54a'})+bLantern(20,12),
  china:c=>'<path d="M-25 8 -12 0 0 4 14-3 26 3" fill="none" stroke="#8d8573" stroke-width="7" stroke-linejoin="round"/><path d="M-25 8 -12 0 0 4 14-3 26 3" fill="none" stroke="#b9b09a" stroke-width="5" stroke-linejoin="round"/><path d="M-25 5-12-3 0 1 14-6 26 0" fill="none" stroke="#9c937f" stroke-width="1.4" stroke-dasharray="1.6 1.2"/>'
   +bTower(2,8,7,7,12,{wall:'#a69d88',wall2:'#8a826f',stones:1,hp:1.4})+bEastHall(2,-4,7,7,3.5,3.6,{wall:'#b8443a',wall2:'#9a3830',roof:c,posts:'#6d221c',eave:2.2,lift:2,ridge:.4,noShadow:1})+bFlag(-24,-4,c)};
+// ---- Neu gezeichnete Wahrzeichen ----
+const isoP=(x,y,a,b,h,u,v,z=0)=>[x-a*u+b*v,y-.45*a*u-.45*b*v-h-z]; // Punkt auf Dachfläche eines Blocks (u entlang links, v entlang rechts)
+const poly=(pts,fill,extra='')=>'<path d="M'+BP(pts)+'Z" fill="'+fill+'" stroke="'+OL+'" stroke-width=".6" stroke-linejoin="round" '+extra+'/>';
+// Säule: Basis, Schaft, Kapitell
+const bCol=(x,y,h,col='#efe6cf',w=1.1)=>'<path d="M'+(x-w)+' '+y+'h'+(2*w)+'v'+(-h)+'h'+(-2*w)+'z" fill="'+col+'" stroke="'+OL+'" stroke-width=".35"/><path d="M'+(x-w*1.5)+' '+(y-h)+'h'+(3*w)+'v-1.1h'+(-3*w)+'z" fill="'+col+'" stroke="'+OL+'" stroke-width=".35"/><path d="M'+(x-w*1.4)+' '+y+'h'+(2.8*w)+'v-.8h'+(-2.8*w)+'z" fill="'+col+'" stroke="'+OL+'" stroke-width=".3"/>';
+// Kuppel, die korrekt auf einer Fläche (Höhe y) aufsitzt: Trommel endet genau auf y
+const seatDome=(x,y,r,col,o={})=>bDome(x,y-(o.drum||0),r,0,col,o);
+// Rosette auf einer linken Fassade (Schräglage +0.45)
+const rose=(c,r)=>'<g transform="translate('+c[0]+' '+c[1]+') skewY(24.2)"><circle r="'+r+'" fill="#4d3f68" stroke="#e9dfc2" stroke-width=".7"/><circle r="'+(r*.45)+'" fill="#c94f45" stroke="#e9dfc2" stroke-width=".4"/>'+[0,45,90,135].map(a=>'<path d="M0 0" transform="rotate('+a+')"/><line x1="'+(-r)+'" x2="'+r+'" transform="rotate('+a+')" stroke="#e9dfc2" stroke-width=".35"/>').join('')+'</g>';
+const M2={
+ french:c=>{const W='#ece3cc',W2='#cdbf9f';
+  // Langhaus nach hinten rechts, Vierungsturm, Westfassade mit zwei Türmen und Rosette
+  let m=bHouse(10,0,7,22,10,8,{wall:W,wall2:W2,roof:'#5d6a6e',win:[.2,.4,.6,.8],windowShape:'point',plinthCol:'#b9ad90'});
+  m+=path('M22.5-21.5 23-35.5 23.5-21.5Z','#5d6a6e','stroke="'+OL+'" stroke-width=".5"')+path('M23-35.5v-2','none','stroke="#c9a54a" stroke-width=".7"');
+  m+=bTower(4,12,15,6,17,{wall:W,wall2:W2,stones:1,hp:1});
+  for(const k of [.22,.5,.78])m+=bDoor(BL([-11,5.25],[4,12],k),.45,1.6,5.2,{arch:'point',frame:'#b9ad90'});
+  m+=path('M'+BP([[-11,-5.6],[4,1.2]]),'none','stroke="#b9ad90" stroke-width="1"')+path('M'+BP([[-11,-7.4],[4,-.6]]),'none','stroke="'+OL+'" stroke-width=".4" stroke-dasharray=".8 .6"');
+  m+=rose([-3.5,-.6],3);
+  m+=bTower(-6.5,7.4,4.5,5.2,28,{wall:W,wall2:W2,stones:1,hp:1.5})+bTower(4,12,4.5,5.2,28,{wall:W,wall2:W2,stones:1,hp:1.5});
+  for(const [x,y] of [[-8.7,-15],[1.8,-10.4]])m+=bWindow([x,y],.45,.8,4.2,{shape:'point',frame:'#b9ad90',slit:true});
+  return m+bFlag(-16,-14,c)+bFlag(1.5,-20,c)},
+ persia:c=>{// Terrasse mit Treppe, Säulenhalle (Apadana) und Tor
+  const x=4,y=14,a=20,b=16,h=4;let m=bFlat(x,y,a,b,h,{wall:'#d8bd8c',wall2:'#bb9c69',top:'#e8d4aa',vent:1});
+  m+=path('M'+BP([[x-a*.55,y-.45*a*.55],[x-a*.35,y-.45*a*.35]]),'none','stroke="#a38459" stroke-width="2.6"')+path('M'+BP([[x-a*.55+.2,y-.45*a*.55-1],[x-a*.35,y-.45*a*.35-1],[x-a*.35,y-.45*a*.35-2.6]]),'none','stroke="#efe1c2" stroke-width=".5"');
+  const cols=[];for(const u of [.15,.38,.61,.84])for(const v of [.3,.55,.8])cols.push(isoP(x,y,a,b,h,u,v));
+  cols.sort((p,q)=>p[1]-q[1]);
+  // Dachplatte über der hinteren Hälfte, darunter Säulen
+  const roof=[isoP(x,y,a,b,h,1,.42,12),isoP(x,y,a,b,h,.05,.42,12),isoP(x,y,a,b,h,.05,.92,12),isoP(x,y,a,b,h,1,.92,12)];
+  m+=poly(roof.map(p=>[p[0],p[1]-1.6]),'#cfb37f');
+  for(const p of cols)m+=bCol(p[0],p[1],12,'#efe2c4',.85)+path('M'+(p[0]-1.6)+' '+(p[1]-12.4)+'q1.6-1.4 3.2 0','none','stroke="#8c6a43" stroke-width=".7"');
+  m+=poly([roof[1],[roof[1][0],roof[1][1]-1.6],[roof[2][0],roof[2][1]-1.6],roof[2]],'#b99a68')+poly([roof[0],roof[1],[roof[1][0],roof[1][1]-1.6],[roof[0][0],roof[0][1]-1.6]],'#d8bd8c');
+  m+=path('M'+BP([[roof[0][0],roof[0][1]-.8],[roof[1][0],roof[1][1]-.8]]),'none','stroke="'+c+'" stroke-width="1"');
+  // Tor aller Länder: zwei Pfeiler mit Sturz, vorne links
+  const g1=isoP(x,y,a,b,h,.9,.08),g2=isoP(x,y,a,b,h,.66,.08);
+  m+=bTower(g1[0]+1.5,g1[1]+.7,3,3,13,{wall:'#ddc394',wall2:'#bd9f6c',hp:.01})+bTower(g2[0]+1.5,g2[1]+.7,3,3,13,{wall:'#ddc394',wall2:'#bd9f6c',hp:.01});
+  m+=poly([[g1[0]-1.6,g1[1]-12.6],[g2[0]+1.6,g2[1]-12.6],[g2[0]+1.6,g2[1]-15],[g1[0]-1.6,g1[1]-15]],'#e2c999');
+  return m+bFlag(-20,-6,c)},
+ byz:c=>{// Hagia Sophia: breiter Unterbau, flache Hauptkuppel mit Fensterkranz, Halbkuppeln, vier Minarette
+  const x=4,y=13,a=17,b=17,h=9,W='#e3c9a8',W2='#c7a985';
+  const min=(px,py,hh)=>'<path d="M'+(px-1)+' '+py+'h2v'+(-hh)+'h-2z" fill="#efe3cc" stroke="'+OL+'" stroke-width=".4"/><path d="M'+(px-1.5)+' '+(py-hh*.7)+'h3v-.8h-3z" fill="#efe3cc" stroke="'+OL+'" stroke-width=".3"/><path d="M'+(px-1)+' '+(py-hh)+'L'+px+' '+(py-hh-5)+'L'+(px+1)+' '+(py-hh)+'Z" fill="#6c7a7c" stroke="'+OL+'" stroke-width=".35"/>';
+  const B=isoP(x,y,a,b,0,1,1),L=isoP(x,y,a,b,0,1,0),R=isoP(x,y,a,b,0,0,1);
+  let m=min(B[0],B[1]-1,21);
+  m+=bFlat(x,y,a,b,h,{wall:W,wall2:W2,top:'#d8bf9c',arch:3});
+  const top=isoP(x,y,a,b,h,.5,.5),hf=isoP(x,y,a,b,h,.12,.5),hb=isoP(x,y,a,b,h,.88,.5);
+  m+=seatDome(hb[0],hb[1],5.2,c,{flat:.55});
+  m+=seatDome(top[0],top[1],8.6,c,{drum:3,drumWin:1,drumCol:'#efe3cc',flat:.45,cross:1});
+  m+=seatDome(hf[0],hf[1]+1.5,5.2,c,{flat:.55});
+  m+=min(L[0]+1,L[1],21)+min(R[0]-1,R[1],21)+min(x,y+1.5,23);
+  return m+bFlag(-21,-10,c)},
+ rus:c=>{// Kreml: Kathedrale mit fünf Zwiebelkuppeln, Mauer mit Schwalbenschwanz-Zinnen, Spasski-Turm mit Zeltdach
+  const R='#b3473a',R2='#923a2f';let m='';
+  const cx=8,cy=2,ca=10,cb=10,ch=10;m+=bFlat(cx,cy,ca,cb,ch,{wall:'#f3ede0',wall2:'#dad1bf',top:'#cfc6b2',arch:2});
+  const dome=(u,v,r,col,dr)=>{const p=isoP(cx,cy,ca,cb,ch,u,v);return seatDome(p[0],p[1],r,col,{drum:dr,drumCol:'#f3ede0',drumWin:1,onion:1,cross:1})};
+  m+=dome(.8,.8,2.2,c,3.6)+dome(.8,.2,2.2,c,3.6)+dome(.2,.8,2.2,c,3.6)+dome(.5,.5,3.4,'#e0bd57',6)+dome(.2,.2,2.2,c,3.6);
+  // Mauer vorne links
+  const wx=-2,wy=14,wa=20,wb=3,wh=7;m+=bFlat(wx,wy,wa,wb,wh,{wall:R,wall2:R2,top:'#a54236',vent:1});
+  for(let i=0;i<9;i++){const k=(i+.5)/9,p=BL([wx-wa,wy-.45*wa-wh],[wx,wy-wh],k);m+='<path d="M'+BQ(p[0]-.9)+' '+BQ(p[1])+'v-2.4l.9.9.9-.9v2.4z" fill="'+R+'" stroke="'+OL+'" stroke-width=".3" transform="skewY(0)"/>'}
+  // Spasski-Turm
+  m+=bTower(9,17,5,5,18,{wall:R,wall2:R2,stones:1,hp:.01,door:1.2});
+  m+='<circle cx="6.6" cy="-2.6" r="1.6" fill="#f3ede0" stroke="'+OL+'" stroke-width=".4"/><path d="M6.6-2.6v-1.1M6.6-2.6h.8" stroke="#2c2723" stroke-width=".3"/>';
+  m+=path('M'+BP([[4,-1],[9,1.3],[14,-1],[9,-3.3]])+'Z','#f3ede0','stroke="'+OL+'" stroke-width=".4"');
+  m+=path('M4-1L9-16 14-1 9 1.3Z','#3f7a52','stroke="'+OL+'" stroke-width=".55"')+path('M9-16 14-1 9 1.3Z','#000','opacity=".2"');
+  m+=path('M9-16v-2.6','none','stroke="#c9a54a" stroke-width=".7"')+'<path d="M9-21.8l.7 1.6 1.7.1-1.3 1.1.4 1.7-1.5-.9-1.5.9.4-1.7-1.3-1.1 1.7-.1z" fill="'+c+'" stroke="#f3d9a0" stroke-width=".35"/>';
+  return m+bFlag(-20,-12,c)},
+ steppe:c=>{// Karakorum: Palastjurte auf Holzplattform, Palisade, kleine Jurten, Rossschweif-Banner
+  let m='<ellipse cx="2" cy="9" rx="22" ry="7.5" fill="#8a6a45" stroke="'+OL+'" stroke-width=".6"/><ellipse cx="2" cy="7.8" rx="22" ry="7.5" fill="#b38b5a" stroke="'+OL+'" stroke-width=".6"/>';
+  for(let i=-20;i<=22;i+=3)m+=path('M'+(2+i)+' '+(7.8+Math.sqrt(Math.max(0,1-(i/22)**2))*7.5)+'v1.2','none','stroke="#6d5233" stroke-width=".4"');
+  m+=bYurt(-13,3,.62,c)+bYurt(15,4,.62,c);
+  const g=n=>BQ(n*1.75);
+  m+=bYurt(1.5,8,1.75,c,{door:c});
+  m+=path('M'+(1.5-g(10.6))+' '+(8-g(4.8))+'Q1.5 '+(8-g(1.8))+' '+(1.5+g(10.6))+' '+(8-g(4.8)),'none','stroke="#d9b45a" stroke-width="1.4"');
+  m+=path('M'+(1.5-g(9))+' '+(8-g(8))+'Q1.5 '+(8-g(5.6))+' '+(1.5+g(9))+' '+(8-g(8)),'none','stroke="'+c+'" stroke-width="1.2"');
+  m+='<ellipse cx="1.5" cy="'+(8-g(14))+'" rx="'+g(2.2)+'" ry="'+g(.8)+'" fill="#d9b45a" stroke="'+OL+'" stroke-width=".5"/>'+path('M1.5 '+(8-g(14.4))+'v-4','none','stroke="#6f5a33" stroke-width=".9"')+'<circle cx="1.5" cy="'+(8-g(14.4)-4.6)+'" r="1.1" fill="#d9b45a" stroke="'+OL+'" stroke-width=".4"/>';
+  // Palisade vorne
+  for(let i=-18;i<=18;i+=2.2){const yy=9+Math.sqrt(Math.max(0,1-(i/22)**2))*7.5;m+=path('M'+(2+i-.7)+' '+(yy+.2)+'v-3.4l.7-1 .7 1v3.4z','#7a5a38','stroke="'+OL+'" stroke-width=".3"')}
+  return m+bTug(-21,9,c)+bTug(24,9,c)},
+ italy:c=>{// Petersdom: Fassade mit Säulen und Giebel, Kuppel auf Säulentrommel, Kolonnaden und Obelisk
+  const x=4,y=3,a=17,b=12,h=9,W='#efe6d2',W2='#d6c8aa';let m='';
+  m+=bFlat(x,y,a,b,h,{wall:W,wall2:W2,top:'#e2d6bc',vent:1});
+  const t=isoP(x,y,a,b,h,.55,.6);
+  m+=seatDome(t[0],t[1],7.4,c,{drum:4.6,drumWin:1,drumCol:W});
+  m+=path('M'+(t[0]-1.2)+' '+(t[1]-4.6-7.4*1.0-1.5)+'h2.4v-3h-2.4z',W,'stroke="'+OL+'" stroke-width=".4"')+path('M'+(t[0]-1.5)+' '+(t[1]-4.6-7.4-4.5)+'L'+t[0]+' '+(t[1]-4.6-7.4-7.5)+'L'+(t[1]?t[0]+1.5:0)+' '+(t[1]-4.6-7.4-4.5)+'Z','#c9a54a','stroke="'+OL+'" stroke-width=".4"');
+  const s1=isoP(x,y,a,b,h,.15,.9),s2=isoP(x,y,a,b,h,.9,.2);m+=seatDome(s1[0],s1[1],2.4,c,{drum:1.6,drumCol:W})+seatDome(s2[0],s2[1],2.4,c,{drum:1.6,drumCol:W});
+  // Fassade vor dem Bau (linke Seite) mit Säulen und Giebel
+  const F0=[x-a,y-.45*a],F1=[x,y];m+=poly([[F0[0]-1,F0[1]+2],[F1[0]+1,F1[1]+2.4],[F1[0]+1,F1[1]-10],[F0[0]-1,F0[1]-10.4]],'#f3ead6');
+  for(let i=0;i<8;i++){const p=BL([F0[0],F0[1]+2],[F1[0],F1[1]+2.4],(i+.5)/8);m+=bCol(p[0],p[1],10,'#f6eedc',.55)}
+  const mid=BL([F0[0],F0[1]-10.4],[F1[0],F1[1]-10],.5);m+=poly([[F0[0]+3,F0[1]-10.2+1.4],[mid[0],mid[1]-4.6],[F1[0]-3,F1[1]-10-.4+1.2]],'#f6eedc');
+  // Kolonnaden-Arme und Obelisk auf dem Platz
+  m+=path('M-22 12Q-20 21 -6 22','none','stroke="#e8dec6" stroke-width="2.6"')+path('M26 9Q26 19 12 22','none','stroke="#e8dec6" stroke-width="2.6"');
+  for(const [px,py] of [[-21.5,14],[-19,18.4],[-14.5,20.8],[-9.6,21.8],[25.6,12],[24,16.4],[19.8,20],[15,21.6]])m+=bCol(px,py+1,3.4,'#f6eedc',.45);
+  m+=path('M2 22.5h2.4l-.8-11h-.8z','#e8dcc0','stroke="'+OL+'" stroke-width=".4"')+path('M2.4 11.5 3.2 9.6 4 11.5Z','#c9a54a','stroke="'+OL+'" stroke-width=".3"');
+  return m+bFlag(-22,4,c)},
+ japan:c=>{// Itsukushima: grosses Torii im Wasser, Schreinhallen auf Pfählen
+  let m='<ellipse cx="0" cy="6" rx="27" ry="12" fill="#4f8592" stroke="#2f5560" stroke-width=".7"/>'+path('M-20 8q4-1.6 8 0M-6 13q4-1.6 8 0M10 9q4-1.6 8 0M-14 2q4-1.6 8 0','none','stroke="#cfe3e0" stroke-width=".6" opacity=".8"');
+  // Schreinhallen hinten rechts auf Stelzen
+  const stil=(x,y,n,w)=>{let q='';for(let i=0;i<n;i++)q+='M'+(x+i*w)+' '+(y-i*w*.45)+'v3.2';return path(q,'none','stroke="#a33a2c" stroke-width=".8"')};
+  m+=stil(4,3,6,2.6)+bEastHall(6,1,9,13,5,4.6,{wall:'#f1e7d2',wall2:'#dccdb0',roof:'#7a5a3f',posts:'#b43a2c',eave:2.4,lift:1.4,ridge:.24,tiles:1});
+  m+=stil(-6,-1,4,2.6)+bEastHall(-4,-3,7,8,4.4,4,{wall:'#f1e7d2',wall2:'#dccdb0',roof:c,posts:'#b43a2c',eave:2.2,lift:1.4,ridge:.3,horns:1,ridgeCol:'#c9a54a',noShadow:1});
+  // Torii vorne links mit Stützbeinen
+  const T=(x,y)=>{const r='#c8412f',d='#2c2420';return '<g transform="translate('+x+' '+y+')">'+path('M-7 6V-13M7 6V-13','none','stroke="'+r+'" stroke-width="2"')+path('M-9.4 6l1.6-7M-4.6 6l-1.6-7M4.6 6l1.6-7M9.4 6l-1.6-7','none','stroke="'+r+'" stroke-width="1"')
+   +path('M-10 2.2h5.2M4.8 2.2H10','none','stroke="'+r+'" stroke-width="1"')+path('M-9-9.6H9','none','stroke="'+r+'" stroke-width="1.4"')+path('M-.9-9.6v-3h1.8v3','none','stroke="'+d+'" stroke-width=".6" fill="'+c+'"')
+   +'<path d="M-12-13.4Q0-15.2 12-13.4L13.2-16Q0-17.6-13.2-16Z" fill="'+d+'" stroke="'+d+'" stroke-width=".4"/><path d="M-11.4-12.8Q0-14.4 11.4-12.8V-13.8Q0-15.4-11.4-13.8Z" fill="'+r+'"/>'
+   +'<ellipse cx="-7" cy="6.4" rx="2.4" ry=".9" fill="#cfe3e0" opacity=".7"/><ellipse cx="7" cy="6.4" rx="2.4" ry=".9" fill="#cfe3e0" opacity=".7"/></g>'};
+  m+=T(-12,5);
+  return m+bLantern(20,13)},
+ china:c=>{// Grosse Mauer: breite Mauer mit Zinnen, die über das Gelände steigt, zwei Wachtürme
+  const seg=(P,Q,w,h)=>{const top=[[P[0],P[1]-h],[Q[0],Q[1]-h],[Q[0]+w*.8,Q[1]-h-w*.45],[P[0]+w*.8,P[1]-h-w*.45]];
+   let m=poly([P,Q,[Q[0],Q[1]-h],[P[0],P[1]-h]],'#9e9682')+poly(top,'#c6bda6');
+   const n=Math.max(2,Math.round(Math.hypot(Q[0]-P[0],Q[1]-P[1])/2.6));for(let i=0;i<n;i++){const k=(i+.25)/n,p=BL(P,Q,k),q=BL(P,Q,k+.5/n);m+=poly([[p[0],p[1]-h],[q[0],q[1]-h],[q[0],q[1]-h-1.8],[p[0],p[1]-h-1.8]],'#aca48f')}
+   return m+path('M'+BP([[P[0],P[1]-h*.5],[Q[0],Q[1]-h*.5]]),'none','stroke="#7f7865" stroke-width=".35" stroke-dasharray="1.6 1"')};
+  let m=seg([12,4],[27,-3],4,6)+seg([-10,13],[3,9],4,6)+seg([-26,6],[-14,13],4,5);
+  m+=bTower(7,13,7,7,13,{wall:'#b4ab95',wall2:'#968e79',stones:1,hp:1.5,door:1});
+  m+=bEastHall(7,0,6,6,3.4,3.4,{wall:'#b8443a',wall2:'#9a3830',roof:c,posts:'#6d221c',eave:2.2,lift:2,ridge:.4,noShadow:1});
+  m+=bTower(-12,15,6,6,10,{wall:'#b4ab95',wall2:'#968e79',stones:1,hp:1.4});
+  return m+bFlag(-15,4,c)}
+};
+M2.french=c=>{const W='#ece3cc',W2='#d2c5a6';
+  // Langhaus nach hinten links, Giebelseite (Westfassade) nach vorne rechts, flankiert von zwei Türmen
+  let m=bHouse(6,10,22,12,9,8,{wall:W2,wall2:W,roof:'#5d6a6e',win:[.2,.4,.6,.8],windowShape:'point',plinthCol:'#b9ad90',tiles:1,rows:5});
+  // Strebebögen an der Langseite
+  for(const k of [.15,.38,.61,.84]){const p=BL([6-22,10-.45*22],[6,10],k);m+=path('M'+BQ(p[0])+' '+BQ(p[1]-9)+'q-2.4 2.6-2.4 9','none','stroke="#b9ad90" stroke-width="1"')}
+  // Vierungsturm
+  const s=BL([6-22,10-.45*22],[6,10],.45);m+=path('M'+BQ(s[0]+5.2)+' '+BQ(s[1]-17)+'l.9-16 .9 16z','#5d6a6e','stroke="'+OL+'" stroke-width=".45"');
+  // Fassade: Rosette und drei Portale auf der Giebelwand
+  const F=[6,10],R=[18,4.6];
+  for(const k of [.22,.5,.78])m+=bDoor(BL(F,R,k),-.45,1.3,4.6,{arch:'point',frame:'#b9ad90'});
+  {const p=BL(F,R,.58);m+='<g transform="translate('+BQ(p[0])+' '+BQ(p[1]-11.5)+') skewY(-24.2)"><circle r="2.7" fill="#4d3f68" stroke="#e9dfc2" stroke-width=".7"/><circle r="1.3" fill="#c94f45" stroke="#e9dfc2" stroke-width=".4"/><path d="M-3 0h6M0-3v6M-2.1-2.1l4.2 4.2M2.1-2.1l-4.2 4.2" stroke="#e9dfc2" stroke-width=".35"/></g>'}
+  m+=path('M'+BP([[6,10-7.4],[18,4.6-7.4]]),'none','stroke="#b9ad90" stroke-width=".9"');
+  // Türme an beiden Ecken der Fassade
+  m+=bTower(20.5,5,4,4.4,26,{wall:W2,wall2:W,stones:1,hp:1.4});
+  m+=bTower(6.4,11.2,4,4.2,26,{wall:W2,wall2:W,stones:1,hp:1.4});
+  for(const [x,y] of [[8.5,-6.8],[22.7,-12.2]])m+=bWindow([x,y],-.45,.75,4.6,{shape:'point',frame:'#b9ad90',slit:true});
+  return m+bFlag(-21,-8,c)+bFlag(8.2,-17,c)};
+M2.persia=c=>{const x=4,y=14,a=20,b=16,h=4;let m=bFlat(x,y,a,b,h,{wall:'#d8bd8c',wall2:'#bb9c69',top:'#e8d4aa',vent:1});
+  // Treppe an der linken Front
+  {const p=BL([x-a,y-.45*a],[x,y],.62);for(let i=0;i<4;i++)m+=path('M'+BQ(p[0]-3)+' '+BQ(p[1]-i-.2-1.35)+'l6 2.7','none','stroke="'+(i%2?'#efe1c2':'#a38459')+'" stroke-width=".8"')}
+  // Rückwand der Halle
+  const b1=isoP(x,y,a,b,h,1,.25),b2=isoP(x,y,a,b,h,.08,.25);m+=poly([b1,b2,[b2[0],b2[1]-11],[b1[0],b1[1]-11]],'#d2b57f');
+  m+=path('M'+BP([[b1[0],b1[1]-9.6],[b2[0],b2[1]-9.6]]),'none','stroke="'+c+'" stroke-width="1.2"');
+  const cols=[];for(const u of [.2,.42,.64,.86])for(const v of [.45,.68,.9])cols.push(isoP(x,y,a,b,h,u,v));cols.sort((p,q)=>p[1]-q[1]);
+  for(const p of cols)m+=bCol(p[0],p[1],12,'#efe2c4',.8)+path('M'+BQ(p[0]-1.7)+' '+BQ(p[1]-12.6)+'q.8-1.1 1.7 0 .9-1.1 1.7 0','none','stroke="#8c6a43" stroke-width=".7"');
+  // Tor aller Länder vorne links
+  const g1=isoP(x,y,a,b,h,.92,.08),g2=isoP(x,y,a,b,h,.7,.08);
+  for(const g of [g1,g2])m+='<path d="M'+BQ(g[0]-1.4)+' '+BQ(g[1]+.6)+'h2.8v-13h-2.8z" fill="#ddc394" stroke="'+OL+'" stroke-width=".45"/><path d="M'+BQ(g[0]+1.4)+' '+BQ(g[1]+.6)+'l1.4-.6v-13l-1.4.6z" fill="#bd9f6c" stroke="'+OL+'" stroke-width=".4"/>';
+  m+=poly([[g1[0]-1.8,g1[1]-12.4],[g2[0]+1.8,g2[1]-12.4],[g2[0]+1.8,g2[1]-15],[g1[0]-1.8,g1[1]-15]],'#e2c999')+path('M'+BP([[g1[0]-1.8,g1[1]-13.6],[g2[0]+1.8,g2[1]-13.6]]),'none','stroke="'+c+'" stroke-width=".8"');
+  return m+bFlag(-21,-6,c)};
+M2.byz=(old=>c=>{const x=4,y=13,a=17,b=17,h=9,W='#e3c9a8',W2='#c7a985';
+  const min=(px,py,hh)=>'<path d="M'+(px-1)+' '+py+'h2v'+(-hh)+'h-2z" fill="#efe3cc" stroke="'+OL+'" stroke-width=".4"/><path d="M'+(px-1.5)+' '+(py-hh*.7)+'h3v-.8h-3z" fill="#efe3cc" stroke="'+OL+'" stroke-width=".3"/><path d="M'+(px-1)+' '+(py-hh)+'L'+px+' '+(py-hh-5)+'L'+(px+1)+' '+(py-hh)+'Z" fill="#6c7a7c" stroke="'+OL+'" stroke-width=".35"/>';
+  const B=isoP(x,y,a,b,0,1,1),L=isoP(x,y,a,b,0,1,0),R=isoP(x,y,a,b,0,0,1);
+  let m=min(B[0],B[1]-1,22)+bFlat(x,y,a,b,h,{wall:W,wall2:W2,top:'#d8bf9c',arch:3});
+  const top=isoP(x,y,a,b,h,.5,.5),hf=isoP(x,y,a,b,h,.16,.5),hb=isoP(x,y,a,b,h,.84,.5);
+  m+=seatDome(hb[0],hb[1],5,c,{flat:.55})+seatDome(top[0],top[1],8.8,c,{drum:3.4,drumWin:1,drumCol:'#efe3cc',flat:.48,cross:1})+seatDome(hf[0],hf[1]+.6,5,c,{flat:.55});
+  return m+min(L[0]-1.5,L[1]+1,22)+min(R[0]+1.5,R[1]+1,22)+bFlag(-22,-10,c)})();
+M2.italy=c=>{const x=6,y=2,a=16,b=12,h=9,W='#efe6d2',W2='#d6c8aa';let m='';
+  m+=bFlat(x,y,a,b,h,{wall:W,wall2:W2,top:'#e2d6bc',vent:1});
+  const t=isoP(x,y,a,b,h,.5,.55),dr=4.6,r=7.2;
+  m+=seatDome(t[0],t[1],r,c,{drum:dr,drumWin:1,drumCol:W});
+  const apex=t[1]-dr-r;m+=path('M'+BQ(t[0]-1.1)+' '+BQ(apex+.6)+'h2.2v-3h-2.2z',W,'stroke="'+OL+'" stroke-width=".4"')+path('M'+BQ(t[0]-1.4)+' '+BQ(apex-2.4)+'L'+t[0]+' '+BQ(apex-5.4)+'L'+BQ(t[0]+1.4)+' '+BQ(apex-2.4)+'Z','#c9a54a','stroke="'+OL+'" stroke-width=".4"');
+  const s1=isoP(x,y,a,b,h,.12,.9),s2=isoP(x,y,a,b,h,.9,.15);m+=seatDome(s2[0],s2[1],2.2,c,{drum:1.5,drumCol:W})+seatDome(s1[0],s1[1],2.2,c,{drum:1.5,drumCol:W});
+  // Säulenfassade vor der linken Seite
+  const F0=[x-a,y-.45*a+3],F1=[x,y+3];m+=poly([F0,F1,[F1[0],F1[1]-11],[F0[0],F0[1]-11]],'#f3ead6');
+  for(let i=0;i<8;i++){const p=BL(F0,F1,(i+.5)/8);m+=bCol(p[0],p[1],10,'#f8f1e1',.55)}
+  m+=poly([[F0[0],F0[1]-11],[F1[0],F1[1]-11],[F1[0],F1[1]-12.6],[F0[0],F0[1]-12.6]],'#efe4cc');
+  const mid=BL([F0[0],F0[1]-12.6],[F1[0],F1[1]-12.6],.5);m+=poly([BL([F0[0],F0[1]-12.6],[F1[0],F1[1]-12.6],.25),[mid[0],mid[1]-4],BL([F0[0],F0[1]-12.6],[F1[0],F1[1]-12.6],.75)],'#f6eedc');
+  // Platz mit Kolonnaden-Armen und Obelisk
+  m+=path('M-21 7Q-20 13 -11 15','none','stroke="#e8dec6" stroke-width="2.4"')+path('M22 8Q22 13 15 15','none','stroke="#e8dec6" stroke-width="2.4"');
+  for(const [px,py] of [[-20.6,9],[-18.6,12],[-15,14],[21.6,10],[19.6,13]])m+=bCol(px,py+1,3,'#f6eedc',.42);
+  m+=path('M1.8 15.5h2l-.7-9.5h-.6z','#e8dcc0','stroke="'+OL+'" stroke-width=".4"')+path('M2.1 6 2.8 4.4 3.5 6Z','#c9a54a','stroke="'+OL+'" stroke-width=".3"');
+  return m+bFlag(-21,-6,c)};
+const merl=(A,Z,n,col,hh=1.6,step=0)=>{let m='';for(let i=0;i<n;i++){const p=t=>BL(A,Z,(i+.12+t*.62)/n);
+  if(step){const pr=[[0,0],[0,.45],[.2,.45],[.2,.75],[.4,.75],[.4,1],[.6,1],[.6,.75],[.8,.75],[.8,.45],[1,.45],[1,0]];m+=poly(pr.map(([t,z])=>{const q=p(t);return [q[0],q[1]-z*hh]}),col)}
+  else{const a=p(0),b=p(1);m+=poly([a,b,[b[0],b[1]-hh],[a[0],a[1]-hh]],col)}}return m};
+M2.persia=c=>{const x=4,y=12,a=22,b=16,h=4.5,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);
+  let m=bFlat(x,y,a,b,h,{wall:'#d1b98b',wall2:'#ae9563',top:'#e2cfa4'});
+  // Reliefband an der Terrasse
+  m+=path('M'+BP([Q(1,0,2.6),Q(0,0,2.6),Q(0,1,2.6)]),'none','stroke="#9b7f52" stroke-width=".45" stroke-dasharray=".5 .7"');
+  // Hauptgebäude (Apadana) hinten auf der Terrasse
+  const F=Q(.1,.42,h),A=a*.8,B=b*.5,H=13;m+=bFlat(F[0],F[1],A,B,H,{wall:'#d8c39a',wall2:'#b9a073',top:'#e6d6b2'});
+  // Faravahar auf der rechten Wand
+  {const p=BL(F,[F[0]+B,F[1]-.45*B],.5);m+='<g transform="translate('+BQ(p[0])+' '+BQ(p[1]-8.5)+') skewY(-24.2)"><path d="M-6 -.6Q-3-2.4-1.4-.6Q-3 .6-6 1.2ZM6 -.6Q3-2.4 1.4-.6Q3 .6 6 1.2ZM-1 1.2 0 4.2 1 1.2Z" fill="#d9b04a" stroke="#6b5426" stroke-width=".35"/><circle r="1.5" fill="none" stroke="#d9b04a" stroke-width=".8"/><circle cy="-2" r=".8" fill="#d9b04a"/></g>'}
+  m+=merl([F[0]-A,F[1]-.45*A-H],[F[0],F[1]-H],9,'#e6d6b2',2.4,1)+merl([F[0],F[1]-H],[F[0]+B,F[1]-.45*B-H],5,'#c9b285',2.4,1);
+  // Säulenvorhalle mit Stierkapitellen
+  const cols=[];for(let i=0;i<7;i++)cols.push(Q(.1+i*.8/6,.17,h));
+  for(const p of cols){m+=bCol(p[0],p[1],H,'#efe2c4',.75);m+='<path d="M'+BQ(p[0]-2.3)+' '+BQ(p[1]-H+.2)+'h4.6v-1.5h-4.6z" fill="#6a5038" stroke="'+OL+'" stroke-width=".3"/><circle cx="'+BQ(p[0]-2.3)+'" cy="'+BQ(p[1]-H-.9)+'" r=".95" fill="#6a5038"/><circle cx="'+BQ(p[0]+2.3)+'" cy="'+BQ(p[1]-H-.9)+'" r=".95" fill="#6a5038"/><path d="M'+BQ(p[0]-2.8)+' '+BQ(p[1]-H-1.6)+'l-.6-.8M'+BQ(p[0]+2.8)+' '+BQ(p[1]-H-1.6)+'l.6-.8" stroke="#e8d9a8" stroke-width=".4"/>'}
+  // Gebälk über den Säulen bis zum Bau
+  const z1=h+H+1.6;m+=poly([Q(.07,.14,z1),Q(.93,.14,z1),Q(.93,.42,z1),Q(.07,.42,z1)],'#e3d1aa')+poly([Q(.93,.14,z1),Q(.07,.14,z1),Q(.07,.14,z1-2.2),Q(.93,.14,z1-2.2)],'#d3bd8e');
+  m+=path('M'+BP([Q(.93,.14,z1-1.1),Q(.07,.14,z1-1.1)]),'none','stroke="'+c+'" stroke-width="1"');
+  m+=merl(Q(.93,.14,z1),Q(.07,.14,z1),10,'#e3d1aa',2.4,1);
+  // Doppeltreppe vor der Terrasse
+  const fl=(u0,u1)=>{let s=poly([Q(u0,-.13,0),Q(u0,0,0),Q(u1,0,h),Q(u1,-.13,h)],'#e9dbb8')+poly([Q(u0,-.13,0),Q(u1,-.13,h),Q(u1,-.13,0)],'#bfa676');for(let i=1;i<7;i++){const t=i/7,uu=u0+(u1-u0)*t;s+=path('M'+BP([Q(uu,-.13,h*t),Q(uu,0,h*t)]),'none','stroke="#a88d5c" stroke-width=".35"')}return s};
+  m+=fl(.86,.58)+fl(.14,.42)+poly([Q(.58,-.13,h),Q(.42,-.13,h),Q(.42,0,h),Q(.58,0,h)],'#e9dbb8')+poly([Q(.58,-.13,h),Q(.42,-.13,h),Q(.42,-.13,0),Q(.58,-.13,0)],'#c7ae7e');
+  {const p=Q(.5,-.13,2.3);m+='<path d="M'+BQ(p[0]-1.6)+' '+BQ(p[1]-.4)+'l3.2 1.4" stroke="'+c+'" stroke-width="1.3"/>'}
+  return m+bFlag(-22,-4,c)};
+M2.italy=c=>{const x=8,y=1,a=20,b=10,h=12,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);let m='';
+  m+='<ellipse cx="-8" cy="9" rx="12.5" ry="5.4" fill="#e5dbc1" stroke="#b5a885" stroke-width=".5"/><path d="M-8 9m-8 0h16M-8 9m0-4v8" stroke="#cbbf9e" stroke-width=".4"/>';
+  m+=bFlat(x,y,a,b,h,{wall:'#ead9b2',wall2:'#c9b68b',top:'#d9c9a4'});
+  // Kuppel mit Tambour, Laterne und zwei Nebenkuppeln (Blei-grau)
+  const s1=Q(.18,.8,h),s2=Q(.84,.8,h);m+=seatDome(s2[0],s2[1],2.6,'#8d9b99',{drum:1.8,drumCol:'#e9dcbc'})+seatDome(s1[0],s1[1],2.6,'#8d9b99',{drum:1.8,drumCol:'#e9dcbc'});
+  const t=Q(.5,.72,h),dr=6,r=8.6;m+=seatDome(t[0],t[1],r,'#8d9b99',{drum:dr,drumWin:1,drumCol:'#ecdfbf',flat:1.25});
+  const ap=t[1]-dr-r*1.25;m+=path('M'+BQ(t[0]-1.3)+' '+BQ(ap+.8)+'h2.6v-3.4h-2.6z','#ecdfbf','stroke="'+OL+'" stroke-width=".4"')+path('M'+BQ(t[0]-1.6)+' '+BQ(ap-2.6)+'Q'+t[0]+' '+BQ(ap-5)+' '+BQ(t[0]+1.6)+' '+BQ(ap-2.6)+'Z','#8d9b99','stroke="'+OL+'" stroke-width=".4"')+'<path d="M'+BQ(t[0])+' '+BQ(ap-4.4)+'v-2.6M'+BQ(t[0]-1)+' '+BQ(ap-6)+'h2" stroke="#d6b04e" stroke-width=".7"/>';
+  // Fassade: Pilaster, Attika mit Statuen, Giebel, Loggia, Portale
+  const L=[x-a,y-.45*a],F=[x,y],up=(p,d)=>[p[0],p[1]-d];
+  for(let i=0;i<=8;i++){const p=BL(L,F,(i+.0)/8);m+=path('M'+BP([up(p,.5),up(p,9.6)]),'none','stroke="#f6ecd2" stroke-width="1.1"')+path('M'+BP([[p[0]+.6,p[1]-.2],[p[0]+.6,p[1]-9.4]]),'none','stroke="#bba67a" stroke-width=".35"')}
+  m+=path('M'+BP([up(L,9.8),up(F,9.8)]),'none','stroke="#bba67a" stroke-width=".7"');
+  for(const k of [.2,.35,.5,.65,.8])m+=bDoor(BL(L,F,k),.45,.9,3.6,{arch:'round',frame:'#bba67a',wood:'#5f4532'});
+  for(const k of [.2,.35,.65,.8])m+=bWindow(up(BL(L,F,k),6),.45,.7,2,{shape:'square',frame:'#bba67a'});
+  m+=bWindow(up(BL(L,F,.5),5.6),.45,1,2.8,{shape:'round',frame:'#bba67a'});
+  const g0=up(BL(L,F,.36),h),g1=up(BL(L,F,.64),h),gm=up(BL(L,F,.5),h+3.4);m+=poly([g0,g1,gm],'#efe2c2')+path('M'+BP([BL(g0,gm,.25),BL(g1,gm,.25)]),'none','stroke="'+c+'" stroke-width=".8"');
+  for(let i=0;i<13;i++){if(i===6)continue;const p=up(BL(L,F,(i+.5)/13),h);m+=path('M'+BQ(p[0])+' '+BQ(p[1])+'v-1.9','none','stroke="#f4ead0" stroke-width=".9"')+'<circle cx="'+BQ(p[0])+'" cy="'+BQ(p[1]-2.3)+'" r=".5" fill="#f4ead0" stroke="'+OL+'" stroke-width=".2"/>'}
+  // Kolonnaden-Arme und Obelisk
+  const E=(th)=>[-8+12.5*Math.cos(th),9+5.4*Math.sin(th)],arm=(t0,t1)=>{let s='',tops=[];const pts=[];for(let i=0;i<=10;i++){const th=(t0+(t1-t0)*i/10)*Math.PI/180;pts.push(E(th))}
+    s+=path('M'+BP(pts.map(p=>[p[0],p[1]-3.4])),'none','stroke="'+OL+'" stroke-width="2.6" stroke-linecap="round"');
+    for(const p of pts.slice().sort((p,q)=>p[1]-q[1]))s+=bCol(p[0],p[1],3.2,'#f4ecd8',.42);
+    s+=path('M'+BP(pts.map(p=>[p[0],p[1]-3.4])),'none','stroke="#efe5cc" stroke-width="1.7" stroke-linecap="round"');
+    for(const p of pts)s+='<circle cx="'+BQ(p[0])+'" cy="'+BQ(p[1]-4.6)+'" r=".35" fill="#f4ead0"/>';return s};
+  m+=arm(-172,-62);
+  m+=path('M-8.8 9.6h1.6l-.5-9.2h-.6z','#e8dcc0','stroke="'+OL+'" stroke-width=".4"')+path('M-8.3 .4-8 -1.2-7.7 .4Z','#c9a54a','stroke="'+OL+'" stroke-width=".3"')+'<path d="M-8 -1.2v-1.4M-8.6-2.1h1.2" stroke="#c9a54a" stroke-width=".4"/>';
+  m+=arm(14,118);
+  return m+bFlag(-22,-5,c)};
+M2.china=c=>{const x=4,y=12,a=24,b=18,d=3.2,H=6.5,Q=(u,v,z=0)=>isoP(x,y,a,b,z,u/a,v/b),W={wall:'#a29d90',wall2:'#837e72',top:'#bdb6a6'};let m='';
+  const wall=(u0,v0,aa,bb,hh=H)=>{const F=Q(u0,v0);let s=bFlat(F[0],F[1],aa,bb,hh,W);const L=[F[0]-aa,F[1]-.45*aa-hh],Ft=[F[0],F[1]-hh],R=[F[0]+bb,F[1]-.45*bb-hh];
+    s+=merl(L,Ft,Math.max(2,Math.round(aa/2.2)),'#b2ab9b',1.4)+merl(Ft,R,Math.max(2,Math.round(bb/2.2)),'#8f8a7e',1.4);return s};
+  const roofT=(u0,v0,s,hh,z)=>{const F=Q(u0,v0,z);return bEastHall(F[0],F[1],s,s,hh,2.6,{wall:'#b8392c',wall2:'#93291f',roof:'#3f4a4c',posts:'#6e1f17',eave:1.6,lift:1.3,ridge:.5,noShadow:true,ridgeCol:c,ridgeW:1.3})};
+  const tower=(u0,v0)=>wall(u0,v0,5.4,5.4,H+2.4)+roofT(u0+.6,v0+.6,4.2,2.4,H+2.4);
+  // hinten
+  m+=tower(a-5.4,b-5.4)+wall(a-d,0,d,b-5)+wall(0,b-d,a-5,d);
+  m+=poly([Q(d,d),Q(a-d,d),Q(a-d,b-d),Q(d,b-d)],'#b9a983');
+  // Halle im Hof
+  {const F=Q(7,7);m+=bEastHall(F[0],F[1],10,6,4.6,3.4,{wall:'#c2443a',wall2:'#9b3126',roof:'#3f4a4c',posts:'#6e1f17',door:1,eave:2.2,lift:1.6,ridge:.3,tiles:1,ridgeCol:c,ridgeW:1.6})}
+  m+=tower(a-5.4,0)+tower(0,b-5.4);
+  // vorne mit Tor
+  m+=wall(0,0,a-5,d)+wall(0,0,d,b-5);
+  {const F=Q(0,0),L=[F[0]-(a-5),F[1]-.45*(a-5)];m+=bDoor(BL(L,F,.5),.45,2.2,4.6,{arch:'round',frame:'#6d685c',wood:'#5a3b26'})}
+  {const g=Q(11-4.5-5+4,-.4,H);const u0=(a-5)/2-4.5;const F=Q(u0,-.5,H);m+=bEastHall(F[0],F[1],9,4.2,3.6,2.6,{wall:'#b8392c',wall2:'#93291f',roof:'#3f4a4c',posts:'#6e1f17',beam:'#e0b84a',eave:2,lift:1.4,ridge:.3,tiles:1,noShadow:true,ridgeCol:c,ridgeW:1.4});
+   const F2=Q(u0+.9,.1,H+5.6);m+=bEastHall(F2[0],F2[1],7.2,3,2.4,2.6,{wall:'#b8392c',wall2:'#93291f',roof:'#3f4a4c',posts:'#6e1f17',eave:1.9,lift:1.5,ridge:.3,tiles:1,noShadow:true,ridgeCol:c,ridgeW:1.4})}
+  m+=tower(0,0);
+  return m+bFlag(-21,-3,c)};
+M2.japan=c=>{const V='#c8402e',V2='#9e2f20',x=10,y=1,a=20,b=12,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);let m='';
+  m+='<ellipse cx="0" cy="4" rx="25.5" ry="11.6" fill="#4f8a97"/><ellipse cx="-2" cy="6" rx="21" ry="8.2" fill="#5b98a4" opacity=".6"/>';
+  for(const [wx,wy] of [[-20,4],[-4,13],[8,11],[16,7],[-17,9]])m+=path('M'+wx+' '+wy+'q1.2-.8 2.4 0t2.4 0','none','stroke="#cfe6e6" stroke-width=".5" opacity=".7"');
+  // Deck auf Pfählen
+  const deck=(F,aa,bb)=>{let s='';const L=[F[0]-aa,F[1]-.45*aa],R=[F[0]+bb,F[1]-.45*bb];for(let i=0;i<=8;i++){const p=BL(L,F,i/8);s+=path('M'+BP([p,[p[0],p[1]-1.8]]),'none','stroke="'+V2+'" stroke-width=".8"')}for(let i=1;i<=5;i++){const p=BL(F,R,i/5);s+=path('M'+BP([p,[p[0],p[1]-1.8]]),'none','stroke="'+V2+'" stroke-width=".8"')}
+    return s+bFlat(F[0],F[1]-1.8,aa,bb,.9,{wall:V,wall2:V2,top:'#cdb48a'})};
+  m+=deck([x,y],a,b);
+  const hall=(u,v,aa,bb,hh,r,o={})=>{const F=Q(u,v,2.7);return bEastHall(F[0],F[1],aa,bb,hh,r,{wall:'#f4eee0',wall2:'#ddd2bd',roof:'#6f5847',posts:V,beam:V,eave:2,lift:1.1,ridge:.3,tiles:1,noShadow:true,ridgeCol:'#3a2d24',...o})};
+  m+=hall(.55,.45,8,5,3.6,2.6)+hall(.12,.3,10,6,4.4,3.4,{door:1,ridgeCol:c,ridgeW:1.5,horns:1})+hall(.02,.02,18.5,2.2,2.4,1.2,{ridge:.1,eave:1.3,lift:.6})+hall(.02,.02,2.2,10.5,2.4,1.2,{ridge:.1,eave:1.3,lift:.6});
+  // grosses Torii im Wasser
+  const X=-13,Y=10;m+='<path d="M'+(X-4.2)+' '+(Y+1)+'v3.4M'+(X+4.2)+' '+(Y+1)+'v3.4" stroke="#e7a08e" stroke-width="1.5" opacity=".35"/>';
+  for(const s of [-1,1])m+=path('M'+(X+s*4.2-s*1.6)+' '+(Y-.6)+'v-5.4M'+(X+s*4.2+s*1.6)+' '+(Y+.6)+'v-5.4',V,'stroke="'+V2+'" stroke-width=".9"')+path('M'+(X+s*4.2-s*1.6)+' '+(Y-5.4)+'L'+(X+s*4.2+s*1.6)+' '+(Y-4.2),'none','stroke="'+V+'" stroke-width=".8"');
+  m+=path('M'+(X-5)+' '+(Y+.8)+'h1.6v-15.4h-1.6zM'+(X+3.4)+' '+(Y+.8)+'h1.6v-15.4h-1.6z',V,'stroke="'+OL+'" stroke-width=".45"');
+  m+=path('M'+(X-6.6)+' '+(Y-11.6)+'h13.2v1.2h-13.2z',V,'stroke="'+OL+'" stroke-width=".4"');
+  m+=path('M'+(X-1)+' '+(Y-10.4)+'v-4.4h2v4.4z',c,'stroke="#d6b04e" stroke-width=".5"');
+  m+=path('M'+(X-7.6)+' '+(Y-14.6)+'Q'+X+' '+(Y-15.6)+' '+(X+7.6)+' '+(Y-14.6)+'v1.2Q'+X+' '+(Y-14.4)+' '+(X-7.6)+' '+(Y-13.4)+'z',V,'stroke="'+OL+'" stroke-width=".45"');
+  m+=path('M'+(X-9.4)+' '+(Y-17.6)+'Q'+(X-7)+' '+(Y-15.8)+' '+X+' '+(Y-16.2)+'Q'+(X+7)+' '+(Y-15.8)+' '+(X+9.4)+' '+(Y-17.6)+'L'+(X+8.6)+' '+(Y-15.4)+'Q'+X+' '+(Y-14.8)+' '+(X-8.6)+' '+(Y-15.4)+'Z','#2b2420','stroke="'+OL+'" stroke-width=".4"');
+  for(const s of [-1,1])m+='<ellipse cx="'+(X+s*4.2)+'" cy="'+(Y+.9)+'" rx="2" ry=".6" fill="none" stroke="#d7ecec" stroke-width=".4"/>';
+  return m+bFlag(15,-14,c)};
+M2.persia=c=>{const x=6,y=12,a=24,b=15,h=4.5,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);
+  let m=bFlat(x,y,a,b,h,{wall:'#cdb486',wall2:'#ab9160',top:'#e0cda2'});
+  m+=path('M'+BP([Q(1,0,2.4),Q(0,0,2.4),Q(0,1,2.4)]),'none','stroke="#937649" stroke-width=".45" stroke-dasharray=".5 .7"');
+  // Apadana: Eckturm hinten, Säulenwald, Eckturm vorne
+  const H=14,ST='#d9c7a0',cap=(p,z)=>'<path d="M'+BQ(p[0]-2.4)+' '+BQ(p[1]-z)+'h4.8v-1.4h-4.8z" fill="#5d4532" stroke="'+OL+'" stroke-width=".3"/><path d="M'+BQ(p[0]-2.4)+' '+BQ(p[1]-z-1.4)+'q-1.4-.2-1.6-1.6l1.6.4zM'+BQ(p[0]+2.4)+' '+BQ(p[1]-z-1.4)+'q1.4-.2 1.6-1.6l-1.6.4z" fill="#5d4532"/>';
+  const twr=(u,v)=>{const F=Q(u,v,h);return bFlat(F[0],F[1],5,5,H+3.4,{wall:'#d6c096',wall2:'#b49a6a',top:'#e6d5b0'})+merl([F[0]-5,F[1]-2.25-H-3.4],[F[0],F[1]-H-3.4],2,'#e6d5b0',2.2,1)+merl([F[0],F[1]-H-3.4],[F[0]+5,F[1]-2.25-H-3.4],2,'#c9b285',2.2,1)};
+  m+=twr(.62,.62);
+  const cols=[];for(const u of [.2,.34,.48])for(const v of [.3,.52,.74])cols.push(Q(u,v,h));for(const u of [.62,.76])for(const v of [.3])cols.push(Q(u,v,h));
+  cols.sort((p,q)=>p[1]-q[1]);for(const p of cols)m+=path('M'+BQ(p[0]-.7)+' '+BQ(p[1])+'h1.4v'+(-H)+'h-1.4z',ST,'stroke="'+OL+'" stroke-width=".35"')+path('M'+BQ(p[0])+' '+BQ(p[1]-.4)+'v'+(-H+.6),'none','stroke="#b6a072" stroke-width=".3"')+cap(p,H);
+  m+=twr(.06,.12);
+  // Tor aller Länder mit geflügelten Stieren
+  const lam='<path d="M-3.4 0v-2.6l.8-.2h4.4l1-1.6.8-1.8-.4-1.4 1-.2.8 1.2v2l-.6 1.8v2.8h-1v-2.2h-4.2v2.2z" fill="#8a6c45"/><path d="M-2.4-2.8Q-1.6-7.2 2-7.6Q-.4-6-1.2-3.4Z" fill="#a8885a"/><path d="M2.6-6.8l1 .2v1.8l-.8.4z" fill="#5d4532"/>';
+  for(const u of [.86,.74]){const F=Q(u,-.02,h);m+=bFlat(F[0],F[1],2.4,3.2,13,{wall:'#dcc89e',wall2:'#b99f70',top:'#e9d9b6'})+'<g transform="translate('+BQ(F[0]-1.2)+' '+BQ(F[1]-1.4)+') skewY(24.2) scale(.62)">'+lam+'</g>'}
+  {const A=Q(.88,.04,h+13),B=Q(.72,.04,h+13);m+=poly([A,B,[B[0],B[1]-2.6],[A[0],A[1]-2.6]],'#e3d1aa')+path('M'+BP([[A[0],A[1]-1.3],[B[0],B[1]-1.3]]),'none','stroke="'+c+'" stroke-width=".9"')+merl([A[0],A[1]-2.6],[B[0],B[1]-2.6],2,'#e3d1aa',2,1)}
+  // Doppeltreppe
+  const fl=(u0,u1)=>{let s=poly([Q(u0,-.14,0),Q(u0,0,0),Q(u1,0,h),Q(u1,-.14,h)],'#e9dbb8')+poly([Q(u0,-.14,0),Q(u1,-.14,h),Q(u1,-.14,0)],'#bea574');for(let i=1;i<7;i++){const t=i/7,uu=u0+(u1-u0)*t;s+=path('M'+BP([Q(uu,-.14,h*t),Q(uu,0,h*t)]),'none','stroke="#a88d5c" stroke-width=".35"')}return s};
+  m+=fl(.62,.4)+fl(.06,.28)+poly([Q(.4,-.14,h),Q(.28,-.14,h),Q(.28,0,h),Q(.4,0,h)],'#e9dbb8')+poly([Q(.4,-.14,h),Q(.28,-.14,h),Q(.28,-.14,0),Q(.4,-.14,0)],'#c3aa79');
+  // Faravahar klein über der Treppe
+  {const p=Q(.34,-.14,2.4);m+='<g transform="translate('+BQ(p[0])+' '+BQ(p[1])+') skewY(24.2) scale(.42)"><path d="M-6 -.6Q-3-2.4-1.4-.6Q-3 .6-6 1.2ZM6 -.6Q3-2.4 1.4-.6Q3 .6 6 1.2ZM-1 1.2 0 4.2 1 1.2Z" fill="#d9b04a" stroke="#6b5426" stroke-width=".5"/><circle r="1.5" fill="none" stroke="#d9b04a" stroke-width="1"/></g>'}
+  return m+bFlag(-23,-6,c)};
+{const J=M2.japan;M2.japan=c=>{const V='#c8402e',V2='#9e2f20',x=9,y=5,a=20,b=12,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);let m='';
+  
+  
+  const L=[x-a,y-.45*a],F=[x,y],R=[x+b,y-.45*b];
+  for(let i=0;i<=8;i++){const p=BL(L,F,i/8);m+=path('M'+BP([p,[p[0],p[1]-1.8]]),'none','stroke="'+V2+'" stroke-width=".8"')}for(let i=1;i<=5;i++){const p=BL(F,R,i/5);m+=path('M'+BP([p,[p[0],p[1]-1.8]]),'none','stroke="'+V2+'" stroke-width=".8"')}
+  m+=bFlat(x,y-1.8,a,b,.9,{wall:V,wall2:V2,top:'#cdb48a'});
+  const hall=(u,v,aa,bb,hh,r,o={})=>{const P=Q(u,v,2.7);return bEastHall(P[0],P[1],aa,bb,hh,r,{wall:'#f4eee0',wall2:'#ddd2bd',roof:'#6f5847',posts:V,postW:1.2,beam:V,eave:2.2,lift:1.3,ridge:.3,tiles:1,noShadow:true,ridgeCol:'#3a2d24',...o})};
+  m+=hall(.5,.5,8,5,3.4,2.4)+hall(.14,.22,11,7,4.6,3.6,{door:1});
+  // Geländer an der Deckkante
+  const rl=(A,Z)=>{let s=path('M'+BP([[A[0],A[1]-4.2],[Z[0],Z[1]-4.2]]),'none','stroke="'+V+'" stroke-width=".8"');for(let i=0;i<=10;i++){const p=BL(A,Z,i/10);s+=path('M'+BP([[p[0],p[1]-2.7],[p[0],p[1]-4.2]]),'none','stroke="'+V+'" stroke-width=".55"')}return s};
+  m+=rl(L,F)+rl(F,R);
+  const X=0,Y=0;let g='';
+  for(const s of [-1,1])g+=path('M'+(X+s*4.2-s*1.6)+' '+(Y-.6)+'v-5.4M'+(X+s*4.2+s*1.6)+' '+(Y+.6)+'v-5.4',V,'stroke="'+V2+'" stroke-width=".9"')+path('M'+(X+s*4.2-s*1.6)+' '+(Y-5.4)+'L'+(X+s*4.2+s*1.6)+' '+(Y-4.2),'none','stroke="'+V+'" stroke-width=".8"');
+  g+=path('M'+(X-5)+' '+(Y+.8)+'h1.6v-15.4h-1.6zM'+(X+3.4)+' '+(Y+.8)+'h1.6v-15.4h-1.6z',V,'stroke="'+OL+'" stroke-width=".45"');
+  g+=path('M'+(X-6.6)+' '+(Y-11.6)+'h13.2v1.2h-13.2z',V,'stroke="'+OL+'" stroke-width=".4"');
+  g+=path('M'+(X-1)+' '+(Y-10.4)+'v-4.4h2v4.4z',c,'stroke="#d6b04e" stroke-width=".5"');
+  g+=path('M'+(X-7.6)+' '+(Y-14.6)+'Q'+X+' '+(Y-15.6)+' '+(X+7.6)+' '+(Y-14.6)+'v1.2Q'+X+' '+(Y-14.4)+' '+(X-7.6)+' '+(Y-13.4)+'z',V,'stroke="'+OL+'" stroke-width=".45"');
+  g+=path('M'+(X-10)+' '+(Y-18.6)+'Q'+(X-7)+' '+(Y-16)+' '+X+' '+(Y-16.4)+'Q'+(X+7)+' '+(Y-16)+' '+(X+10)+' '+(Y-18.6)+'L'+(X+8.8)+' '+(Y-15.4)+'Q'+X+' '+(Y-14.8)+' '+(X-8.8)+' '+(Y-15.4)+'Z','#2b2420','stroke="'+OL+'" stroke-width=".4"');
+  m+='<ellipse cx="-14" cy="9.6" rx="5" ry="1.4" fill="#26301f" opacity=".18"/><g transform="translate(-14 9) scale(.55)">'+g+'</g>';
+  return m+bFlag(16,-8,c)}}
+M2.persia=c=>{const x=6,y=12,a=24,b=15,h=4.5,Q=(u,v,z)=>isoP(x,y,a,b,z,u,v);
+  let m=bFlat(x,y,a,b,h,{wall:'#cdb486',wall2:'#ab9160',top:'#e0cda2'});
+  m+=path('M'+BP([Q(1,0,2.4),Q(0,0,2.4),Q(0,1,2.4)]),'none','stroke="#937649" stroke-width=".45" stroke-dasharray=".5 .7"');
+  // Säulen der Apadana mit Stierkapitellen
+  const H=15,cap=(p,z)=>'<path d="M'+BQ(p[0]-2.2)+' '+BQ(p[1]-z)+'h4.4v-1.3h-4.4z" fill="#5d4532" stroke="'+OL+'" stroke-width=".3"/><path d="M'+BQ(p[0]-2.2)+' '+BQ(p[1]-z-1.3)+'q-1.3-.2-1.5-1.5l1.5.4zM'+BQ(p[0]+2.2)+' '+BQ(p[1]-z-1.3)+'q1.3-.2 1.5-1.5l-1.5.4z" fill="#5d4532"/>';
+  const cols=[];for(const u of [.1,.25,.4])for(const v of [.35,.6,.85])cols.push([Q(u,v,h),u===.4&&v===.35?9:H]);for(const v of [.6,.85])cols.push([Q(.56,v,h),H]);
+  cols.sort((p,q)=>p[0][1]-q[0][1]);for(const [p,hh] of cols)m+=path('M'+BQ(p[0]-.75)+' '+BQ(p[1])+'h1.5v'+(-hh)+'h-1.5z','#dccaa3','stroke="'+OL+'" stroke-width=".35"')+path('M'+BQ(p[0])+' '+BQ(p[1]-.4)+'v'+(-hh+.6),'none','stroke="#b19b6c" stroke-width=".3"')+(hh===H?cap(p,H):'');
+  // Tor aller Länder: zwei Pylone mit geflügelten Stieren
+  const lam='<path d="M-4.5 0V-5L-4-6.5H5L5.5-5V0H4.5V-3H-3.5V0Z" fill="#7a5a36"/><path d="M-4.5-6.5-5.5-7-5.8-9.5-4.6-10-3.4-9.4-3.2-6.6Z" fill="#7a5a36"/><path d="M-5.8-10h2.6v-2h-2.6Z" fill="#7d6040"/><path d="M-5.7-7.4-5-5-3.6-5.3-3.4-7.2Z" fill="#6e5234"/><path d="M-3-6.5Q0-12.4 6.6-12.8Q3.8-10.2 2.6-6.5Z" fill="#8f6f45"/><path d="M-1.6-7.6Q1.4-11 5-11.8M-.4-6.8Q2.2-9.6 4.2-10.4" stroke="#7d6040" stroke-width=".35" fill="none"/>';
+  const py=(u0,u1)=>{const F=Q(u0,.06,h),aa=(u1-u0)*a;return bFlat(F[0],F[1],aa,3.6,16,{wall:'#ddc9a0',wall2:'#b99f70',top:'#ebdbb8'})+'<g transform="translate('+BQ(F[0]-aa/2)+' '+BQ(F[1]-.45*aa/2-2.4)+') skewY(24.2) scale(.52)">'+lam+'</g>'};
+  m+=py(.71,.94);
+  {const A=Q(.95,.04,h+16),B=Q(.5,.04,h+16),A2=Q(.95,.32,h+16),B2=Q(.5,.32,h+16);m+=poly([A,B,B2,A2],'#ebdbb8')+poly([A,B,[B[0],B[1]-2.6],[A[0],A[1]-2.6]],'#e3d1aa').replace(/^/,'')}
+  m+=py(.5,.6);
+  {const A=Q(.95,.04,h+16),B=Q(.5,.04,h+16);m+=poly([[A[0],A[1]],[B[0],B[1]],[B[0],B[1]-2.6],[A[0],A[1]-2.6]],'#e3d1aa')+path('M'+BP([[A[0],A[1]-1.3],[B[0],B[1]-1.3]]),'none','stroke="'+c+'" stroke-width="1"')+merl([A[0],A[1]-2.6],[B[0],B[1]-2.6],5,'#e3d1aa',2.2,1)}
+  // Doppeltreppe zum Tor
+  const fl=(u0,u1)=>{let s=poly([Q(u0,-.14,0),Q(u0,0,0),Q(u1,0,h),Q(u1,-.14,h)],'#e9dbb8')+poly([Q(u0,-.14,0),Q(u1,-.14,h),Q(u1,-.14,0)],'#bea574');for(let i=1;i<7;i++){const t=i/7,uu=u0+(u1-u0)*t;s+=path('M'+BP([Q(uu,-.14,h*t),Q(uu,0,h*t)]),'none','stroke="#a88d5c" stroke-width=".35"')}return s};
+  m+=fl(.96,.71)+fl(.36,.6)+poly([Q(.71,-.14,h),Q(.6,-.14,h),Q(.6,0,h),Q(.71,0,h)],'#e9dbb8')+poly([Q(.71,-.14,h),Q(.6,-.14,h),Q(.6,-.14,0),Q(.71,-.14,0)],'#c3aa79');
+  {const p=Q(.655,-.14,2.3);m+='<g transform="translate('+BQ(p[0])+' '+BQ(p[1])+') skewY(24.2) scale(.38)"><path d="M-6 -.6Q-3-2.4-1.4-.6Q-3 .6-6 1.2ZM6 -.6Q3-2.4 1.4-.6Q3 .6 6 1.2ZM-1 1.2 0 4.2 1 1.2Z" fill="#d9b04a" stroke="#6b5426" stroke-width=".5"/><circle r="1.5" fill="none" stroke="#d9b04a" stroke-width="1"/></g>'}
+  return m+bFlag(21,-9,c)};
+for(const k in M2)MARK_ART[k]=M2[k];
 function building(v,h){
  const c=colours[h.p],city=h.level===2,cul=cultureOf(h.p),A=h.mark?MARK_ART[cul]:(BUILD_ART[cul]||BUILD_ART.french)[city?'city':'village'];
  const art='<g class="gscale"><ellipse cy="5" rx="'+(city?25:17)+'" ry="'+(city?13:9)+'" fill="#3a4936" opacity=".24"/><ellipse cy="3" rx="'+(city?23:15)+'" ry="'+(city?11:8)+'" fill="#d3c39b" stroke="#9f936f"/>'+(city?'<ellipse cy="3" rx="19.5" ry="8.6" fill="none" stroke="#bcae86" stroke-width="2.2" stroke-dasharray="2.2 1.1"/><ellipse cy="3" rx="19.5" ry="8.6" fill="none" stroke="#e6dab9" stroke-width=".5" stroke-dasharray="2.2 1.1" transform="translate(-.4 -.4)"/>':'')+'</g><g class="bscale">'+A(c)+'</g>';
