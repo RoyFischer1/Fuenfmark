@@ -705,6 +705,9 @@ function dealPacks(seats,humanPk){const taken=new Set(humanPk.filter(x=>x!=null)
 const labels={road:'Strasse',village:'Siedlung',city:'Stadt'};
 const recipes={road:[1,1,0,0,0],village:[1,1,1,1,0],city:[0,0,0,2,3],card:[0,0,1,1,1]};
 const SHIP_COST=[1,0,1,0,1], SHIP_LIMIT=2;
+// Seekrieg: Ein Schiff kämpft als eine grosse Einheit; an Bord haben höchstens 3 Einheiten Platz.
+const SHIP_HP=120,SHIP_CARGO=3,SHIP_STAT={armor:60,attack:90,defense:90,damage:[22,8]};
+const shipHp=ship=>ship?.hp??SHIP_HP,cargoOf=ship=>ship?.cargo||[];
 // Grosse Inseln mit Bau-Ende: mehr Strassen, damit man die weiter entfernten Bauplätze überhaupt erreicht.
 const limits={get road(){return typeof s!=='undefined'&&s?.cfg?.endMode==='build'?(s.cfg.radius>=4?28:22):15},village:5,city:4};
 const cardNames={knight:'Ritter',bribe:'Bestechung',roads:'Strassenbau',plenty:'Erfindung',monopoly:'Monopol',vp:'Siegpunkt'};
@@ -907,11 +910,13 @@ function candidates(k){if(!limits[k]||used(k)>=limits[k])return [];
  if(k==='city')return vertices.filter(v=>s.homes[v.id]?.p===s.p&&s.homes[v.id].level===1&&occupier(v.id)==null);
  return vertices.filter(v=>legalHome(v,s.phase==='village'))}
 function fleetSize(p){return Object.values(s.fleet).filter(ship=>ship.p===p).length}
+// Für eine Siedlung verbrauchte Schiffe kommen nicht zurück; im Kampf versenkte dürfen neu gebaut werden.
+const shipsSpent=p=>s.shipFounded?.[p]||0,shipSlots=p=>SHIP_LIMIT-shipsSpent(p);
 const seaEdge=e=>e.ts.some(id=>waterTile(tiles[id]));
 const navalNeighbours=id=>vertices[id].es.filter(e=>seaEdge(edges[e])).map(e=>other(edges[e],id));
 const berthRoute=id=>s.map.routes.find(route=>route.v===id);
 function shipLaunches(p){
- if(fleetSize(p)>=SHIP_LIMIT||!enough(s.bags[p],SHIP_COST))return [];
+ if(fleetSize(p)+shipsSpent(p)>=SHIP_LIMIT||!enough(s.bags[p],SHIP_COST))return [];
  return vertices.filter(v=>s.homes[v.id]?.p===p&&s.homes[v.id].level===2&&!s.fleet[v.id]&&navalNeighbours(v.id).length);
 }
 function navalLocation(id){
@@ -942,25 +947,61 @@ function migrateFleet(game){
  }
  game.fleet=fleet;game.fleetAtVertices=true;
 }
-function shipMoves(from,ship){
+function shipMoves(from,ship,attack=false){
  const budget=ship.turn===s.turn?2-ship.moved:2,paths=new Map([[from,[from]]]),queue=[from];
  if(ship.anchored||ship.lock===s.turn)return new Map();
  for(const id of queue){
   const trail=paths.get(id);
   if(trail.length>budget)continue;
+  if(id!==from&&s.fleet[id]&&s.fleet[id].p!==ship.p)continue;
   for(const next of navalNeighbours(id))if(!paths.has(next)){
    paths.set(next,[...trail,next]);queue.push(next);
   }
  }
- for(const id of queue)if(id===from||s.fleet[id])paths.delete(id);
+ for(const id of queue)if(id===from||s.fleet[id]&&!(attack&&s.fleet[id].p!==ship.p))paths.delete(id);
  return paths;
 }
 function shipFoundations(from,ship){
  const v=vertices[from];
  return ship.anchored&&ship.lock!==s.turn&&used('village',ship.p)<limits.village&&enough(s.bags[ship.p],recipes.village)&&legalHome(v,true)?[v]:[];
 }
+// Einsteigen: Truppen derselben Gabelung (oder über eine eigene Strasse daneben) gehen an Bord.
+function boardTargets(from,p){const out=[];for(const [k,x] of Object.entries(s.fleet||{})){const v=+k;if(x.p!==p||cargoOf(x).length>=SHIP_CARGO)continue;const e=edgeBetween(from,v);if(v===from||e!=null&&s.roads[e]===p)out.push(v)}return out}
+function boardShip(p,a){
+ const army=s.armies?.[a.from],ship=s.fleet?.[a.to];
+ if(!army||army.p!==p||!ship||!boardTargets(a.from,p).includes(a.to)||!a.sel||typeof a.sel!=='object')return false;
+ const moving=[];for(const t of UNIT_ORDER){const want=a.sel[t]|0;if(want<0)return false;if(!want)continue;const ready=army.units.filter(u=>u.t===t&&u.mv!==s.turn).sort((x,y)=>y.hp-x.hp);if(ready.length<want)return false;moving.push(...ready.slice(0,want))}
+ if(!moving.length||cargoOf(ship).length+moving.length>SHIP_CARGO)return false;
+ army.units=army.units.filter(u=>!moving.includes(u));if(!army.units.length)delete s.armies[a.from];
+ for(const u of moving)u.mv=s.turn;ship.cargo=cargoOf(ship).concat(moving);
+ writeLog(who(p)+' schifft '+countText(countBy(moving))+' ein · '+navalLocation(a.to).name+'.');armyTitle();return true}
+const landable=v=>vertices[v].ts.some(i=>!waterTile(tiles[i]));
+function landTroops(p,from){
+ const ship=s.fleet[from],units=cargoOf(ship);if(!units.length||!landable(from)||units.some(u=>u.landed===s.turn))return false;
+ ship.cargo=[];for(const u of units){u.mv=s.turn;u.landed=s.turn}
+ const hostile=foreignArmy(from,p)||(s.homes[from]&&s.homes[from].p!==p&&!(s.armies[from]?.p===p));
+ if(hostile){writeLog(who(p)+' landet mit '+countText(countBy(units))+' bei '+vertexName(from)+'.');const win=battle(from,p,units,null);
+  if(win!=='att'){const back=units.filter(u=>u.hp>0);if(back.length&&s.fleet[from]){s.fleet[from].cargo=back;writeLog(countText(countBy(back))+(back.length>1?' retten sich zurück aufs Schiff.':' rettet sich zurück aufs Schiff.'))}}}
+ else{addUnits(from,p,units);writeLog(who(p)+' bringt '+countText(countBy(units))+' bei '+vertexName(from)+' an Land.')}
+ armyTitle();return true}
+// Seegefecht: Rumpf gegen Rumpf, Bogenschützen an Bord schiessen mit. Wer unterliegt, sinkt mit der ganzen Fracht.
+function navalBattle(p,from,to,trail){
+ const A=s.fleet[from],D=s.fleet[to],defP=D.p,luck=[.8+Math.random()*.4,.8+Math.random()*.4],hp=[shipHp(A),shipHp(D)],start=hp.slice(),keys=[hp.slice()];
+ const bows=x=>cargoOf(x).filter(u=>u.t==='bow'&&u.hp>0).length,hit=(k,att)=>{const T=SHIP_STAT,chance=Math.max(.15,Math.min(.85,.45+(T.attack-T.defense+(att?6:0))/100));
+  let d=Math.random()<chance?armorDmg(T.damage[0],T.damage[1],T.armor):0;d+=bows(k?D:A)*armorDmg(UNIT.bow.shot[0],UNIT.bow.shot[1],T.armor)*.55;return d*luck[k]};
+ let r=0;for(;r<90&&hp[0]>0&&hp[1]>0;r++){const dA=hit(0,true),dD=hit(1,false);hp[1]-=dA;hp[0]-=dD;keys.push(hp.map(x=>Math.max(0,Math.round(x))))}
+ if(hp[0]<=0&&hp[1]<=0){if(hp[0]>hp[1])hp[0]=1;else hp[1]=1}
+ const win=hp[1]<=0?'att':'def',loser=win==='att'?D:A,lostCargo=cargoOf(loser);
+ if(win==='att'){delete s.fleet[to];delete s.fleet[from];s.fleet[to]={...A,hp:Math.max(1,Math.round(hp[0])),turn:s.turn,moved:(A.turn===s.turn?A.moved:0)+trail.length-1,anchored:false};delete s.fleet[to].fish}
+ else{delete s.fleet[from];D.hp=Math.max(1,Math.round(hp[1]))}
+ const W=ST().war,n=lostCargo.length;W[p].att++;W[defP].def++;if(win==='att'){W[p].attWon++;W[p].killed+=n;W[defP].lost+=n}else{W[defP].defWon++;W[defP].killed+=n;W[p].lost+=n}
+ if(keys.length>32){const K=keys.length-1;const idx=[0];for(let i=1;i<=30;i++)idx.push(Math.round(i*K/30));keys.splice(0,keys.length,...idx.map(i=>keys[i]))}
+ s.seaFight={n:(s.seaFight?.n||0)+1,from,to,att:p,def:defP,win,keys,start,trail,cargo:[cargoOf(A).map(u=>u.t),cargoOf(D).map(u=>u.t)],lost:lostCargo.map(u=>u.t)};
+ writeLog(who(p)+' greift das Schiff von '+who(defP)+' bei '+navalLocation(to).name+' an · '+(win==='att'?who(defP):who(p))+' verliert das Schiff'+(n?' samt '+countText(countBy(lostCargo)):'')+'.');
+ armyTitle();return true}
 function shipAction(p,a){
  if(!seafaring()||s.phase!=='action'||s.trade)return false;
+ if(a.type==='shipBoard')return Number.isInteger(a.from)&&Number.isInteger(a.to)&&boardShip(p,a);
  if(a.type==='shipBuild'){
   if(!shipLaunches(p).some(t=>t.id===a.to))return false;
   moveGoods(s.bags[p],s.bank,SHIP_COST);addVec(ST().spent[p],SHIP_COST);
@@ -974,8 +1015,9 @@ function shipAction(p,a){
  if(ship?.p!==p||ship.lock===s.turn)return false;
  switch(a.type){
   case 'shipMove': {
-   const trail=shipMoves(a.from,ship).get(a.to);
+   const trail=shipMoves(a.from,ship,true).get(a.to);
    if(!trail)return false;
+   if(s.fleet[a.to])return navalBattle(p,a.from,a.to,trail);
    const distance=trail.length-1;
    s.fleet[a.to]={...ship,turn:s.turn,moved:(ship.turn===s.turn?ship.moved:0)+distance};
    delete s.fleet[a.from];
@@ -998,8 +1040,12 @@ function shipAction(p,a){
   }
   case 'shipFound':
    if(!shipFoundations(a.from,ship).some(v=>v.id===a.to))return false;
-   delete s.fleet[a.from];
-   return build('village',a.to,true);
+   delete s.fleet[a.from];(s.shipFounded??={})[p]=shipsSpent(p)+1;
+   if(!build('village',a.to,true))return false;
+   if(cargoOf(ship).length)addUnits(a.to,p,cargoOf(ship).map(u=>({...u,mv:s.turn})));
+   return true;
+  case 'shipLand':
+   return landTroops(p,a.from);
  }
  return false;
 }
@@ -1104,7 +1150,7 @@ function apply(p,a){
  if(a.type==='skip'&&s.phase==='free'){s.free=0;s.phase=s.after;return true}
  if(a.type==='play'&&['roll','action'].includes(s.phase))return playCard(a.k,a.rs);
  if(s.phase!=='action')return false;
- if(['shipBuild','shipMove','shipAnchor','shipFound'].includes(a.type))return shipAction(p,a);
+ if(['shipBuild','shipMove','shipAnchor','shipFound','shipBoard','shipLand'].includes(a.type))return shipAction(p,a);
  if(a.type==='buy')return drawCard();
  if(a.type==='recruit')return Number.isInteger(a.id)&&recruit(p,a.k,a.id);
  if(a.type==='march')return war()&&Number.isInteger(a.from)&&Number.isInteger(a.to)&&march(p,a.from,a.to,a.sel);
@@ -1112,7 +1158,7 @@ function apply(p,a){
  if(a.type==='offer'){if(!tradeVec(a.give,a.want)||!enough(s.bags[p],a.give))return false;
  writeLog(who(p)+(s.trade?' ändert sein Angebot.':' legt ein Angebot auf den Tisch.'));s.trade={from:p,give:a.give.slice(),want:a.want.slice(),res:{},n:(s.tradeCount=(s.tradeCount||0)+1),until:Date.now()+20000};for(let q=0;q<s.count;q++)if(q!==p&&!enough(s.bags[q],a.want))s.trade.res[q]={st:'decline',auto:'lack'};tradeSettle();return true}
  if(a.type==='commission'&&s.cfg.guild&&!s.commissioned){const cost=orderCosts[s.order%5];if(!enough(s.bags[p],cost))return false;moveGoods(s.bags[p],s.bank,cost);addVec(ST().spent[p],cost);s.order++;s.commissioned=true;s.prestige[p]+=2;return true}
- if(a.type==='end'){{const q=SEQ();s.p=q[(q.indexOf(p)+1)%s.count]}s.turn++;if(s.p===SEQ()[0]){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
+ if(a.type==='end'){if(s.fleet)for(const [v,x] of Object.entries(s.fleet))if(x.p===p&&x.hp!=null&&x.hp<SHIP_HP&&s.homes[v]?.p===p&&occupier(v)==null){x.hp=SHIP_HP;writeLog('Das Schiff von '+who(p)+' wird im Hafen ausgebessert.')}{const q=SEQ();s.p=q[(q.indexOf(p)+1)%s.count]}s.turn++;if(s.p===SEQ()[0]){ptsSnap();s.round++}s.played=false;s.commissioned=false;s.phase='roll';s.dice=null;return true}return false;
 }
 const seaPalette=['#42747a','#2a5360'];
 const palette=[['#93a96f','#647e53'],['#c18b62','#ad7753'],['#a9bb79','#819b61'],['#d9ba71','#bc9c55'],['#a0aaa0','#7e8a80'],['#c4ad81','#a9936c'],seaPalette,seaPalette,seaPalette,['#a99a76','#6e6958']];
@@ -1579,47 +1625,89 @@ function harbor(pt,i){
  +path('M0-54q6 .6 13 3.4q-6 .6-13 3.4z','#a33a2c','stroke="#5a1f17" stroke-width=".5"')+'<circle cy="-54.6" r="1.4" fill="#e0bd57"/>'
  +'</g><circle cy="-30" r="9.2" fill="#f7efd6" stroke="#7c6a47" stroke-width=".9"/><g transform="translate(0 -30)">'+emblem+'</g>'
  +'</g><g transform="translate('+(dy<-.45?0:dx*30).toFixed(1)+' '+(dy<-.45?-73:33)+')"><rect x="'+(-tw/2).toFixed(1)+'" y="-10.5" width="'+tw.toFixed(1)+'" height="20" rx="10" fill="#163a3f" fill-opacity=".93" stroke="#d6b765" stroke-width="1.1"/><text y="4.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="650" font-size="13" letter-spacing=".2" fill="#f7eed4">'+label+'</text></g></g></g>'}
-const SHIP_ART={
- french:{hull:'M-33 1-30-9-21-7-16 2H20l5-14 13-4-4 20-10 9h-43Z',sails:['M-18-34H17Q13-20 19-5Q0 0-20-5Q-15-21-18-34Z'],trim:'#e2ce9e'},
- english:{hull:'M-36 2-31-14h12l5 13h31l5-10 14-3-4 17-11 10h-42Z',sails:['M-19-37 13-35Q10-20 15-8Q-1-4-21-9Z','M20-27h16q-4 9-2 14l-13 2Z'],trim:'#e9d8b2'},
- german:{hull:'M-35-1-35-13h15l5 11h31l3-11h16L32 6 21 14h-45Z',sails:['M-15-36H17V-9Q0-2-17-8Z'],trim:'#d9bd82'},
- norse:{hull:'M-43-11q5 12 15 14h47q10-1 15-12l-1-4 6-5 5 3-5 2 1 7Q34 12 15 12h-37Q-42 8-43-11Z',sails:['M-19-35H17Q24-19 18-7Q-2-1-22-7Q-18-19-19-35Z'],trim:'#e6bb78'},
- persia:{hull:'M-38-10-27-1h35l20-7 11-10-9 20-13 10h-41Z',sails:['M-20-28 26-41Q23-21 12-8L-22-9Z'],trim:'#e8d29b'},
- byz:{hull:'M-41-5l12 4h46l20-7-8 9-8 11h-42Z',sails:['M-24-24 15-40Q13-21 5-6L-27-7Z','M7-20 32-33 27-10 10-5Z'],trim:'#dfc37a'},
- rus:{hull:'M-37-11-30-5-25 0h45l10-6 9-2-7 12-12 8h-41Z',sails:['M-11-40 15-26 13-7-15-10Z'],trim:'#e4d5ae'},
- steppe:{hull:'M-37 2-28-7l10 2h40l11-5 7 6-9 12-10 4h-43Z',sails:['M-26-35h20v25h-20Q-23-21-26-35Z','M1-45h22l3 32H0Q3-29 1-45Z'],trim:'#d9b98c'}
-};
+// Schiffe nach Kultur: Segel und Banner in Spielerfarbe, Bauart nach Herkunft.
+const SHIP_TRIM={french:'#e7d3a2',english:'#efe3c4',german:'#d9bd82',norse:'#e6bb78',persia:'#ead49d',byz:'#e0c37a',rus:'#e8d8b0',steppe:'#d9b98c'};
+function shipBody(cul,c,tr){
+ const O='stroke="#2c2723" stroke-width="1.3" stroke-linejoin="round"',W='#6e5136',Wd='#4f3a28',Wl='#9a7550';
+ const line=(d,col,w=1)=>path(d,'none','stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"');
+ const mast=(x,y1,y2,w=2.2)=>path('M'+(x-w/2)+' '+y1+'h'+w+'V'+y2+'h'+(-w)+'Z','#4b3b2f','stroke="#2c2723" stroke-width=".6"');
+ const pennant=(x,y,len=15)=>path('M'+x+' '+y+'h'+len+'l-4 2.6 4 2.6H'+x+'Z',c,'stroke="#f7e9cb" stroke-width=".7"');
+ const planks=(d1,d2)=>line(d1,Wd,.8)+line(d2,Wl,.7);
+ const crenel=(x,y,w,n)=>Array.from({length:n},(_,i)=>'<rect x="'+(x+i*w/n+.6).toFixed(1)+'" y="'+(y-3)+'" width="'+(w/n-1.6).toFixed(1)+'" height="3.2" fill="'+W+'" '+O+'/>').join('');
+ const shields=(xs,y,r=3.3)=>xs.map((x,i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(i%2?tr:c)+'" stroke="#392f28" stroke-width=".8"/><circle cx="'+x+'" cy="'+y+'" r="1" fill="#c8a865"/>').join('');
+ const oars=(x0,x1,n,y)=>{let d='';for(let i=0;i<n;i++){const x=x0+(x1-x0)*i/(n-1);d+='M'+x.toFixed(1)+' '+y+'l-4 9'}return line(d,'#5a4632',1.1)};
+ switch(cul){
+ case 'french': // Nef mit Burgaufbauten vorn und achtern, ein grosses Rahsegel mit Bahnen
+  return mast(0,-52,2)+path('M-19-46H19Q23-27 19-9H-19Q-23-27-19-46Z',c,O)
+   +line('M-6.5-45.5Q-8-27-6.5-9.5M6.5-45.5Q8-27 6.5-9.5',tr,1.6)+line('M-21-46H21',Wd,1.6)+pennant(1,-58)
+   +path('M-41-8-36 8Q0 14 36 8L42-8Z',W,O)+planks('M-38-2Q0 4 38-2','M-37 3Q0 9 37 3')
+   +path('M-40-19H-24V-7H-40Z',W,O)+crenel(-40,-19,16,4)+path('M24-17H40V-7H24Z',W,O)+crenel(24,-17,16,4)
+   +line('M-37-13h10M27-12h10',Wd,.8)+path('M40-12 52-17',Wd,'stroke="'+Wd+'" stroke-width="1.6"');
+ case 'english': // Kriegskogge mit hohen Kastellen, Mastkorb und Kreuz im Segel
+  return mast(-1,-56,2)+path('M-18-47H16Q20-28 16-10H-18Q-22-28-18-47Z',c,O)
+   +path('M-4.5-46h5V-31h11v5h-11V-11h-5V-26h-11v-5h11Z',tr,'stroke="#2c2723" stroke-width=".5"')
+   +path('M-5-60h8l-1 4h-6Z',Wd,O)+pennant(0,-66)
+   +path('M-40-10-35 8Q0 14 35 8L41-10Z',W,O)+planks('M-37-3Q0 3 37-3','M-36 3Q0 9 36 3')
+   +path('M-42-25H-23V-9H-42Z',W,O)+crenel(-42,-25,19,5)+path('M25-21H42V-9H25Z',W,O)+crenel(25,-21,17,4)
+   +line('M-39-18h13M28-15h11',Wd,.8)+line('M41-15 54-22',Wd,1.6);
+ case 'german': // Hansekogge: bauchiger hoher Rumpf, Heckkastell, Rahsegel mit Querbahnen
+  return mast(0,-54,0)+path('M-18-48H18V-12Q0-8-18-12Z',c,O)+line('M-18-36H18M-18-24H18',tr,1.7)+line('M-20-48H20',Wd,1.6)
+   +path('M-2-62h7l-1 4H-1Z',Wd,O)+pennant(1,-68)
+   +path('M-38-14Q-40 4-28 10H28Q40 4 38-14Z',W,O)+planks('M-38-7H38','M-37 0Q0 4 37 0')+line('M-30 4Q0 8 30 4',Wd,.8)
+   +path('M-39-27H-22V-13H-39Z',W,O)+crenel(-39,-27,17,4)+line('M-36-20h10',Wd,.8);
+ case 'norse': // Langschiff: flacher Rumpf, Drachensteven, Schildreihe, gestreiftes Rahsegel, Riemen
+  return mast(0,-50,-2)+path('M-21-44H21Q24-26 21-11H-21Q-24-26-21-44Z',c,O)
+   +path('M-13-44H-7V-11H-13ZM7-44H13V-11H7Z',tr,'stroke="none"')+line('M-23-44H23',Wd,1.6)
+   +oars(-28,24,6,4)
+   +path('M-44-20Q-46-6-30 2H30Q44-4 45-19L41-15Q36-5 26-4H-27Q-38-6-40-17Z',W,O)
+   +path('M-44-20Q-50-30-43-34Q-37-35-38-29Q-43-28-41-24Z',W,O)+path('M45-19Q48-31 42-35Q36-36 38-30Q42-29 41-24Z',W,O)
+   +'<circle cx="-42" cy="-31" r=".9" fill="#f1e2bd"/>'+shields([-26,-17,-8,1,10,19,28],-6,3.4)+planks('','M-28 0H28');
+ case 'persia': // Dau: schlanker Rumpf mit steilem Steven, schräges Lateinersegel an langer Rah
+  return mast(-2,-44,-2)+line('M-30-8 32-54',Wd,2)+path('M-27-10 30-52Q25-28 10-7Z',c,O)+line('M-12-12 24-44M2-10 28-48',tr,1.2)
+   +mast(24,-26,-4,1.6)+line('M14-6 40-30',Wd,1.4)+path('M16-8 38-28Q35-15 28-6Z',tr,O)+pennant(-2,-50,12)
+   +path('M-42-14-31 6Q0 10 30 6L45-16 36-9Q0-4-33-9Z',W,O)+planks('M-34-5Q0 0 36-6','M-31 2Q0 6 31 2')
+   +line('M-42-14-47-18M45-16 49-21',Wd,1.4);
+ case 'byz': // Dromone: Galeere mit Rammsporn, zwei Lateinersegel, Kampfturm mittschiffs, viele Riemen
+  return mast(-10,-44,-4)+line('M-34-8 20-48',Wd,1.8)+path('M-32-10 18-46Q14-25 2-8Z',c,O)+line('M-16-14 12-38',tr,1.2)
+   +mast(17,-32,-4,1.7)+line('M4-6 38-34',Wd,1.5)+path('M6-8 36-32Q32-16 24-6Z',tr,O)
+   +oars(-30,26,8,2)
+   +path('M-42-14Q-40-2-30 2H30L46 0 31-6Q30-10 34-14Z',W,O)+path('M46 0 56-2 46-4Z','#8d6a3c',O)
+   +path('M-8-20H8V-8H-8Z',W,O)+crenel(-8,-20,16,4)+planks('M-38-7H32','M-32-1H30')+pennant(-10,-50,12);
+ case 'rus': // Ladja: Flussboot mit hochgezogenem Steven und geschnitztem Pferdekopf, ein Segel, Riemen
+  return mast(-2,-48,-4)+path('M-18-42H14Q17-25 14-10H-18Q-21-25-18-42Z',c,O)+path('M-2-40l7 6-7 6-7-6Z',tr,'stroke="#2c2723" stroke-width=".6"')
+   +line('M-20-42H16',Wd,1.5)+oars(-24,20,5,2)
+   +path('M-40-16Q-38-2-26 2H26Q38-2 40-16L35-10Q28-4 22-4H-23Q-31-5-35-11Z',W,O)
+   +path('M40-16Q44-26 39-32Q34-33 33-28Q37-27 36-22Z',W,O)+path('M33-28l-4-2 2-3 5 1Z',Wd,O)
+   +path('M-40-16Q-44-24-41-29Q-37-30-37-26Q-40-24-38-20Z',W,O)+planks('M-34-8H34','M-28-1H28')+pennant(-2,-54,12);
+ case 'steppe': // Dschunke: kantiges Heck, Lattensegel mit Querlatten, zwei Masten, Auge am Bug
+  return mast(-10,-54,-4)+path('M-25-50H4L7-12H-28Z',c,O)+line('M-26-42H5M-26-34H5.6M-27-26H6M-27.5-18H6.5',Wd,1.3)
+   +mast(18,-40,-4,1.8)+path('M8-38H30L32-10H6Z',tr,O)+line('M7-31H30.6M6.5-24H31M6.2-17H31.5',Wd,1.1)+pennant(-10,-60,13)
+   +path('M-42-20H-30L-28-8H30L40-14 36 6H-36Z',W,O)+planks('M-34-2H35','M-34 3H34')+line('M-38-14H-31',Wd,.8)
+   +'<ellipse cx="31" cy="-4" rx="3.2" ry="2.2" fill="#f1e6c8" stroke="#2c2723" stroke-width=".7"/><circle cx="31.6" cy="-4" r="1.1" fill="#2c2723"/>';
+ }
+ return '';
+}
 const anchorIcon=()=>path('M0-5.5V8M-4-2h8M-8 1q1 6 8 7 7-1 8-7','none','stroke="currentColor" stroke-width="1.8" stroke-linecap="round"')
  +'<circle cy="-8" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+function shipPos(id,ship){const t=navalLocation(id),water=tiles[ship?.fish??berthRoute(id)?.t??t.ts.find(i=>waterTile(tiles[i]))];return {t,dx:(water.x-t.x)*.2,dy:(water.y-t.y)*.2}}
+function shipFigure(p,ship,flip=false){
+ const c=colours[p],cul=cultureOf(p),tr=SHIP_TRIM[cul]||'#e2ce9e',cargo=cargoOf(ship);
+ const crew=cargo.map((u,i)=>'<g transform="translate('+((i-(cargo.length-1)/2)*17).toFixed(1)+' -5) scale(.95)">'+unitArt(u.t,p)+'</g>').join('');
+ const hp=shipHp(ship)/SHIP_HP;
+ return '<g'+(flip?' transform="scale(-1 1)"':'')+'>'+shipBody(cul,c,tr)+'</g>'+(crew?'<g pointer-events="none">'+crew+'</g>':'')
+  +(war()&&hp<.999?'<g transform="translate(0 20)"><rect x="-22" y="-3" width="44" height="6" rx="3" fill="#1d2a2a" stroke="#f1e2bd" stroke-width=".8"/><rect x="-21" y="-2" width="'+(42*hp).toFixed(1)+'" height="4" rx="2" fill="'+(hp>.5?'#8fbf7a':hp>.25?'#e0b257':'#c65d43')+'"/></g>':'');
+}
 function fleetArt(id,ship){
- const t=navalLocation(id),c=colours[ship.p],cul=cultureOf(ship.p),art=SHIP_ART[cul],label='Schiff · '+esc(who(ship.p))+(ship.anchored?' · vor Anker':'');
- const water=tiles[ship.fish??berthRoute(id)?.t??t.ts.find(i=>waterTile(tiles[i]))];
- const dx=(water.x-t.x)*.2,dy=(water.y-t.y)*.2;
- const sails=art.sails.map((d,i)=>path(d,i===0?c:art.trim,'stroke="#37352e" stroke-width="1.1" stroke-linejoin="round"')).join('');
- const details={
-  french:'M-8-30q5 6 0 12-5-6 0-12m0 12v7m-4-4h8',
-  english:'M-4-30v18m-9-10H5',
-  german:'M-8-13 9-30m-17 0 17 17',
-  norse:'M-11-32l-2 22m15-22v24m12-24 2 22',
-  persia:'M-14-11 10-34m-7 25 18-28',
-  byz:'M-21-9 1-32m-9 25 16-29',
-  rus:'M-9-27q-2 5 6 6t6 6',
-  steppe:'M-23-28h15m-15 6h15m-15 6h15m12-22h22m-22 8h22m-22 8h22'
- }[cul];
+ if(seaHide?.includes(id))return '';
+ const {t,dx,dy}=shipPos(id,ship),c=colours[ship.p],cargo=cargoOf(ship);
+ const label='Schiff · '+esc(who(ship.p))+(ship.anchored?' · vor Anker':'')+(cargo.length?' · an Bord: '+countText(countBy(cargo)):'');
  return '<g class="fleet-hit" data-fleet="'+id+'" role="button" tabindex="0" aria-label="'+label+'" transform="translate('+t.x+' '+t.y+')">'
   +'<title>'+label+'</title>'+path('M0 0L'+BQ(dx)+' '+BQ(dy),'none','stroke="#afc9bb" stroke-width="1.4"')
-  +'<g transform="translate('+BQ(dx)+' '+BQ(dy)+') scale(.82)"><ellipse cx="0" cy="-9" rx="48" ry="43" fill="transparent"/>'
-  +'<ellipse class="fleet-base" cy="12" rx="39" ry="9" fill="#153f4c" opacity=".55" stroke="'+c+'" stroke-width="2"/>'
-  +path('M-44 14q9 2 19 0m48 1q13-3 22-4m-52 8h14','none','stroke="#cae2d8" opacity=".65" stroke-width=".9" stroke-linecap="round"')
-  +path('M-28 2-19-33M22 1 12-34M0 0v-48','none','stroke="#4b3b2f" stroke-width="1.4"')
-  +sails+path(details,'none','stroke="#f3e0b3" stroke-width="1.85" stroke-linecap="round" opacity=".87"')
-  +path('M0-48h16l-4 3 4 2H0Z',c,'stroke="#f7e9cb" stroke-width=".8"')
-  +path(art.hull,'#594532','stroke="#2c2723" stroke-width="1.5" stroke-linejoin="round"')
-  +path('M-27 4Q1 10 29 3','none','stroke="'+art.trim+'" stroke-width="1.3"')
-  +path('M-20 8Q1 12 21 8','none','stroke="#b98454" stroke-width=".85"')
-  +(cul==='norse'?[-19,-10,-1,8,17].map((x,i)=>'<circle cx="'+x+'" cy="4" r="3.2" fill="'+(i%2?art.trim:c)+'" stroke="#392f28" stroke-width=".8"/>').join(''):'')
-  +(cul==='byz'?path('M-19 4l-8 11m17-10-5 11m15-10-4 11m14-11-3 11m12-12-2 11','none','stroke="#be9a6e" stroke-width="1.3" stroke-linecap="round"'):'')
-  +(ship.anchored?'<g transform="translate(40 -17)" color="#f5e5b8"><circle r="12" fill="#1d4148" stroke="#b8cac0"/>'+anchorIcon()+'</g>':'')
+  +'<g class="ship-body" transform="translate('+BQ(dx)+' '+BQ(dy)+') scale(.82)"><ellipse cx="0" cy="-12" rx="50" ry="46" fill="transparent"/>'
+  +'<ellipse class="fleet-base" cy="10" rx="44" ry="9" fill="#153f4c" opacity=".55" stroke="'+c+'" stroke-width="2"/>'
+  +path('M-50 12q9 2 19 0m52 1q13-3 24-4m-56 8h14','none','stroke="#cae2d8" opacity=".65" stroke-width=".9" stroke-linecap="round"')
+  +shipFigure(ship.p,ship,dx<-1)
+  +(ship.anchored?'<g transform="translate(44 -20)" color="#f5e5b8"><circle r="12" fill="#1d4148" stroke="#b8cac0"/>'+anchorIcon()+'</g>':'')
   +'</g><circle r="5" fill="'+c+'" stroke="#f6e6bb" stroke-width="1.7"/></g>';
 }
 function routeArt(route){
@@ -1654,6 +1742,8 @@ function animateSail(){
  boat.append(animation);animation.beginElement?.();
 }
 function navalMarker(k,v){
+ const foe=k==='shipMove'&&s.fleet?.[v.id]&&s.fleet[v.id].p!==s.p;
+ if(foe){const label='Schiff von '+who(s.fleet[v.id].p)+' angreifen';return '<g class="dest" data-place="'+v.id+'" role="button" tabindex="0" aria-label="'+esc(label)+'" transform="translate('+v.x+' '+v.y+')"><title>'+esc(label)+'</title><circle r="30" fill="transparent"/><circle r="17" fill="#7a2f25" stroke="#f3dca6" stroke-width="2"/>'+path('M-7-7 7 7M7-7-7 7M-8-3-3-8M8-3 3-8','none','stroke="#fbebbf" stroke-width="2.2" stroke-linecap="round"')+'</g>'}
  const label=markerLabel(k)+(k==='shipMove'&&berthRoute(v.id)?' · '+v.name:'')
   +(v.distance?' · '+v.distance+(v.distance===1?' Kante':' Kanten'):'');
  const glyph=k==='shipMove'?'<text y="5" text-anchor="middle" fill="#fbebbf" font-size="14" font-weight="700">'+v.distance+'</text>'
@@ -1676,13 +1766,18 @@ function shipDialog(from){
  const budget=ship.turn===s.turn?2-ship.moved:2;
  const status=ship.anchored?(route?'Handel · '+names[route.r]+' 2:1, alle anderen Waren 3:1':fish?fish.name+' · 1 '+resourceNames()[seaResource(fish)]+' bei einer '+fish.n:'Vor Anker')
   :budget+' von 2 Kanten übrig';
+ const cargo=cargoOf(ship),hullPct=Math.round(100*shipHp(ship)/SHIP_HP),canLand=turn&&cargo.length&&landable(from)&&cargo.every(u=>u.landed!==s.turn);
+ const foeHere=canLand&&(foreignArmy(from,ship.p)||(s.homes[from]&&s.homes[from].p!==ship.p&&!(s.armies[from]?.p===ship.p)));
+ const hold='<p class="section-help">Rumpf '+hullPct+' %'+(hullPct<100?' · wird im eigenen Hafen am Zugende ausgebessert':'')+'<br>An Bord: '+(cargo.length?countText(countBy(cargo)):'niemand')+' ('+cargo.length+' / '+SHIP_CARGO+')</p>';
  dialog('Schiff · '+at.name,'<p>'+esc(who(ship.p))+' · '+status+'</p>'
+  +(war()?hold:'')+(canLand?'<div class="links"><button class="action" id="shipLand">'+(foeHere?'Landen und angreifen':'Truppen an Land')+'</button></div>':'')
   +(turn&&ship.lock===s.turn?'<p>Die Ankeraktion ist abgeschlossen. Das Schiff ist im nächsten Zug wieder einsatzbereit.</p>':'')
   +(ready?'<div class="links">'
    +(ship.anchored?'<button class="minor" id="shipFound" '+(shipFoundations(from,ship).length?'':'disabled')+'>Siedlung gründen</button>'
     :'<button class="action" id="shipMove" '+(shipMoves(from,ship).size?'':'disabled')+'>Segeln</button>')
    +'<button class="minor" id="shipAnchor" title="Beendet die Aktionen dieses Schiffs für den Zug">'+(ship.anchored?'Anker lichten':'Ankern')+'</button></div>':''),false,'naval');
  if(el('shipMove'))el('shipMove').onclick=()=>chooseNaval('shipMove',from);
+ if(el('shipLand'))el('shipLand').onclick=()=>{if(command({type:'shipLand',from}))closeDialog()};
  if(el('shipFound'))el('shipFound').onclick=()=>chooseNaval('shipFound',from);
  if(el('shipAnchor'))el('shipAnchor').onclick=()=>anchorShip(from,ship);
 }
@@ -1699,7 +1794,7 @@ function renderNavalPanel(p,own,active){
  if(box.hidden)return;
  const fleet=own?Object.entries(s.fleet).filter(([,ship])=>ship.p===p):[];
  const ready=active&&s.phase==='action'&&!s.trade;
- box.innerHTML='<div class="troophead"><span class="smallcap">Flotte</span><small>'+fleet.length+' / '+SHIP_LIMIT+'</small></div>'
+ box.innerHTML='<div class="troophead"><span class="smallcap">Flotte</span><small>'+fleet.length+' / '+shipSlots(p)+'</small></div>'
   +'<div class="sea-key"><button class="minor" id="shipBuild" '+(ready&&shipLaunches(p).length?'':'disabled')+'>Schiff bauen'+priceIcons(SHIP_COST)+'</button>'
   +fleet.map(([id,ship])=>'<button class="minor" data-my-ship="'+id+'">'+navalLocation(+id).name+(ship.anchored?' · vor Anker':'')+'</button>').join('')+'</div>'
   +'<p class="section-help">Bau in einer Küstenstadt</p>';
@@ -1751,7 +1846,7 @@ function drawMap(){
  put('pBack',mapKey+hk+ak+JSON.stringify(armyOverride),()=>{let m='';if(war())for(const [v,a] of Object.entries(shownArmies()))if(a.units.length&&s.homes[v])m+=armySvg(+v,a,'back');return m});
  put('pArmy',mapKey+hk+ak+JSON.stringify(armyOverride)+s.cfg.seats.map(x=>x.name).join(),()=>{let m='';if(war())for(const [v,a] of Object.entries(shownArmies()))if(a.units.length)m+=armySvg(+v,a);return m});
  put('pFleet',mapKey+JSON.stringify(s.fleet),()=>Object.entries(s.fleet||{}).map(([id,ship])=>fleetArt(+id,ship)).join(''));
- animateSail();
+ animateSail();seaEvents();
  const targets=k?markerTargets(k):[],direct=k||!directBuild?[]:Object.keys(labels).flatMap(kind=>paidBuildTargets(kind).map(v=>[kind,v]));
  put('pMarks',JSON.stringify([mapKey,k,targets.map(v=>[v.id,v.distance]),direct.map(([kind,v])=>[kind,v.id]),s.p,isPhone]),()=>{let m='';const hr=isPhone?24:13,vr=isPhone?7.5:5.4;
  if(direct.length)return direct.map(([kind,v])=>mapBuildMarker(kind,v)).join('');
@@ -1947,9 +2042,41 @@ const handValue=(v,arr,need)=>v.reduce((n,x,i)=>n+x*((arr[i]===0?2:arr[i]===1?1.
 function aiAccepts(q,give,want){const b=s.bags[q];if(!enough(b,want))return false;const g=aiGoal(q),need=g?recipes[g]:bag();
  const after=b.map((x,i)=>x-(want[i]||0)+(give[i]||0));return missing(after,need)<missing(b,need)||handValue(give,b,need)>=handValue(want,b.map((x,i)=>x-(want[i]||0)),need)+.3}
 function leader(){let m=-1,who=-1;for(let q=0;q<s.count;q++){const pts=points(q,false);if(pts>m){m=pts;who=q}}return who}
+// KI zur See: Truppen verladen, Ziele an fremden Küsten anlaufen, schwächere Schiffe stellen.
+function seaDistances(from,p){const d=new Map([[from,0]]),q=[from];for(const v of q)for(const w of navalNeighbours(v)){if(d.has(w))continue;d.set(w,d.get(v)+1);if(!(s.fleet[w]&&s.fleet[w].p!==p))q.push(w)}return d}
+function invasionTargets(p,units,from){if(!war()||!units.length)return [];const dist=seaDistances(from,p),pow=attackPower(units);
+ return Object.keys(s.homes).map(Number).filter(v=>s.homes[v].p!==p&&occupier(v)!==p&&dist.has(v)&&!s.fleet[v]&&defenceAt(v,p)<pow).map(v=>({v,d:dist.get(v)}))}
+function aiSeaWar(p){
+ if(!war())return null;
+ const fleet=Object.entries(s.fleet).filter(([,ship])=>ship.p===p).map(([k,x])=>[+k,x]);
+ const shipPow=x=>shipHp(x)*(1+.18*cargoOf(x).filter(u=>u.t==='bow').length);
+ for(const [from,ship] of fleet){if(ship.lock===s.turn)continue;const cargo=cargoOf(ship);
+  // Fracht an Bord: am Ziel landen, sonst Kurs aufs nächste lohnende Ziel oder zurück nach Hause.
+  if(cargo.length){
+   const here=s.homes[from],hostile=foreignArmy(from,p)||(here&&here.p!==p&&!(s.armies[from]?.p===p));
+   const fresh=cargo.every(u=>u.landed!==s.turn);
+   if(fresh&&landable(from)&&(hostile?defenceAt(from,p)<attackPower(cargo)*.95:here?.p===p&&!invasionTargets(p,cargo,from).length))return {type:'shipLand',from};
+   if(ship.anchored)return {type:'shipAnchor',from};
+   const moves=shipMoves(from,ship);if(!moves.size)continue;
+   const goals=invasionTargets(p,cargo,from),home=Object.keys(s.homes).map(Number).filter(v=>s.homes[v].p===p&&navalNeighbours(v).length);
+   const aims=goals.length?goals.map(g=>g.v):home;if(!aims.length)continue;
+   const dTo=aims.map(v=>seaDistances(v,p));const score=id=>Math.min(...dTo.map(d=>d.get(id)??99));
+   const best1=best([...moves.keys()],id=>-score(id));if(best1!=null&&score(best1)<score(from))return {type:'shipMove',from,to:best1};
+   if(fresh&&landable(from)&&!hostile&&!goals.length)return {type:'shipLand',from};continue}
+  // Leeres Schiff: ein klar schwächeres feindliches Schiff in Reichweite stellen.
+  if(!ship.anchored){const foes=[...shipMoves(from,ship,true).keys()].filter(id=>s.fleet[id]&&s.fleet[id].p!==p);
+   const prey=best(foes.filter(id=>{const o=s.fleet[id];return shipPow(ship)>shipPow(o)*(o.anchored||cargoOf(o).length||shipHp(o)<SHIP_HP?1.08:1.25)}),id=>cargoOf(s.fleet[id]).length*10-shipHp(s.fleet[id]));if(prey!=null)return {type:'shipMove',from,to:prey}}
+  // Truppen an derselben Gabelung: einschiffen, wenn sich ein Ziel übers Meer lohnt.
+  if(!ship.anchored&&cargo.length<SHIP_CARGO){for(const v of [from,...vertices[from].es.filter(e=>s.roads[e]===p).map(e=>other(edges[e],from))]){const army=s.armies[v];if(!army||army.p!==p)continue;
+   const ready=army.units.filter(u=>u.mv!==s.turn).sort((a,b)=>unitPower(b)-unitPower(a)).slice(0,SHIP_CARGO-cargo.length);if(ready.length<2)continue;
+   const keep=army.units.length-ready.length,home=s.homes[v];if(home?.p===p&&keep<1&&Object.values(s.armies).some(a=>a.p!==p))continue;
+   if(!invasionTargets(p,ready,from).length)continue;const sel={};for(const u of ready)sel[u.t]=(sel[u.t]||0)+1;return {type:'shipBoard',from:v,to:from,sel}}}
+ }
+ return null}
 function aiNavy(p){
  if(!seafaring())return null;
- const fleet=Object.entries(s.fleet).filter(([,ship])=>ship.p===p);
+ {const w=aiSeaWar(p);if(w)return w}
+ const fleet=Object.entries(s.fleet).filter(([,ship])=>ship.p===p&&!cargoOf(ship).length);
  const useful=id=>berthRoute(id)||fishingGrounds(id).length;
  const landingSite=id=>legalHome(vertices[id],true);
  for(const [key,ship] of fleet){
@@ -2040,7 +2167,7 @@ const LOOKS={
 const war=()=>militaryMode(s?.cfg?.mode);
 const hpMax=t=>UNIT[t].hp;
 const newUnit=(t,mv=-1,militia=false)=>({t,hp:hpMax(t),mv,...(militia?{m:1}:{})});
-const unitCount=p=>Object.values(s.armies||{}).filter(a=>a.p===p).reduce((n,a)=>n+a.units.length,0);
+const unitCount=p=>Object.values(s.armies||{}).filter(a=>a.p===p).reduce((n,a)=>n+a.units.length,0)+Object.values(s.fleet||{}).filter(x=>x.p===p).reduce((n,x)=>n+cargoOf(x).length,0);
 function foreignArmy(v,p){const a=s.armies?.[v];return !!a&&a.units.length>0&&a.p!==p}
 // Besetzt: auf einer fremden Siedlung oder Stadt stehen eigene Truppen.
 function occupier(v){if(!war())return null;const a=s.armies?.[v],h=s.homes[v];return a&&h&&a.units.length&&a.p!==h.p?a.p:null}
@@ -2298,7 +2425,7 @@ function markerTargets(k){
  if(navalMode(k)){
   const ship=s.fleet?.[navalFrom];
   if(!ship||ship.p!==s.p)return [];
-  return k==='shipFound'?shipFoundations(navalFrom,ship):[...shipMoves(navalFrom,ship)].map(([id,trail])=>({...navalLocation(id),distance:trail.length-1}));
+  return k==='shipFound'?shipFoundations(navalFrom,ship):[...shipMoves(navalFrom,ship,true)].map(([id,trail])=>({...navalLocation(id),distance:trail.length-1}));
  }
  return candidates(k);
 }
@@ -2312,11 +2439,12 @@ function openArmy(v){const a=s.armies[v];if(!a)return;const p=viewer(),mine=a.p=
  const occ=occupier(v)!=null,total0=Object.values(armyDraft.sel).reduce((n,x)=>n+x,0),targets=roadNeighbours(v).length;
  dialog('Armee bei '+vertexName(v),'<p class="section-help"><i class="flag" style="--flag:'+colours[a.p]+'"></i>'+esc(who(a.p))+' · '+CULTURE_NAME[cultureOf(a.p)]+(occ?' · besetzt '+(s.homes[v].level===2?'die Stadt':'die Siedlung')+' von '+esc(who(s.homes[v].p)):'')+'</p>'
  +UNIT_ORDER.filter(t=>c[t]).map(row).join('')
- +(mine?'<p class="section-help" style="margin-top:10px">Wähle aus, wer marschiert. Jede Einheit zieht pro Runde höchstens eine Strasse weit. Triffst du auf fremde Truppen oder ein fremdes Haus, wird sofort gekämpft. Bogenschützen schiessen nur auf Gegner an derselben Weggabelung und weichen nie zurück.</p><div class="links"><button class="minor" id="selAll">Alle bereit</button><button class="minor" id="selNone">Keine</button><button class="action" id="doMarch" '+(total0&&targets?'':'disabled')+'>Ziel wählen ('+total0+')</button></div>'
+ +(mine?'<p class="section-help" style="margin-top:10px">Wähle aus, wer marschiert. Jede Einheit zieht pro Runde höchstens eine Strasse weit. Triffst du auf fremde Truppen oder ein fremdes Haus, wird sofort gekämpft. Bogenschützen schiessen nur auf Gegner an derselben Weggabelung und weichen nie zurück.</p><div class="links"><button class="minor" id="selAll">Alle bereit</button><button class="minor" id="selNone">Keine</button><button class="action" id="doMarch" '+(total0&&targets?'':'disabled')+'>Ziel wählen ('+total0+')</button>'+(seafaring()&&boardTargets(v,p).length?'<button class="minor" id="doBoard" '+(total0&&boardTargets(v,p).some(w=>cargoOf(s.fleet[w]).length+total0<=SHIP_CARGO)?'':'disabled')+' title="Höchstens '+SHIP_CARGO+' Einheiten pro Schiff">An Bord gehen ('+total0+')</button>':'')+'</div>'
  :'<p class="section-help" style="margin-top:10px">'+(a.p===p?'Bewegen kannst du deine Truppen in deinem Zug, nach dem Würfeln.':'Fremde Truppen. Angreifen kannst du sie, indem du eine eigene Armee hierhin marschieren lässt.')+'</p>'),false,'army');
  const body=el('dBody');body.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.as.split(',');armyDraft.sel[t]=Math.max(0,Math.min(ready[t],(armyDraft.sel[t]||0)+(+d)));openArmy(v)});
  if(el('selAll'))el('selAll').onclick=()=>{armyDraft.sel={...ready};openArmy(v)};if(el('selNone'))el('selNone').onclick=()=>{armyDraft.sel={};openArmy(v)};
- if(el('doMarch'))el('doMarch').onclick=()=>{marchSel={from:v,sel:{...armyDraft.sel}};mode='march';closeDialog();setPanel(false);drawMap();panel()}}
+ if(el('doMarch'))el('doMarch').onclick=()=>{marchSel={from:v,sel:{...armyDraft.sel}};mode='march';closeDialog();setPanel(false);drawMap();panel()};
+ if(el('doBoard'))el('doBoard').onclick=()=>{const n=Object.values(armyDraft.sel).reduce((a,b)=>a+b,0),to=boardTargets(v,p).find(w=>cargoOf(s.fleet[w]).length+n<=SHIP_CARGO);if(to!=null&&command({type:'shipBoard',from:v,to,sel:{...armyDraft.sel}})){armyDraft=null;closeDialog()}}}
 // Marsch-Animation und Schlachtbericht (aus dem Spielstand, also auch bei Gästen und KI-Zügen)
 let warSeen={id:'',march:0,battle:0},marchAnim=null,battleTimer=0;
 // ---------- Kriegsmodus: sichtbare Märsche und Schlachten ----------
@@ -2326,7 +2454,48 @@ let warAnim=null,warQueue=[],armyOverride=null,camFly=null;
 const asArmy=(p,types)=>types&&types.length?{p,units:types.map(t=>({t,hp:hpMax(t)}))}:null;
 function shownArmies(){const a=s.armies||{};if(!armyOverride)return a;const o={...a};for(const [v,x] of Object.entries(armyOverride)){if(x&&x.units.length)o[v]=x;else delete o[v]}return o}
 const rnd2=(a,b)=>a+Math.random()*(b-a);
-function warBusy(){return !!(warAnim||warQueue.length)}
+function warBusy(){return !!(warAnim||warQueue.length||seaAnim)}
+// ---------- Seegefecht: Anfahrt, Pfeile und Rammstösse, das unterlegene Schiff sinkt ----------
+let seaAnim=null,seaSeen={id:null,n:0},seaHide=null;
+function seaEvents(){if(!s||!seafaring())return;if(seaSeen.id!==s.id){seaSeen={id:s.id,n:s.seaFight?.n||0};return}
+ const f=s.seaFight;if(!f||f.n===seaSeen.n)return;seaSeen.n=f.n;
+ if(calmMotion.matches||!el('pFight')){showSeaBattle(f);return}startSeaFight(f)}
+function showSeaBattle(f,quiet=false){const box=el('battleBox');if(!box||!s)return;
+ const lost=f.lost?.length?countText(countBy(f.lost.map(t=>({t})))):'';
+ box.innerHTML='<button class="close-x" aria-label="Schliessen">×</button><div class="smallcap">Seegefecht · '+esc(navalLocation(f.to).name)+'</div><b><i class="flag" style="--flag:'+colours[f.att]+'"></i>'+esc(who(f.att))+' <span class="vs">gegen</span> <i class="flag" style="--flag:'+colours[f.def]+'"></i>'+esc(who(f.def))+'</b>'
+  +'<p class="'+(f.win==='att'?'win':'hold')+'">'+(f.win==='att'?'Das Schiff von '+esc(who(f.def))+' sinkt':'Angriff abgewehrt · das Schiff von '+esc(who(f.att))+' sinkt')+'</p>'+(lost?'<p>Mit ihm gehen '+lost+' unter.</p>':'');
+ box.hidden=false;box.querySelector('.close-x').onclick=()=>{box.hidden=true};clearTimeout(battleTimer);battleTimer=setTimeout(()=>{box.hidden=true},9000);
+ if(!quiet){playEffect('impact');playEffect('clash',{delay:.2,level:.6})}}
+function startSeaFight(f){
+ const layer=el('pFight'),D0=vertices[f.to],prev=vertices[f.trail.at(-2)??f.from];
+ const off=id=>{const v=vertices[id],w=tiles[v.ts.find(i=>waterTile(tiles[i]))]||v;return [v.x+(w.x-v.x)*.2,v.y+(w.y-v.y)*.2]};
+ const dPos=off(f.to),sPos=off(f.trail.at(-2)??f.from);let ux=sPos[0]-dPos[0],uy=sPos[1]-dPos[1];const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+ const side=ux>=0?1:-1,aEnd=[dPos[0]+side*82,dPos[1]+uy*12],aFlip=side>0,dFlip=side<0;
+ const fig=(p,cargo,flip)=>'<g class="sea-hull"><ellipse cy="10" rx="44" ry="9" fill="#153f4c" opacity=".55" stroke="'+colours[p]+'" stroke-width="2"/>'+shipFigure(p,{hp:SHIP_HP,cargo:cargo.map(t=>({t}))},flip)+'</g>';
+ const bar=k=>'<g transform="translate(0 26)"><rect x="-24" y="-3.5" width="48" height="7" rx="3.5" fill="#1d2a2a" stroke="#f1e2bd" stroke-width=".9"/><rect class="sea-hp'+k+'" x="-23" y="-2.5" width="46" height="5" rx="2.5" fill="#8fbf7a"/></g>';
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','sea-fight');
+ g.innerHTML='<g class="sea-A" transform="translate('+sPos[0]+' '+sPos[1]+') scale(.82)">'+fig(f.att,f.cargo[0],aFlip)+bar(0)+'</g><g class="sea-D" transform="translate('+dPos[0]+' '+dPos[1]+') scale(.82)">'+fig(f.def,f.cargo[1],dFlip)+bar(1)+'</g><g class="sea-fx"></g>';
+ seaHide=[f.to,f.from];pieceKeys.pFleet='';drawMap();layer.append(g);
+ const A=g.querySelector('.sea-A'),Dn=g.querySelector('.sea-D'),fx=g.querySelector('.sea-fx'),T0=performance.now(),APP=800,FIGHT=2300,SINK=1300,keys=f.keys,start=f.start;
+ let lastShot=0,clash=0;seaAnim={f};
+ const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+ const setHp=(k,v)=>{const r=g.querySelector('.sea-hp'+k),q=Math.max(0,v/start[k]);r.setAttribute('width',(46*q).toFixed(1));r.setAttribute('fill',q>.5?'#8fbf7a':q>.25?'#e0b257':'#c65d43')};
+ const shot=(from,to)=>{const n=document.createElementNS('http://www.w3.org/2000/svg','g');const dx=to[0]-from[0],dy=to[1]-from[1];
+  n.innerHTML='<path d="M0 0l9 0" stroke="#f3e3b8" stroke-width="1.4" stroke-linecap="round"/><path d="M9 0l-3-2v4z" fill="#f3e3b8"/>';fx.append(n);
+  const t1=performance.now(),ang=Math.atan2(dy,dx)*180/Math.PI;(function fly(){const k=Math.min(1,(performance.now()-t1)/420),x=from[0]+dx*k,y=from[1]+dy*k-Math.sin(k*Math.PI)*26;n.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+ang.toFixed(0)+')');if(k<1)requestAnimationFrame(fly);else{n.remove();splash(to[0]+(Math.random()-.5)*20,to[1]+6)}})()};
+ const splash=(x,y)=>{const n=document.createElementNS('http://www.w3.org/2000/svg','circle');n.setAttribute('cx',x);n.setAttribute('cy',y);n.setAttribute('r',2);n.setAttribute('fill','none');n.setAttribute('stroke','#e8f2ec');fx.append(n);const t1=performance.now();(function grow(){const k=(performance.now()-t1)/600;n.setAttribute('r',(2+k*12).toFixed(1));n.setAttribute('opacity',(1-k).toFixed(2));if(k<1)requestAnimationFrame(grow);else n.remove()})()};
+ const pos=[sPos.slice(),dPos.slice()];
+ function frame(now){const e=now-T0;
+  if(e<APP){const k=ease(e/APP);pos[0]=[sPos[0]+(aEnd[0]-sPos[0])*k,sPos[1]+(aEnd[1]-sPos[1])*k];A.setAttribute('transform','translate('+pos[0][0].toFixed(1)+' '+pos[0][1].toFixed(1)+') scale(.82)')}
+  else if(e<APP+FIGHT){const k=(e-APP)/FIGHT,idx=Math.min(keys.length-1,Math.floor(k*(keys.length-1)));setHp(0,keys[idx][0]);setHp(1,keys[idx][1]);
+   const rock=Math.sin(e/90)*1.5;A.setAttribute('transform','translate('+pos[0][0].toFixed(1)+' '+(pos[0][1]+rock).toFixed(1)+') scale(.82)');Dn.setAttribute('transform','translate('+pos[1][0].toFixed(1)+' '+(pos[1][1]-rock).toFixed(1)+') scale(.82)');
+   if(e-lastShot>170){lastShot=e;const fromA=Math.random()<.5;shot(fromA?[pos[0][0],pos[0][1]-24]:[pos[1][0],pos[1][1]-24],fromA?pos[1]:pos[0])}
+   if(clash<3&&k>clash*.33+.05){clash++;playEffect(clash===1?'impact':'clash',{level:.6})}}
+  else if(e<APP+FIGHT+SINK){setHp(0,keys.at(-1)[0]);setHp(1,keys.at(-1)[1]);const k=(e-APP-FIGHT)/SINK,L=f.win==='att'?Dn:A,P=f.win==='att'?pos[1]:pos[0];
+   L.setAttribute('transform','translate('+P[0].toFixed(1)+' '+(P[1]+k*22).toFixed(1)+') rotate('+(k*24*(f.win==='att'?1:-1)).toFixed(1)+') scale(.82)');L.setAttribute('opacity',(1-k).toFixed(2));if(Math.random()<.2)splash(P[0]+(Math.random()-.5)*40,P[1]+10)}
+  else{g.remove();seaAnim=null;seaHide=null;pieceKeys.pFleet='';drawMap();showSeaBattle(f,true);return}
+  requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
 function queueWar(job){warQueue.push(job);if(!warAnim)nextWar()}
 function nextWar(){const job=warQueue.shift();if(!job)return;try{job.kind==='fight'?startFight(job.b,job.m):startWalk(job.m)}catch(e){console.warn(e);warAnim=null;armyOverride=null;drawMap();if(job.kind==='fight')showBattle(job.b);nextWar()}}
 function figNode(f,html,life){el('pFight').insertAdjacentHTML('beforeend','<g class="ff" id="ff'+f.id+'">'+(life!=null?'<g class="life" transform="translate(-6 -22)"><rect width="12" height="2.6" rx="1.2" fill="#2b2620" opacity=".7"/><rect class="lv" x=".4" y=".4" width="'+(11.2*life).toFixed(1)+'" height="1.8" rx=".9" fill="'+lifeColour(life)+'"/></g>':'')+'<ellipse cy="4.5" rx="7" ry="2.8" fill="'+colours[f.p]+'" opacity=".7" stroke="'+colours[f.p]+'" stroke-width=".8"/><g>'+html+'</g></g>');f.node=el('ff'+f.id);f.inner=f.node.lastChild;f.bar=f.node.querySelector('.lv')}
@@ -3198,7 +3367,7 @@ function checkTips(){if(!s||menuOpen||el('dlg').open||!canAct())return;const ph=
 
 el('newgame').onclick=mainMenu;
 el('soundBtn').onclick=()=>setSound(!audio.on);el('soundBtn').classList.toggle('muted',!audio.on);el('soundBtn').setAttribute('aria-pressed',String(audio.on));
-el('rules').onclick=()=>dialog('Inselordnung','<h3>Karte bewegen</h3><p><span class="desk-only">Mit WASD, den Pfeiltasten oder durch Ziehen bewegst du die Karte. Das Mausrad zoomt. Über «Ganze Insel» kommst du zur Übersicht zurück.</span><span class="phone-only">Wische mit einem Finger, um die Karte zu bewegen, und zoome mit zwei Fingern. Doppeltippe auf eine freie Stelle, um dorthin zu zoomen; bist du schon nah dran, zeigt ein Doppeltipp wieder die ganze Insel. Tippe auf einen hellen Bauplatz, um dort zu bauen.</span></p><h3>Gründung und Ertrag</h3><p>Setze eine Siedlung und eine angrenzende Strasse. Der zweite Durchgang läuft rückwärts. Du beginnst mit leerer Hand. Nur die zweite Siedlung gibt dir einen Rohstoff je angrenzendem produktivem Feld.</p><p>Beim passenden Wurf liefert jede angrenzende Siedlung eine Karte, jede Stadt zwei. Die Figuren bringen die bereits gutgeschriebenen Erträge sichtbar nach Hause. Bei einer 7 gibt jeder Spieler mit mehr als sieben Rohstoffen die abgerundete Hälfte ab. Versetze die Banditen und ziehe eine Karte bei einem angrenzenden Spieler.</p><h3>Bauen und handeln</h3><p>Pro Spieler stehen 5 Siedlungen, 4 Städte und 15 Strassen zur Verfügung. Städte ersetzen eigene Siedlungen. Zwischen Gebäuden bleibt mindestens eine Ecke frei. Strassen müssen an das eigene Netz anschliessen. Der Baumodus zeigt bezahlbare Bauplätze auf der Karte an. Wähle einen Platz und bestätige den Bau. Im Spielrat kannst du den Baumodus ein- und ausschalten.</p><p>'+Object.entries(labels).map(([k,l])=>l+' · '+costText(recipes[k])).join('<br>')+'</p><p>Am Handelstisch sitzen alle Spieler und die Bank. Wer am Zug ist, legt ein Angebot auf den Tisch. Die anderen nehmen an, lehnen ab oder machen ein Gegenangebot. Wer am Zug ist, wählt dann selbst, mit wem er tatsächlich handelt, oder ändert sein Angebot. Mit der Bank tauschst du 4:1, im Zunftspiel 3:1.</p><h3>Handelsschiffe</h3><p>Vor der Küste ankern Handelsschiffe mit je zwei Anlegestellen. Steht eine eigene Siedlung oder Stadt an einer dieser Ecken, tauschst du dort günstiger: am 3:1-Schiff drei gleiche Rohstoffe gegen einen beliebigen, an einem Warenschiff zwei Stück dieser Ware gegen einen beliebigen Rohstoff. Der Handelsdialog wählt automatisch deinen besten Kurs.</p><h3>Küsten und Kompasse</h3><p>Im Spielrat baust du Schiffe für '+costText(SHIP_COST)+'. Dafür brauchst du eine eigene Küstenstadt mit freiem Schiffsplatz an ihrer Ecke. Pro Fraktion sind bis zu zwei Schiffe gleichzeitig im Einsatz. Wähle ein Schiff und segle pro Zug bis zu zwei Kanten weit. Ein Schiff steht an einer Ecke und darf nur entlang von Kanten segeln, die an ein Wasserfeld grenzen. Ankern und Anker lichten beenden die Aktionen dieses Schiffs für den Zug.</p><p>Ein Schiff vor Anker kann einen angrenzenden Fisch- oder Walgrund bearbeiten. Beim passenden Wurf gibt es am Fischgrund 1 Getreide und am Walgrund 1 Gold. Auf einer neuen Karte gibt es höchstens zwei Walgründe. Wale haben nur 3 oder 11, Goldadern nur 2 oder 12. Goldadern liefern an angrenzende Gebäude. Die Bank nimmt Gold einzeln im Verhältnis 1:1 gegen jede Grundware an.</p><p>Ein Schiff vor Anker am Eckpunkt einer Handelsroute gibt dir 3:1 allgemein und 2:1 für die Ware der Route. Die Handelsschiffe für Siedlungen und Städte liegen an Landfeldern am Kartenrand. Ab einem späteren Zug kannst du vom verankerten Schiff aus an seiner freien Küstenecke eine Siedlung zu den üblichen Kosten gründen. Das Schiff wird dabei verbraucht.</p><h3>Handel und Krieg</h3><p>In «Handel und Krieg» und in «Küsten und Kompasse» kaufst du im Spielrat Truppen, immer zwei Figuren auf einmal: Speerknechte (Holz, Eisen), Fussknechte (Getreide, Eisen) und Bogenschützen (Holz, Wolle). Neue Truppen stellst du nur bei deinen eigenen Siedlungen und Städten auf, nicht an Weggabelungen. Ritter gibt es nur über Ritterkarten, die hier je einen Ritter aufstellen. Die grösste Rittermacht hat, wer die meisten Ritter auf dem Feld stehen hat, mindestens drei; fallen Ritter, kann der Titel wechseln. Die Banditen versetzt stattdessen die neue Karte «Bestechung».</p><p>Truppen stehen an Weggabelungen und bilden dort eine Armee. Tippe eine Armee an, wähle aus, wer marschiert, und dann das Ziel: pro Runde höchstens eine Strasse weit, nur entlang von Strassen. Frisch aufgestellte Truppen marschieren ab der nächsten Runde. Treffen Truppen auf eine fremde Armee oder eine fremde Siedlung, wird gekämpft, mit den Werten aus «Königreich Echtzeit». Jede Figur hat Lebenspunkte und führt jede Runde einen Schlag oder Schuss mit vollem Schaden aus, bis sie fällt. Ob ein Schlag trifft, hängt von Angriff und Verteidigung ab, wie viel er anrichtet, von der Rüstung. Bogenschützen schiessen in jeder Runde auf Gegner an derselben Weggabelung. Speerknechte sind Verteidiger: Werden sie angegriffen, stossen sie zielsicherer zu und sind schwerer zu treffen; ihre Speerspitze durchschlägt die Rüstung der Ritter, deren Ansturm an ihnen abprallt. Im Angriff sind sie schwächer als Fussknechte. Eine angegriffene Siedlung stellt 2 Speerknechte als Miliz, eine Stadt 2 Speerknechte, 1 Fussknecht und 1 Bogenschützen; ihre Mauern helfen der Verteidigung, Städte stärker als Siedlungen.</p><p>Eine Seite gibt auf, wenn ihre Lebenspunkte unter die Moralgrenze (25 bis 40 % der Anfangsstärke) fallen. Verteidiger weichen dann zu einer freien Nachbar-Gabelung aus; gibt es keine, sind sie eingekesselt und gefangen. Abgewehrte Angreifer kehren zu ihrer Gabelung zurück. Die Miliz löst sich nach einer Niederlage auf.</p><p>Wer gewinnt, besetzt die Siedlung oder Stadt. Besetzte Siedlungen liefern nichts und zählen nicht für ihren Besitzer. Eine besetzte Stadt liefert einen Rohstoff an den Besatzer, und der Besatzer erhält einen Siegpunkt. Wo fremde Truppen stehen, darf niemand anderes eine Siedlung bauen. Ziehen alle Besatzer ab, gehört das Haus wieder seinem Besitzer.</p><h3>Online spielen</h3><p>Der Spielleiter wählt «Mehrspieler · online» und erstellt eine Partie. Er bekommt einen Spielcode wie KX7-4QP und schickt ihn seinen Mitspielern. Diese öffnen dieselbe HTML-Datei, wählen «Mit Spielcode beitreten» und geben den Code ein. Ein kostenloser Vermittlungsdienst stellt nur den Kontakt her, die Spieldaten laufen direkt zwischen euren Browsern. Bricht eine Verbindung ab, verbindet sich das Spiel selbst neu, und jeder bekommt seinen Platz zurück. Der Spielleiter muss sein Fenster offen lassen.</p><h3>Zufällige Insel</h3><p>Jede Partie mischt Landschaften, Zahlen und Schiffe neu. Die roten Zahlen 6 und 8 liegen nie direkt nebeneinander.</p><h3>Karten und Sieg</h3><p>25 Karten: 14 Ritter, 5 Siegpunkte und je 2 Strassenbau, Erfindung und Monopol; in «Handel und Krieg» und «Küsten und Kompasse» zusätzlich 6 Bestechungen. Spiele höchstens eine Aktionskarte je Zug, frühestens im Zug nach dem Kauf. Siegpunktkarten zählen sofort. Ab 3 Rittern oder 5 zusammenhängenden Strassen kann ein Spieler die grösste Rittermacht oder die längste Handelsstrasse gewinnen. Beide Titel geben je zwei Punkte. Bei Gleichstand behält der bisherige Inhaber seinen Titel, sofern er mitführt.</p><p>Das Spielziel stellst du im Spielmenü ein: 8 bis 13 Siegpunkte, auch auf der klassischen Insel. Gewinnen kann nur, wer gerade am Zug ist. Im Zunftspiel braucht es zusätzlich eine Stadt.</p><p>Auf den grossen Inseln («Gross» und «Weit») gibt es kein Punkteziel: Die Partie endet, sobald ein Spieler alle 5 Siedlungen und 4 Städte gebaut hat. Gewonnen hat dann, wer die meisten Siegpunkte hat (verdeckte Siegpunktkarten zählen mit); bei Gleichstand der Spieler, der das Ende ausgelöst hat, sonst die längere Strasse. Dafür hat jeder auf der grossen Insel 22, auf der weiten 28 Strassen. Wird 12 Runden lang kein Haus mehr gebaut, endet die Partie ebenfalls.'+(s?' Diese Partie: '+goalText()+'.':'')+'</p>');
+el('rules').onclick=()=>dialog('Inselordnung','<h3>Karte bewegen</h3><p><span class="desk-only">Mit WASD, den Pfeiltasten oder durch Ziehen bewegst du die Karte. Das Mausrad zoomt. Über «Ganze Insel» kommst du zur Übersicht zurück.</span><span class="phone-only">Wische mit einem Finger, um die Karte zu bewegen, und zoome mit zwei Fingern. Doppeltippe auf eine freie Stelle, um dorthin zu zoomen; bist du schon nah dran, zeigt ein Doppeltipp wieder die ganze Insel. Tippe auf einen hellen Bauplatz, um dort zu bauen.</span></p><h3>Gründung und Ertrag</h3><p>Setze eine Siedlung und eine angrenzende Strasse. Der zweite Durchgang läuft rückwärts. Du beginnst mit leerer Hand. Nur die zweite Siedlung gibt dir einen Rohstoff je angrenzendem produktivem Feld.</p><p>Beim passenden Wurf liefert jede angrenzende Siedlung eine Karte, jede Stadt zwei. Die Figuren bringen die bereits gutgeschriebenen Erträge sichtbar nach Hause. Bei einer 7 gibt jeder Spieler mit mehr als sieben Rohstoffen die abgerundete Hälfte ab. Versetze die Banditen und ziehe eine Karte bei einem angrenzenden Spieler.</p><h3>Bauen und handeln</h3><p>Pro Spieler stehen 5 Siedlungen, 4 Städte und 15 Strassen zur Verfügung. Städte ersetzen eigene Siedlungen. Zwischen Gebäuden bleibt mindestens eine Ecke frei. Strassen müssen an das eigene Netz anschliessen. Der Baumodus zeigt bezahlbare Bauplätze auf der Karte an. Wähle einen Platz und bestätige den Bau. Im Spielrat kannst du den Baumodus ein- und ausschalten.</p><p>'+Object.entries(labels).map(([k,l])=>l+' · '+costText(recipes[k])).join('<br>')+'</p><p>Am Handelstisch sitzen alle Spieler und die Bank. Wer am Zug ist, legt ein Angebot auf den Tisch. Die anderen nehmen an, lehnen ab oder machen ein Gegenangebot. Wer am Zug ist, wählt dann selbst, mit wem er tatsächlich handelt, oder ändert sein Angebot. Mit der Bank tauschst du 4:1, im Zunftspiel 3:1.</p><h3>Handelsschiffe</h3><p>Vor der Küste ankern Handelsschiffe mit je zwei Anlegestellen. Steht eine eigene Siedlung oder Stadt an einer dieser Ecken, tauschst du dort günstiger: am 3:1-Schiff drei gleiche Rohstoffe gegen einen beliebigen, an einem Warenschiff zwei Stück dieser Ware gegen einen beliebigen Rohstoff. Der Handelsdialog wählt automatisch deinen besten Kurs.</p><h3>Küsten und Kompasse</h3><p>Im Spielrat baust du Schiffe für '+costText(SHIP_COST)+'. Dafür brauchst du eine eigene Küstenstadt mit freiem Schiffsplatz an ihrer Ecke. Pro Fraktion sind bis zu zwei Schiffe gleichzeitig im Einsatz. Wähle ein Schiff und segle pro Zug bis zu zwei Kanten weit. Ein Schiff steht an einer Ecke und darf nur entlang von Kanten segeln, die an ein Wasserfeld grenzen. Ankern und Anker lichten beenden die Aktionen dieses Schiffs für den Zug.</p><p>Ein Schiff vor Anker kann einen angrenzenden Fisch- oder Walgrund bearbeiten. Beim passenden Wurf gibt es am Fischgrund 1 Getreide und am Walgrund 1 Gold. Auf einer neuen Karte gibt es höchstens zwei Walgründe. Wale haben nur 3 oder 11, Goldadern nur 2 oder 12. Goldadern liefern an angrenzende Gebäude. Die Bank nimmt Gold einzeln im Verhältnis 1:1 gegen jede Grundware an.</p><p>Ein Schiff vor Anker am Eckpunkt einer Handelsroute gibt dir 3:1 allgemein und 2:1 für die Ware der Route. Die Handelsschiffe für Siedlungen und Städte liegen an Landfeldern am Kartenrand. Ab einem späteren Zug kannst du vom verankerten Schiff aus an seiner freien Küstenecke eine Siedlung zu den üblichen Kosten gründen. Das Schiff wird dabei verbraucht.</p><h3>Seekrieg</h3><p>Jedes Schiff ist ein Kriegsschiff mit 120 Lebenspunkten (Rüstung 60, Angriff 90, Verteidigung 90). Segelst du auf die Ecke eines fremden Schiffs, greifst du es an. Bogenschützen an Bord schiessen mit, andere Truppen kämpfen auf See nicht. Das unterlegene Schiff sinkt mit allen Truppen an Bord. Beschädigte Schiffe werden am Ende deines Zugs ausgebessert, wenn sie an einer eigenen Siedlung oder Stadt liegen. Ein versenktes Schiff darfst du neu bauen, ein für eine Siedlung verbrauchtes nicht.</p><p>Bis zu 3 Einheiten passen auf ein Schiff. Wähle in der Armee die Truppen aus und tippe auf «An Bord gehen». Die Armee muss an derselben Ecke stehen wie das Schiff oder über eine eigene Strasse daneben. Liegt das Schiff an einer Küstenecke, bringt «Truppen an Land» sie dort an Land. Steht dort ein Gegner, wird sofort gekämpft, und wer verliert, rettet sich zurück aufs Schiff. Gelandete Truppen marschieren in diesem Zug nicht weiter.</p><h3>Handel und Krieg</h3><p>In «Handel und Krieg» und in «Küsten und Kompasse» kaufst du im Spielrat Truppen, immer zwei Figuren auf einmal: Speerknechte (Holz, Eisen), Fussknechte (Getreide, Eisen) und Bogenschützen (Holz, Wolle). Neue Truppen stellst du nur bei deinen eigenen Siedlungen und Städten auf, nicht an Weggabelungen. Ritter gibt es nur über Ritterkarten, die hier je einen Ritter aufstellen. Die grösste Rittermacht hat, wer die meisten Ritter auf dem Feld stehen hat, mindestens drei; fallen Ritter, kann der Titel wechseln. Die Banditen versetzt stattdessen die neue Karte «Bestechung».</p><p>Truppen stehen an Weggabelungen und bilden dort eine Armee. Tippe eine Armee an, wähle aus, wer marschiert, und dann das Ziel: pro Runde höchstens eine Strasse weit, nur entlang von Strassen. Frisch aufgestellte Truppen marschieren ab der nächsten Runde. Treffen Truppen auf eine fremde Armee oder eine fremde Siedlung, wird gekämpft, mit den Werten aus «Königreich Echtzeit». Jede Figur hat Lebenspunkte und führt jede Runde einen Schlag oder Schuss mit vollem Schaden aus, bis sie fällt. Ob ein Schlag trifft, hängt von Angriff und Verteidigung ab, wie viel er anrichtet, von der Rüstung. Bogenschützen schiessen in jeder Runde auf Gegner an derselben Weggabelung. Speerknechte sind Verteidiger: Werden sie angegriffen, stossen sie zielsicherer zu und sind schwerer zu treffen; ihre Speerspitze durchschlägt die Rüstung der Ritter, deren Ansturm an ihnen abprallt. Im Angriff sind sie schwächer als Fussknechte. Eine angegriffene Siedlung stellt 2 Speerknechte als Miliz, eine Stadt 2 Speerknechte, 1 Fussknecht und 1 Bogenschützen; ihre Mauern helfen der Verteidigung, Städte stärker als Siedlungen.</p><p>Eine Seite gibt auf, wenn ihre Lebenspunkte unter die Moralgrenze (25 bis 40 % der Anfangsstärke) fallen. Verteidiger weichen dann zu einer freien Nachbar-Gabelung aus; gibt es keine, sind sie eingekesselt und gefangen. Abgewehrte Angreifer kehren zu ihrer Gabelung zurück. Die Miliz löst sich nach einer Niederlage auf.</p><p>Wer gewinnt, besetzt die Siedlung oder Stadt. Besetzte Siedlungen liefern nichts und zählen nicht für ihren Besitzer. Eine besetzte Stadt liefert einen Rohstoff an den Besatzer, und der Besatzer erhält einen Siegpunkt. Wo fremde Truppen stehen, darf niemand anderes eine Siedlung bauen. Ziehen alle Besatzer ab, gehört das Haus wieder seinem Besitzer.</p><h3>Online spielen</h3><p>Der Spielleiter wählt «Mehrspieler · online» und erstellt eine Partie. Er bekommt einen Spielcode wie KX7-4QP und schickt ihn seinen Mitspielern. Diese öffnen dieselbe HTML-Datei, wählen «Mit Spielcode beitreten» und geben den Code ein. Ein kostenloser Vermittlungsdienst stellt nur den Kontakt her, die Spieldaten laufen direkt zwischen euren Browsern. Bricht eine Verbindung ab, verbindet sich das Spiel selbst neu, und jeder bekommt seinen Platz zurück. Der Spielleiter muss sein Fenster offen lassen.</p><h3>Zufällige Insel</h3><p>Jede Partie mischt Landschaften, Zahlen und Schiffe neu. Die roten Zahlen 6 und 8 liegen nie direkt nebeneinander.</p><h3>Karten und Sieg</h3><p>25 Karten: 14 Ritter, 5 Siegpunkte und je 2 Strassenbau, Erfindung und Monopol; in «Handel und Krieg» und «Küsten und Kompasse» zusätzlich 6 Bestechungen. Spiele höchstens eine Aktionskarte je Zug, frühestens im Zug nach dem Kauf. Siegpunktkarten zählen sofort. Ab 3 Rittern oder 5 zusammenhängenden Strassen kann ein Spieler die grösste Rittermacht oder die längste Handelsstrasse gewinnen. Beide Titel geben je zwei Punkte. Bei Gleichstand behält der bisherige Inhaber seinen Titel, sofern er mitführt.</p><p>Das Spielziel stellst du im Spielmenü ein: 8 bis 13 Siegpunkte, auch auf der klassischen Insel. Gewinnen kann nur, wer gerade am Zug ist. Im Zunftspiel braucht es zusätzlich eine Stadt.</p><p>Auf den grossen Inseln («Gross» und «Weit») gibt es kein Punkteziel: Die Partie endet, sobald ein Spieler alle 5 Siedlungen und 4 Städte gebaut hat. Gewonnen hat dann, wer die meisten Siegpunkte hat (verdeckte Siegpunktkarten zählen mit); bei Gleichstand der Spieler, der das Ende ausgelöst hat, sonst die längere Strasse. Dafür hat jeder auf der grossen Insel 22, auf der weiten 28 Strassen. Wird 12 Runden lang kein Haus mehr gebaut, endet die Partie ebenfalls.'+(s?' Diese Partie: '+goalText()+'.':'')+'</p>');
 detectDevice();document.addEventListener('gesturestart',e=>e.preventDefault());
 if(/^https?:$/.test(location.protocol)){try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch{}}
 el('dockRat').onclick=()=>setPanel(el('panel').classList.contains('hidden'));el('dockTrade').onclick=()=>tradeDialog();el('dockCards').onclick=()=>cardsDialog();
