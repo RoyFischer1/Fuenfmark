@@ -1157,7 +1157,10 @@ function windmill(x,y,k){return G(x,y,k,'<ellipse cy="2" rx="10" ry="3" fill="#3
  '<circle cy="-23" r="1.6" fill="#4a3626"/>')}
 // Die drehenden Flügel liegen in der beweglichen Ebene, damit die ruhende Landschaft nie neu gezeichnet werden muss.
 function blades(){return '<g class="mill-blades">'+[0,90,180,270].map(a=>'<g transform="rotate('+a+')">'+path('M0 0V-17','none','stroke="#5a4330" stroke-width="1.2"')+path('M.6-4h4.4v-12.5H.6z','#efe6cc','stroke="#7a6a4c" stroke-width=".5"')+'</g>').join('')+'<circle r="1.6" fill="#4a3626"/></g>'}
-function farmhouse(x,y,k){return G(x,y,k,'<ellipse cy="2" rx="18" ry="4.5" fill="#3a3a26" opacity=".28"/><path d="m-14-6 14-6 13 6v8L0 3-14-2z" fill="#e2d2aa" stroke="#5d4a36" stroke-width=".9"/><path d="M0-1 13-6v8L0 3z" fill="#c5ae80"/><path d="m-16-6 7-14 15-5 9 14-15 6z" fill="#a5573a" stroke="#5a3426" stroke-width=".9"/><path d="m-16-6 7-14 6 15z" fill="#e8d6a8" stroke="#6a5038" stroke-width=".8"/><path d="m-6-19 14-5" stroke="#d08a63" stroke-width=".9"/><path d="M-10-2v-5l4 1v5zM4-3l4-1.5v3L4 0z" fill="#4d4337"/><path d="M6-21v-6h3v5" fill="#7d5a42" stroke="#4a3326" stroke-width=".6"/>')}
+function farmhouse(x,y,k){
+ return G(x,y,k,'<ellipse cy="1" rx="17" ry="4" fill="#3a3a26" opacity=".28"/>'
+  +bHouse(3,2,17,10,7.2,7.8,{wall:'#e2d2aa',wall2:'#c5ae80',roof:'#a5573a',door:1,win:[.28,.71],tiles:1,rows:4,chimney:.34}));
+}
 function haystack(x,y,k){return G(x,y,k,'<ellipse cy="1.5" rx="8" ry="2.2" fill="#55502e" opacity=".35"/>'+path('M-7 2q0-11 7-11 7 0 7 11z','#e5bf5d','stroke="#9b7a33" stroke-width=".7"')+path('M-4-3q4-2 8 0M-5 0q5-2 10 0','none','stroke="#b8923f" stroke-width=".6"'))}
 function bush(x,y,k){return G(x,y,k,'<ellipse cy="1" rx="6" ry="1.8" fill="#3c553c" opacity=".35"/><circle cx="-2.5" cy="-3" r="3.6" fill="#5f8a47"/><circle cx="2.5" cy="-3.5" r="3.8" fill="#6f9a52"/><circle cy="-6" r="3.2" fill="#82aa5e"/>')}
 function pond(x,y,k){return G(x,y,k,'<ellipse rx="21" ry="9.5" fill="#cfc59a"/><ellipse rx="18" ry="7.6" fill="#5f8f93"/><ellipse cx="-4" cy="-2" rx="9" ry="2.4" fill="#9fc2bd" opacity=".55"/><path d="M14-6v-6m2 6v-5m-34 7v-5" stroke="#5f7a3e" stroke-width="1.2"/>')}
@@ -1308,8 +1311,26 @@ function actor(t,j,bandit,v=-1){
 const BQ=n=>Math.round(n*10)/10,BP=a=>a.map(q=>BQ(q[0])+' '+BQ(q[1])).join(' L');
 const OL='#4a4234';
 const BL=(p,q,k)=>[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k],BA=(p,d)=>[p[0]+d[0],p[1]+d[1]];
+const onFacade=([x,y],slope,markup,role='')=>'<g'+role+' transform="matrix(1 '+slope.toFixed(3)+' 0 1 '+BQ(x)+' '+BQ(y)+')">'+markup+'</g>';
+function bWindow(base,slope,w,h,{shape='square',frame='#d7c3a1',hood,slit=false}={}){
+ const opening=(a,b)=>{
+  const x=BQ(a),top=BQ(-b),spring=BQ(-b*.62);
+  if(shape==='round')return 'M-'+x+' 0V'+spring+'A'+x+' '+BQ(b*.38)+' 0 0 1 '+x+' '+spring+'V0Z';
+  if(shape==='point')return 'M-'+x+' 0V'+spring+'Q-'+x+' '+BQ(-b*.88)+' 0 '+top+'Q'+x+' '+BQ(-b*.88)+' '+x+' '+spring+'V0Z';
+  return 'M-'+x+' 0V'+top+'H'+x+'V0Z';
+ };
+ const inset=w*(slit?.53:.69),line=slit?.21:.27;
+ let m=path(opening(w,h),frame,'stroke="'+OL+'" stroke-width="'+line+'"')
+  +'<g transform="translate(0 -.24)">'+path(opening(inset,h*(slit?.75:.72)),'#342e27')+'</g>';
+ if(!slit){
+  m+=path('M0 -.22V'+BQ(-h*.71)+'M'+BQ(-inset)+' '+BQ(-h*.38)+'H'+BQ(inset),'none','stroke="'+frame+'" stroke-width=".25"');
+  m+=path('M'+BQ(-w-.23)+' .02H'+BQ(w+.23)+'l.15 .3H'+BQ(-w-.08)+'Z',frame,'stroke="'+OL+'" stroke-width=".22"');
+ }
+ if(hood)m+=path('M'+BQ(-w-.28)+' '+BQ(-h+.08)+'L0 '+BQ(-h-.48)+' '+BQ(w+.28)+' '+BQ(-h+.08),'none','stroke="'+hood+'" stroke-width=".38" stroke-linecap="round" stroke-linejoin="round"');
+ return onFacade(base,slope,m,' class="building-window"');
+}
 // Türöffnung und Schwelle liegen in der Ebene der jeweiligen Fassade.
-function bDoor([x,y],slope,w,h,{arch='segment',frame='#a99a7c',wood='#69503b'}={}){
+function bDoor(base,slope,w,h,{arch='segment',frame='#a99a7c',wood='#69503b'}={}){
  const top=(a,b)=>{
   const spring=-b+Math.min(a,b*.36);
   if(arch==='point')return 'V'+BQ(spring)+'Q'+BQ(-a*.88)+' '+BQ(-b+a*.13)+' 0 '+BQ(-b)+'Q'+BQ(a*.88)+' '+BQ(-b+a*.13)+' '+BQ(a)+' '+BQ(spring);
@@ -1318,15 +1339,13 @@ function bDoor([x,y],slope,w,h,{arch='segment',frame='#a99a7c',wood='#69503b'}={
  };
  const opening=(a,b)=>'M'+BQ(-a)+' 0'+top(a,b)+'V0Z';
  const inner=w*.72,bands=-h*.33;
- return '<g transform="matrix(1 '+slope+' 0 1 '+BQ(x)+' '+BQ(y)+')">'
-  +path(opening(w,h),frame,'stroke="'+OL+'" stroke-width=".28"')
+ return onFacade(base,slope,path(opening(w,h),frame,'stroke="'+OL+'" stroke-width=".28"')
   +path(opening(inner,h*.86),'#382b22')
   +path(opening(inner*.84,h*.78),wood)
   +path('M'+BQ(-inner*.31)+' '+BQ(-h*.60)+'V0M'+BQ(inner*.31)+' '+BQ(-h*.60)+'V0','none','stroke="#2d251f" stroke-width=".24" opacity=".72"')
   +path('M'+BQ(-inner*.73)+' '+BQ(bands)+'H'+BQ(inner*.24)+'M'+BQ(-inner*.73)+' '+BQ(bands-h*.24)+'H'+BQ(inner*.24),'none','stroke="#382e25" stroke-width=".32" stroke-linecap="round"')
   +'<circle cx="'+BQ(inner*.5)+'" cy="'+BQ(-h*.38)+'" r=".24" fill="#d2ae65"/>'
-  +path('M'+BQ(-w-.24)+' 0H'+BQ(w+.24)+'l.18 .38H'+BQ(-w-.06)+'Z',frame,'stroke="'+OL+'" stroke-width=".24"')
-  +'</g>';
+  +path('M'+BQ(-w-.24)+' 0H'+BQ(w+.24)+'l.18 .38H'+BQ(-w-.06)+'Z',frame,'stroke="'+OL+'" stroke-width=".24"'));
 }
 // Haus in Schrägansicht: Langseite links vorne, Giebel rechts. a=Länge, b=Tiefe, h=Wandhöhe, r=Firsthöhe
 function bHouse(x,y,a,b,h,r,o){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],B=[x-a+b,y-t*a-t*b],up=(q,d)=>[q[0],q[1]-d],
@@ -1357,9 +1376,12 @@ function bHouse(x,y,a,b,h,r,o){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],B
    'stroke="#4c3428" stroke-width=".85" stroke-linejoin="round"');
  }
  // Giebel: Lüftungsöffnung
- if(!o.noVent){const g=BL(BL(Ft,Rt,.5),M1,.45);m+='<path d="M'+BQ(g[0]-.7)+' '+BQ(g[1]+.6)+'v-1.1a.7.7 0 0 1 1.4-.6v1.1z" fill="#2f2a24" opacity=".8"/>'}
+ if(!o.noVent)m+=bWindow(BL(BL(Ft,Rt,.5),M1,.28),-t,.64,Math.min(1.48,r*.43),{shape:'round',frame:o.frame||'#a88f68',slit:true});
  if(o.door)m+=bDoor(BL(F,R,.5),-t,Math.min(1.75*o.door,b*.34),Math.min(4.25*o.door,h*.89),{arch:o.doorArch,frame:o.frame});
- if(o.win){for(const k of o.win){const c0=BL(L,F,k),px=c0[0],py=c0[1]-h*.66;m+='<path d="M'+BP([[px-1.2,py+.5],[px+1.2,py-.5],[px+1.2,py+2],[px-1.2,py+3]])+'Z" fill="'+(o.frame||'#efe4c8')+'" stroke="'+OL+'" stroke-width=".35"/><path d="M'+BP([[px-.8,py+.75],[px+.8,py+.05],[px+.8,py+1.85],[px-.8,py+2.55]])+'Z" fill="#33302b"/><path d="M'+BQ(px)+' '+BQ(py+.4)+'v1.8" stroke="'+(o.frame||'#efe4c8')+'" stroke-width=".3"/>'+(o.trim?'<path d="M'+BP([[px-1.7,py+.1],[px,py-1.6],[px+1.7,py-.9]])+'" fill="none" stroke="'+o.trim+'" stroke-width=".7" stroke-linejoin="round"/>':'')}}
+ if(o.win){
+  const sill=Math.max(pl+.6,h*.39),height=Math.min(2.85,(h-sill)*.70);
+  for(const pos of o.win)m+=bWindow(up(BL(L,F,pos),sill),t,Math.min(1.18,a*.116),height,{shape:o.windowShape,frame:o.frame,hood:o.trim});
+ }
  // Dach mit sichtbarer Stärke, Glanz und Ziegelreihen
  m+='<path d="M'+BP([BA(EL,[0,1.1]),BA(ER,[0,1.1]),BA(M1e,[0,1.1]),M1e,ER,EL])+'Z" fill="'+o.roof+'" stroke="'+OL+'" stroke-width="'+sw+'"/><path d="M'+BP([BA(EL,[0,1.1]),BA(ER,[0,1.1]),BA(M1e,[0,1.1]),M1e,ER,EL])+'Z" fill="#000" opacity=".38"/>';
  m+='<path d="M'+BP([EL,ER,M1e,M2e])+'Z" fill="'+o.roof+'" stroke="'+OL+'" stroke-width="'+sw+'"/><path d="M'+BP([EL,ER,M1e,M2e])+'Z" fill="url(#bSheen)"/>';
@@ -1380,8 +1402,9 @@ function bTower(x,y,a,b,h,o){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],B=[
  if(o.stones){let q='';for(let d=3;d<h-1;d+=3)q+='M'+BP([up(L,d),up(F,d),up(R,d)]);m+='<path d="'+q+'" stroke="#000" stroke-opacity=".12" stroke-width=".5" fill="none"/>'}
  if(o.logs){let q='';for(let d=1.6;d<h;d+=1.6)q+='M'+BP([up(L,d),up(F,d),up(R,d)]);m+='<path d="'+q+'" stroke="#3b2717" stroke-opacity=".6" stroke-width=".45" fill="none"/>'}
  m+='<path d="M'+BP([L,F,R,up(R,1.6),up(F,1.6),up(L,1.6)])+'Z" fill="#8d8573" stroke="'+OL+'" stroke-width=".5"/>';
- for(const k of [.3,.7]){const p=up(BL(L,F,k),h*.62);m+='<path d="M'+BQ(p[0])+' '+BQ(p[1]-1.6)+'v3.2" stroke="#2f2b25" stroke-width="1.1" stroke-linecap="round"/>'}
- {const p=up(BL(F,R,.5),h*.7);m+='<path d="M'+BQ(p[0])+' '+BQ(p[1]-1.4)+'v2.8" stroke="#2f2b25" stroke-width="1.1" stroke-linecap="round"/>'}
+ const slit={shape:'round',frame:o.logs?'#997552':o.frame||'#a99d87',slit:true};
+ for(const pos of [.3,.7])m+=bWindow(up(BL(L,F,pos),h*.54),t,Math.min(.70,a*.13),Math.min(3.1,h*.26),slit);
+ m+=bWindow(up(BL(F,R,.51),h*.54),-t,Math.min(.72,b*.17),Math.min(3.1,h*.26),slit);
  if(o.door)m+=bDoor(BL(L,F,.52),t,Math.min(2.25*o.door,a*.32),Math.min(5.9*o.door,h*.55),{arch:o.doorArch||'round',frame:o.frame});
  m+='<path d="M'+BP([Lt,Ft,Rt,Bt])+'Z" fill="#6f6757" stroke="'+OL+'" stroke-width=".6"/>';
  m+=cren(Lt,Bt,o.wall2,5)+cren(Bt,Rt,o.wall,5);
@@ -1396,19 +1419,44 @@ function bFlat(x,y,a,b,h,o){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],B=[x
  let m='<path d="M'+BP([L,F,R,BA(R,[3.2,1]),BA(F,[2.4,2]),BA(L,[1.2,2])])+'Z" fill="#26301f" opacity=".2"/>'+'<path d="M'+BP([L,F,up(F,h),up(L,h)])+'Z" fill="'+o.wall+'" stroke="'+OL+'" stroke-width=".8"/><path d="M'+BP([F,R,up(R,h),up(F,h)])+'Z" fill="'+o.wall2+'" stroke="'+OL+'" stroke-width=".8"/>';
  m+='<path d="M'+BP([up(L,h),up(F,h),up(R,h),up(B,h)])+'Z" fill="'+o.top+'" stroke="'+OL+'" stroke-width=".8"/><path d="M'+BP([up(L,h+1),up(F,h+1),up(R,h+1)])+'" fill="none" stroke="'+o.wall+'" stroke-width="1.3"/><path d="M'+BP([up(L,h+1.6),up(F,h+1.6),up(R,h+1.6)])+'" fill="none" stroke="'+OL+'" stroke-width=".5"/>';
  m+='<path d="M'+BP([L,F,R,up(R,1),up(F,1),up(L,1)])+'Z" fill="#b99467" stroke="'+OL+'" stroke-width=".45"/>';
- {const n=Math.max(3,Math.round(a/2.4));let q='';for(let i=0;i<=n;i++){const p=up(BL(L,F,i/n),h-1.4);q+='M'+BQ(p[0]-.2)+' '+BQ(p[1])+'h-.9'}const n2=Math.max(2,Math.round(b/2.4));for(let i=1;i<=n2;i++){const p=up(BL(F,R,i/n2),h-1.4);q+='M'+BQ(p[0])+' '+BQ(p[1])+'l1 .5'}m+='<path d="'+q+'" stroke="#6b4a2e" stroke-width=".9" stroke-linecap="round"/>'}
- {const n=Math.max(3,Math.round(a/2.2));let q='';for(let i=0;i<n;i++){const p=up(BL(L,F,(i+.5)/n),h+1.6);q+='M'+BQ(p[0]-.6)+' '+BQ(p[1]+.27)+'l.6-1.4.6 1.1z'}const n2=Math.max(2,Math.round(b/2.2));for(let i=0;i<n2;i++){const p=up(BL(F,R,(i+.5)/n2),h+1.6);q+='M'+BQ(p[0]-.6)+' '+BQ(p[1]+.27)+'l.6-1.4.6 1.1z'}m+='<path d="'+q+'" fill="'+o.wall+'" stroke="'+OL+'" stroke-width=".35"/>'}
+ for(const [P,Q,slope] of [[L,F,t],[F,R,-t]]){
+  const count=Math.max(1,Math.round((Q[0]-P[0])/2.3));
+  for(let i=0;i<count;i++){
+   const at=BL(P,Q,(i+.5)/count);
+   if(!o.vent)m+=onFacade(up(at,h-1.4),slope,path('M-.4 0h.8','none','stroke="#6b4a2e" stroke-width=".8" stroke-linecap="round"'));
+   if(!o.bands)m+=onFacade(up(at,h+1.6),slope,path('M-.52 0 0-1.25 .52 0Z',o.wall,'stroke="'+OL+'" stroke-width=".32"'));
+  }
+  if(o.vent)m+=bWindow(up(BL(P,Q,.52),h*.42),slope,.55,h*.4,{shape:'round',frame:'#aa8357',slit:true});
+ }
+ if(o.bands)for(const level of [.46,.72])m+=path('M'+BP([up(L,h*level),up(F,h*level),up(R,h*level)]),'none','stroke="'+o.bands+'" stroke-width="1.04" stroke-linejoin="round"');
  if(o.arch)m+=bDoor(BL(L,F,.5),t,Math.min(o.arch,a*.27),h*.69,{arch:'point',frame:o.trim||'#c69957',wood:'#73553b'});
  if(o.awning){const px=x+b*.5,py=y-t*b*.5-h*.55;m+='<path d="M'+BP([[px-3.2,py+1.4],[px+3.2,py-1.4],[px+4,py+1.6],[px-2.4,py+4.4]])+'Z" fill="'+o.awning+'" stroke="'+OL+'" stroke-width=".6"/><path d="M'+BP([[px-2.4,py+4.4],[px+4,py+1.6]])+'" stroke="#fff" stroke-opacity=".5" stroke-width=".6" stroke-dasharray="1 1"/>'}
  return m}
-function bDome(x,y,r,h,col,o={}){const top=y-h;let m='';
- if(o.drum){const bt=top+o.drum,ry=r*.32;m+='<ellipse cx="'+BQ(x+r*.25)+'" cy="'+BQ(bt+ry*.6)+'" rx="'+BQ(r*1.15)+'" ry="'+BQ(ry*1.2)+'" fill="#000" opacity=".22"/><path d="M'+BQ(x-r)+' '+BQ(bt)+'V'+BQ(top)+'H'+BQ(x+r)+'V'+BQ(bt)+'A'+BQ(r)+' '+BQ(ry)+' 0 0 1 '+BQ(x-r)+' '+BQ(bt)+'Z" fill="'+(o.drumCol||'#e6dcc4')+'" stroke="'+OL+'" stroke-width=".7"/><path d="M'+BQ(x+r*.35)+' '+BQ(top)+'H'+BQ(x+r)+'V'+BQ(bt)+'A'+BQ(r)+' '+BQ(ry)+' 0 0 1 '+BQ(x+r*.35)+' '+BQ(bt+ry*.94)+'Z" fill="#000" opacity=".13"/>'+(o.drumWin?Array.from({length:3},(_,i)=>'<path d="M'+BQ(x-r*.55+i*r*.55)+' '+BQ(top+o.drum*.8)+'v'+BQ(-o.drum*.5)+'" stroke="#3e3a33" stroke-width="1.1"/>').join(''):'')};
- m+=o.onion?'<path d="M'+BQ(x-r)+' '+BQ(top)+'Q'+BQ(x-r*1.5)+' '+BQ(top-r*1.1)+' '+BQ(x)+' '+BQ(top-r*2.4)+'Q'+BQ(x+r*1.5)+' '+BQ(top-r*1.1)+' '+BQ(x+r)+' '+BQ(top)+'Z" fill="'+col+'" stroke="'+OL+'" stroke-width=".7"/>'
-  :'<path d="M'+BQ(x-r)+' '+BQ(top)+'A'+BQ(r)+' '+BQ(r*(o.flat||1))+' 0 0 1 '+BQ(x+r)+' '+BQ(top)+'Z" fill="'+col+'" stroke="'+OL+'" stroke-width=".7"/>';
- m+='<path d="M'+BQ(x-r)+' '+BQ(top)+'h'+BQ(2*r)+'" stroke="'+OL+'" stroke-width="1.4"/><path d="M'+BQ(x-r)+' '+BQ(top)+'h'+BQ(2*r)+'" stroke="#e0bd57" stroke-width=".55"/>';
- {const hh=o.onion?r*2.4:r*(o.flat||1);m+='<path d="M'+BQ(x)+' '+BQ(top)+'V'+BQ(top-hh)+'M'+BQ(x-r*.55)+' '+BQ(top)+'Q'+BQ(x-r*(o.onion?.75:.5))+' '+BQ(top-hh*.6)+' '+BQ(x)+' '+BQ(top-hh)+'M'+BQ(x+r*.55)+' '+BQ(top)+'Q'+BQ(x+r*(o.onion?.75:.5))+' '+BQ(top-hh*.6)+' '+BQ(x)+' '+BQ(top-hh)+'" stroke="#000" stroke-opacity=".2" stroke-width=".45" fill="none"/><path d="M'+BQ(x+r*.15)+' '+BQ(top)+'Q'+BQ(x+r*(o.onion?1.3:.95))+' '+BQ(top-hh*.45)+' '+BQ(x)+' '+BQ(top-hh)+'Q'+BQ(x+r*(o.onion?1.5:1))+' '+BQ(top-hh*.5)+' '+BQ(x+r)+' '+BQ(top)+'Z" fill="#000" opacity=".16"/>'}
- m+='<path d="M'+BQ(x-r*.45)+' '+BQ(top-r*.25)+'Q'+BQ(x-r*.4)+' '+BQ(top-r*(o.onion?1.4:.8))+' '+BQ(x)+' '+BQ(top-r*(o.onion?2:.95))+'" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width=".8"/>';
- const tip=top-(o.onion?r*2.4:r*(o.flat||1));
+function bDome(x,y,r,h,col,o={}){
+ const top=y-h,ry=r*.30,rise=r*(o.onion?2.4:o.flat||1),tip=top-rise;
+ const left=[x-r,top],right=[x+r,top],peak=[x,tip],curve=(yy)=>'A'+BQ(r)+' '+BQ(ry)+' 0 0 1 '+BP([[x-r,yy]]);
+ const edge='M'+BP([right])+curve(top),surface=u=>top+ry*Math.sqrt(1-u*u);
+ const rightCurve=o.onion?'Q'+BP([[x+r*1.48,top-rise*.46]])+' '+BP([right]):'A'+BQ(r)+' '+BQ(rise)+' 0 0 1 '+BP([right]);
+ const crown=o.onion?'Q'+BP([[x-r*1.48,top-rise*.46]])+' '+BP([peak])+rightCurve
+  :'A'+BQ(r)+' '+BQ(rise)+' 0 0 1 '+BP([right]);
+ let m='';
+ if(o.drum){
+  const bt=top+o.drum,drum=o.drumCol||'#e6dcc4';
+  m+='<ellipse cx="'+BQ(x+r*.18)+'" cy="'+BQ(bt+ry*.61)+'" rx="'+BQ(r*1.08)+'" ry="'+BQ(ry*1.15)+'" fill="#000" opacity=".17"/>';
+  m+=path('M'+BP([left,right,[x+r,bt]])+curve(bt)+'Z',drum,'stroke="'+OL+'" stroke-width=".58"');
+  m+=path('M'+BP([[x+r*.46,top],right,[x+r,bt]])+'A'+BQ(r)+' '+BQ(ry)+' 0 0 1 '+BP([[x+r*.46,bt+ry*.887]])+'Z','#30291e','opacity=".14"');
+  if(o.drumWin)for(const angle of [-.65,0,.65]){
+   const sin=Math.sin(angle),cos=Math.cos(angle);
+   m+=bWindow([x+r*sin,surface(sin)+o.drum*.78],-ry/r*Math.tan(angle),Math.min(.72,r*.21)*cos,Math.min(2.25,o.drum*.53),{shape:'round',frame:'#b8a483',slit:true});
+  }
+ }
+ m+=path('M'+BP([left])+crown+curve(top)+'Z',col,'stroke="'+OL+'" stroke-width=".68"');
+ const shadeBase=[x+r*.18,surface(.18)];
+ m+=path('M'+BP([shadeBase])+'Q'+BP([[x+r*(o.onion?1.08:.72),top-rise*.43]])+' '+BP([peak])
+  +rightCurve+'A'+BQ(r)+' '+BQ(ry)+' 0 0 1 '+BP([shadeBase])+'Z','#263129','opacity=".16"');
+ for(const u of [-.53,0,.53])m+=path('M'+BP([[x+r*u,surface(u)]])+'Q'+BP([[x+r*u*(o.onion?1.44:.93),top-rise*.58]])+' '+BP([peak]),'none','stroke="#000" stroke-opacity=".22" stroke-width=".42"');
+ m+=path('M'+BP([[x-r*.46,top-rise*.19]])+'Q'+BP([[x-r*.45,top-rise*.58]])+' '+BP([[x-r*.10,top-rise*.85]]),'none','stroke="#fff" stroke-opacity=".38" stroke-width=".71" stroke-linecap="round"');
+ m+=path(edge,'none','stroke="'+OL+'" stroke-width="1.14"')+path(edge,'none','stroke="#d9b96d" stroke-width=".42"');
  if(o.cross)m+='<path d="M'+BQ(x)+' '+BQ(tip)+'v-4.2M'+BQ(x-1.5)+' '+BQ(tip-3)+'h3" stroke="#c9a54a" stroke-width=".9"/>';
  if(o.finial)m+='<path d="M'+BQ(x)+' '+BQ(tip)+'v-2.6" stroke="#c9a54a" stroke-width="1"/><circle cx="'+BQ(x)+'" cy="'+BQ(tip-3)+'" r=".8" fill="#e0bd57"/>';
  return m}
@@ -1454,21 +1502,22 @@ const BUILD_ART={
    +bHouse(8,9,22,10,5.5,10,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:3,door:1.3,horns:1,shingle:1})
    +bWrap(16,10,.5,bHouse(0,0,12,7,4,6.5,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:2,door:1}))},
  persia:{village:c=>bFlag(-12,-9,c)+bFlat(3,7,12,9,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',arch:2.6,awning:c})+bWrap(11,10,.55,bFlat(0,0,10,8,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',awning:c}))
-   +bFlat(-3.2,-7.4,2.6,2.6,6.8,{wall:'#ead2a2',wall2:'#cba977',top:'#f1dfb7'})+'<path d="M-4.9-11.9v2.4M-3.7-11.4v2.4M-1.9-12.4v2.2" stroke="#4b3a2b" stroke-width=".7"/>',
+   +bFlat(-3.2,-7.4,2.6,2.6,6.8,{wall:'#ead2a2',wall2:'#cba977',top:'#f1dfb7',vent:1}),
   city:c=>bFlag(-16,-12,c)+bWrap(-13,4,.7,bFlat(0,0,11,8,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',awning:c}))
    +bFlat(3,8,13,10,13,{wall:'#ead4a8',wall2:'#cba977',top:'#f2e2bd',arch:4,trim:'#2f7f86'})
    +bDome(1.5,-13,6.4,0,c,{drum:3.6,drumCol:'#2f7f86',finial:1})
-   +'<path d="M16.5 7V-18.5h3.6V7z" fill="#e8d2a6" stroke="'+OL+'" stroke-width=".7"/><path d="M18.3-18.5V7" stroke="#000" stroke-opacity=".12" stroke-width="1.8"/><path d="M15.8-14h5M15.8-8h5" stroke="#2f7f86" stroke-width="1.2"/><path d="M15.6-18.5h5.4v-1.2h-5.4z" fill="#d9bf8c" stroke="'+OL+'" stroke-width=".5"/>'+bDome(18.3,-19.7,1.9,0,c,{finial:1})
+   +bFlat(18.3,8.2,2.6,2.6,25,{wall:'#e8d2a6',wall2:'#c8a976',top:'#e7cf9e',bands:'#2f7f86'})
+   +bDome(18.3,-17.9,2.5,0,c,{finial:1})
    +bWrap(9,11,.5,bFlat(0,0,10,8,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7'}))},
  byz:{village:c=>bFlag(-11,-8,c)+bHouse(3,7,12,9,7,3.6,{wall:'#efe7d4',wall2:'#d3c8b0',roof:c,door:1,win:[.35,.75],trim:'#b8865a',tiles:1,rows:3,plinthCol:'#c9bb9c'})+bWrap(11,10,.55,bHouse(0,0,9,8,7,3.4,{wall:'#efe7d4',wall2:'#d3c8b0',roof:c})),
   city:c=>bFlag(-17,-9,c)+bWrap(-14,5,.68,bHouse(0,0,11,8,7,3.4,{wall:'#efe7d4',wall2:'#d3c8b0',roof:c,win:[.5],trim:'#b8865a'}))
-   +bHouse(4,8,15,11,9,4.5,{wall:'#ece2cb',wall2:'#cfc2a6',roof:c,door:1.3,win:[.25,.55,.85],trim:'#b8865a',tiles:1,rows:3,plinthCol:'#c9bb9c'})
+   +bHouse(4,8,15,11,9,4.5,{wall:'#ece2cb',wall2:'#cfc2a6',roof:c,door:1.3,win:[.25,.55,.85],windowShape:'round',trim:'#b8865a',tiles:1,rows:3,plinthCol:'#c9bb9c'})
    +bDome(2,-14.8,5.6,0,c,{drum:4.6,drumWin:1,drumCol:'#efe7d4',cross:1,flat:.8})
    +bTower(18,10,4,4,19,{wall:'#ece2cb',wall2:'#cfc2a6',roof:c,cone:9,stones:1,hp:1.6})},
  rus:{village:c=>bFlag(-11,-10,c)+bHouse(3,7,12,10,8,7,{wall:'#8a5a34',wall2:'#704826',roof:c,logs:4,door:1,win:[.35,.75],trim:'#f1e6c9',frame:'#f1e6c9',shingle:1,chimney:.7})+bWrap(11,10,.55,bHouse(0,0,9,8,7,7,{wall:'#8a5a34',wall2:'#704826',roof:c,logs:3})),
   city:c=>bFlag(-17,-10,c)+bWrap(-14,5,.68,bHouse(0,0,11,9,7,8,{wall:'#8a5a34',wall2:'#704826',roof:c,logs:4,win:[.5],trim:'#f1e6c9'}))
-   +bHouse(4,8,10,9,12,4,{wall:'#f2ece0',wall2:'#d9d0bf',roof:'#7f9a8f',door:1.2,win:[.3,.75],trim:'#b8865a'})
-   +bDome(-1,-16.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})+bDome(3.5,-17,3.4,0,'#e0bd57',{drum:5.4,drumCol:'#f2ece0',onion:1,cross:1})+bDome(8,-12.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})
+   +bHouse(4,8,10,9,12,4,{wall:'#f2ece0',wall2:'#d9d0bf',roof:'#7f9a8f',door:1.2,win:[.3,.75],windowShape:'round',trim:'#9a7156'})
+   +bDome(-1,-16.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})+bDome(3.5,-17,3.4,0,'#e0bd57',{drum:5.4,drumCol:'#f2ece0',drumWin:1,onion:1,cross:1})+bDome(8,-12.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})
    +bTower(18,11,4.5,4.5,15,{wall:'#8a5a34',wall2:'#704826',roof:c,cone:14,logs:1,hp:1.7})},
  steppe:{village:c=>bYurt(-1,4,1.05,c)+bYurt(11,8,.55,c)+bTug(-13,4,c),
   city:c=>bYurt(-14,5,.72,c)+bYurt(14,7,.72,c)+bYurt(1,8,1.45,c,{door:c})+'<path d="M-6-1h14" stroke="none"/>'+bTug(-21,7,c)+bYurt(8,13,.45,c)}};
