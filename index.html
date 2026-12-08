@@ -229,6 +229,18 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .sea-key{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .sea-key button{white-space:nowrap}
 .gmode[data-gmode="sea"]{grid-column:1/-1}
+.water-token .tscale>circle[r="14"]{fill:#173b4e;stroke:#779aa7}
+.water-token .tscale>circle[r="11.6"]{stroke:#3e687a}
+.water-token .tscale>circle[r="1.05"]{fill:#aed0d4}
+.water-token text{fill:#ecf4ef}
+.build-price{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 4px;margin-top:4px;color:#3e4d43;font-size:11px}
+.build-price>span{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}
+.build-price svg,.troop .build-price svg,.build .build-price svg{width:14px;height:14px;display:inline-block;margin:0}
+.troop-slot{display:grid;grid-template-rows:1fr auto;min-width:0;gap:3px}
+.troop-slot .troop{width:100%;overflow-wrap:anywhere}
+.troop-info{min-height:29px;padding:2px 4px;font-weight:650;font-size:11px}
+.unit-values{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0}
+.unit-values dd{margin:0;font-weight:650;text-align:right}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-foot"><ellipse cy="3" rx="5" ry="4" fill="#101b19" opacity=".6"/><path d="M-2 3v4m4-4v4" stroke="#211c17" stroke-width="2"/><rect x="-4" y="-2" width="8" height="7" rx="2" fill="currentColor" stroke="#1c2423" stroke-width="1"/><circle cy="-3" r="2.8" fill="#d1ba95" stroke="#2c2924"/></g>
@@ -706,6 +718,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 const R=140,vertices=[],edges=[],tiles=[],vIndex=new Map(),eIndex=new Map();
 let mapRadius=0,mapShape='',mapWidth=0,mapHeight=0,mapKey='',coastOrder=[],ocean='',staticTiles=[],terrainCache=[],s=null,mode=null,selected=null,notice='',saveWarning='',menuOpen=true,aiTimer=0,front=null,net=null;
 const seafaring=()=>s?.cfg.mode==='sea';
+const militaryMode=mode=>mode==='war'||mode==='sea';
 const resourceNames=()=>seafaring()?[...names,'Gold']:names;
 const stockBag=(sea=seafaring())=>sea?[...bag(),0]:bag();
 const STORE='siedlerreiche.inselrat.3',NETSTORE='siedlerreiche.online.3';
@@ -725,11 +738,11 @@ const tileNames=[
 function buildGeometry(radius,shape='hex'){
  if(mapRadius===radius&&mapShape===shape)return;
  mapRadius=radius;mapShape=shape;mapKey='';vertices.length=edges.length=tiles.length=0;vIndex.clear();eIndex.clear();
- const rect=shape==='rect';
- for(let r=-radius;r<=(rect?1:radius);r++){
- const start=rect?-3-Math.floor(r/2):Math.max(-radius,-r-radius),end=rect?start+5:Math.min(radius,-r+radius);
+ const rectColumns=shape==='rect-wide'?8:shape==='rect'?6:0;
+ for(let r=-radius;r<=(rectColumns?radius-1:radius);r++){
+ const start=rectColumns?-rectColumns/2-Math.floor(r/2):Math.max(-radius,-r-radius),end=rectColumns?start+rectColumns-1:Math.min(radius,-r+radius);
  for(let q=start;q<=end;q++){
- const x=R*Math.sqrt(3)*(q+r/2+(rect?.25:0)),y=R*1.5*(r+(rect?.5:0)),t={id:tiles.length,x,y,b:5,n:0,name:'',vs:[],es:[],adj:[]};
+ const x=R*Math.sqrt(3)*(q+r/2+(rectColumns?.25:0)),y=R*1.5*(r+(rectColumns?.5:0)),t={id:tiles.length,x,y,b:5,n:0,name:'',vs:[],es:[],adj:[]};
  for(let j=0;j<6;j++){const a=(60*j-90)*Math.PI/180,vx=x+R*Math.cos(a),vy=y+R*Math.sin(a),key=Math.round(vx*10)+','+Math.round(vy*10);
  if(!vIndex.has(key)){vIndex.set(key,vertices.length);vertices.push({id:vertices.length,x:vx,y:vy,ts:[],es:[]})}
  const v=vertices[vIndex.get(key)];v.ts.push(t.id);t.vs.push(v.id)}
@@ -744,6 +757,10 @@ function buildGeometry(radius,shape='hex'){
  coastOrder=edges.filter(e=>e.ts.length===1).map(e=>[e.id,Math.atan2(mid(e)[1],mid(e)[0])]).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
 }
 const isRed=n=>n===6||n===8;
+function tradingCorner(tile){
+ const shore=tile.es.filter(id=>edges[id].ts.length===1).flatMap(id=>[edges[id].a,edges[id].b]);
+ return best(shore,id=>Math.sign(tile.y)*vertices[id].y);
+}
 // Zufällige Insel: Landschaften und Zahlen werden gemischt, zwei rote Zahlen (6/8) grenzen nie aneinander.
 function generateMap(radius,sea=false,shape='hex'){
  buildGeometry(radius,shape);
@@ -759,7 +776,7 @@ function generateMap(radius,sea=false,shape='hex'){
    if(row.length>=4&&y!==ys[0]&&y!==ys.at(-1)&&(shape==='rect'||radius>=3||y===0))water.set(row[1].id,WATER);
   }
   const ends=[channel[0],channel.at(-1)],goods=shuffle([...names.keys()]);
-  ends.forEach((id,i)=>routes.push({t:id,r:goods[i]}));
+  ends.forEach((id,i)=>routes.push({t:id,v:tradingCorner(tiles[id]),r:goods[i]}));
   shuffle([...water.keys()].filter(id=>!ends.includes(id))).forEach((id,i)=>water.set(id,[FISH,WHALE,WATER][i%3]));
  }
  let layout=null;
@@ -791,17 +808,20 @@ function makePorts(radius,kinds,sea){
  return types.slice(0,count).map((r,i)=>({e:coast[Math.floor(offset+i*step)%M],r}));
 }
 function configureMap(map){
- buildGeometry(map.radius,map.shape);if(mapKey===map.key)return;mapKey=map.key;
+ buildGeometry(map.radius,map.shape);
+ // Ältere Seekarten haben die Route auf dem angrenzenden Wasserfeld gespeichert.
+ for(const route of map.routes||[])route.v??=tradingCorner(tiles[route.t]);
+ if(mapKey===map.key)return;mapKey=map.key;
  map.tiles.forEach(([b,n,name],i)=>Object.assign(tiles[i],{b,n,name}));
  staticTiles=tiles.map(landscape);terrainCache=staticTiles.map(({props})=>props.map(p=>p[1]).join(''));ocean=drawSea();
 }
 const other=(e,v)=>e.a===v?e.b:e.a;
 function fresh(cfg){
- cfg.endMode??=cfg.radius>=3?'build':'points';cfg.target??=cfg.guild?9:10;cfg.mode??='classic';
+ cfg.endMode??=cfg.radius>=3&&cfg.shape!=='rect-wide'?'build':'points';cfg.target??=cfg.guild?9:10;cfg.mode??='classic';
  const sea=cfg.mode==='sea',map=generateMap(cfg.radius,sea,cfg.shape);configureMap(map);
- const count=cfg.seats.length,deck=shuffle([...Array(14).fill('knight'),...Array(5).fill('vp'),'roads','roads','plenty','plenty','monopoly','monopoly',...(cfg.mode==='war'?Array(6).fill('bribe'):[])]);
+ const count=cfg.seats.length,deck=shuffle([...Array(14).fill('knight'),...Array(5).fill('vp'),'roads','roads','plenty','plenty','monopoly','monopoly',...(militaryMode(cfg.mode)?Array(6).fill('bribe'):[])]);
  const g={version:3,id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),rev:0,cfg,map,count,p:0,round:1,turn:0,phase:'village',step:0,anchor:null,bandit:tiles.find(t=>t.b===5).id,homes:{},roads:{},bags:cfg.seats.map(()=>stockBag(sea)),hands:cfg.seats.map(()=>[]),deck,bank:Array(sea?6:5).fill(19),knights:Array(count).fill(0),army:null,longest:null,lengths:Array(count).fill(0),prestige:Array(count).fill(0),order:0,commissioned:false,played:false,free:0,after:'action',victims:[],discard:[],offer:null,dice:null,log:['Die Gründung beginnt.'],event:0,deliveries:[],winner:null,armies:{}};
- if(sea)g.fleet={};
+ if(sea){g.fleet={};g.seaMilitary=true}
  // Zufällige Zugreihenfolge: bestimmt, wer zuerst gründet und wer die Partie beginnt.
  g.seq=shuffle([...Array(count).keys()]);g.p=g.seq[0];g.log=['Zugreihenfolge: '+g.seq.map(q=>cfg.seats[q].name).join(' → ')+'. '+cfg.seats[g.seq[0]].name+' beginnt.'];return g
 }
@@ -811,7 +831,7 @@ function rate(p,i){
  if(seafaring()&&i===GOLD)return 1;
  let r=s.cfg.guild?3:4;
  for(const pt of s.map.ports){const e=edges[pt.e];if(s.homes[e.a]?.p===p||s.homes[e.b]?.p===p){if(pt.r<0)r=Math.min(r,3);else if(pt.r===i)r=Math.min(r,2)}}
- if(seafaring())for(const route of s.map.routes){const ship=s.fleet[route.t];if(ship?.p===p&&ship.anchored)r=Math.min(r,route.r===i?2:3)}
+ if(seafaring())for(const route of s.map.routes){const ship=s.fleet[berthId(route)];if(ship?.p===p&&ship.anchored)r=Math.min(r,route.r===i?2:3)}
  return r;
 }
 const goal=()=>s.cfg.target??(s.cfg.guild?9:10);
@@ -837,12 +857,28 @@ function shipLaunches(p){
  if(fleetSize(p)>=SHIP_LIMIT||!enough(s.bags[p],SHIP_COST))return [];
  return tiles.filter(t=>waterTile(t)&&!s.fleet[t.id]&&t.vs.some(v=>s.homes[v]?.p===p&&s.homes[v].level===2));
 }
+// Routen sind eigene Positionen an der Ecke, mit einer Zufahrt vom Wasserfeld.
+const berthId=route=>tiles.length+route.v;
+const berthRoute=id=>id>=tiles.length?s.map.routes.find(route=>berthId(route)===id):undefined;
+function navalLocation(id){
+ const route=berthRoute(id);
+ return route?{...vertices[route.v],id,name:'Handelsroute · '+names[route.r]}:tiles[id];
+}
+function navalNeighbours(id){
+ const route=berthRoute(id);
+ if(route)return [route.t];
+ return [...tiles[id].adj.filter(next=>waterTile(tiles[next])),...s.map.routes.filter(r=>r.t===id).map(berthId)];
+}
+function landingVertices(id){
+ const route=berthRoute(id);
+ return route?[route.v]:tiles[id].vs;
+}
 function shipMoves(from,ship){
  const budget=ship.turn===s.turn?2-ship.moved:2,dist=new Map([[from,0]]),queue=[from];
  if(ship.anchored||ship.lock===s.turn)return new Map();
  for(const id of queue){
   if(dist.get(id)>=budget)continue;
-  for(const next of tiles[id].adj)if(!dist.has(next)&&waterTile(tiles[next])){
+  for(const next of navalNeighbours(id))if(!dist.has(next)){
    dist.set(next,dist.get(id)+1);queue.push(next);
   }
  }
@@ -851,7 +887,7 @@ function shipMoves(from,ship){
 }
 function shipFoundations(from,ship){
  return ship.anchored&&ship.lock!==s.turn&&used('village',ship.p)<limits.village&&enough(s.bags[ship.p],recipes.village)
-  ?tiles[from].vs.map(id=>vertices[id]).filter(v=>legalHome(v,true)):[];
+  ?landingVertices(from).map(id=>vertices[id]).filter(v=>legalHome(v,true)):[];
 }
 function shipAction(p,a){
  if(!seafaring()||s.phase!=='action'||s.trade)return false;
@@ -872,12 +908,12 @@ function shipAction(p,a){
    if(!distance)return false;
    s.fleet[a.to]={...ship,turn:s.turn,moved:(ship.turn===s.turn?ship.moved:0)+distance};
    delete s.fleet[a.from];
-   writeLog(who(p)+' segelt nach '+tiles[a.to].name+'.');
+   writeLog(who(p)+' segelt nach '+navalLocation(a.to).name+'.');
    return true;
   }
   case 'shipAnchor':
    ship.anchored=!ship.anchored;ship.lock=s.turn;
-   writeLog(who(p)+(ship.anchored?' ankert bei ':' lichtet den Anker bei ')+tiles[a.from].name+'.');
+   writeLog(who(p)+(ship.anchored?' ankert bei ':' lichtet den Anker bei ')+navalLocation(a.from).name+'.');
    return true;
   case 'shipFound':
    if(!shipFoundations(a.from,ship).some(v=>v.id===a.to))return false;
@@ -1072,19 +1108,24 @@ function forest(rand,spots,occ){const props=[];let trees=0;
 
 // Jedes Feld liefert Boden, Requisiten und Arbeitsplätze (spots): dort stehen die Figuren und holen ihre Ware.
 function shoal(){
- const fish=path('M-13 0Q-3-9 9-2l8-5-1 6 1 6-8-4Q-3 8-13 0Z','#b5dcdb','stroke="#234d59" stroke-width="1.3"')
-  +path('M-10 1Q-2 3 8-1','none','stroke="#709fac" stroke-width="1.25" stroke-linecap="round"')
-  +'<circle cx="-7.9" cy="-1" r="1.25" fill="#173d49"/>';
- return [[-22,-24,1.13,-17],[20,-42,.88,-14],[33,-13,.79,-12],[-40,-7,.55,-14],[3,-6,.68,-12],[45,-34,.53,-20]].map(([x,y,k,a])=>G(x,y,k,fish,' rotate('+a+')')).join('');
+ const fish=path('M-12 0Q-3-8 7-2l6-4-1 6 1 5-6-4Q-4 6-12 0Z','#9ac4c8','stroke="#245560" stroke-width="1.12" stroke-linejoin="round"')
+  +path('M-9 .3Q-3 2.4 6 .2Q-2 5-9 .3Z','#d3e5db')
+  +path('M-4-3l3-3 3 3M-2 0l4 2','none','stroke="#507d89" stroke-width=".8" stroke-linecap="round"')
+  +'<circle cx="-8.1" cy="-1" r=".85" fill="#204650"/>';
+ const school=[[-25,-28,.82,-15],[-5,-34,.68,-12],[13,-43,.58,-18],[-13,-16,.61,-9],[5,-22,.76,-14],[26,-30,.60,-17],[14,-11,.51,-12]];
+ return path('M-39-16q18 0 29-12m-21 23q20-1 32-11m2 15q14-3 24-12','none','stroke="#a7d3cd" stroke-width=".8" stroke-linecap="round" opacity=".63"')
+  +school.map(([x,y,k,a])=>G(x,y,k,fish,' rotate('+a+')')).join('');
 }
 function whaleArt(){
- return '<g transform="translate(0 -27) rotate(-9)">'
-  +'<ellipse cx="3" cy="12" rx="53" ry="15" fill="#154653" opacity=".45"/>'
-  +path('M-47 5Q-53-1-44-9Q-32-20-12-16L-2-22Q-3-17 1-13Q21-8 31-1Q40 3 52-9Q55-13 67-12Q65-4 57 0Q64 2 67 10Q58 11 51 6Q42 12 30 11Q-26 27-47 5Z','#557581','stroke="#163f4e" stroke-width="2"')
-  +path('M-45 4Q-26 10-7 3Q-1 1 12 1Q-10 20-33 15Q-43 12-45 4Z','#bcd3d1','opacity=".87"')
-  +path('M-6 3Q7 9 14 22Q5 23-6 16L-17 10','#3b606e','stroke="#193e4a" stroke-width="1.5"')
-  +path('M-49 10q14 10 30 7m35 1q17-2 29-6M-42-17q13-4 25-4m53 9q13 4 24-9M-30-13q0-9-6-15m6 12q5-10 10-10','none','stroke="#c3e4df" stroke-width="1.5" stroke-linecap="round" opacity=".8"')
-  +'<circle cx="-36" cy="-4" r="2" fill="#142f36"/><circle cx="-36.35" cy="-4.35" r=".63" fill="#e7eee1"/></g>';
+ return '<g transform="translate(-4 -26) rotate(-10) scale(.73)">'
+  +'<ellipse cx="0" cy="12" rx="50" ry="13" fill="#174753" opacity=".52"/>'
+  +path('M-47 0C-49-7-39-15-24-17Q-11-18 1-12q4 0 10-7l-1 8C25-6 34 4 47-3q8-6 19-5-3 8-12 11 9 1 13 8-12 2-20-5C31 22-13 23-37 13q-8-3-10-13Z','#5b7f8a','stroke="#173f50" stroke-width="1.8" stroke-linejoin="round"')
+  +path('M-45 3Q-26 9-10 6Q5 2 20 4Q14 17-17 17Q-38 17-45 3Z','#adcccb')
+  +path('M-39 7q13 6 27 4m-23 0q11 4 19 3','none','stroke="#73969b" stroke-width=".85" stroke-linecap="round"')
+  +path('M-13 4Q-1 3 9 20l-1 6q-18-4-28-16','#466e7e','stroke="#284e5c" stroke-width="1.25" stroke-linecap="round"')
+  +path('M-43-7Q-35-15-22-14M21 0q13 9 26 1M-51 11q12 11 32 10m29-1q13-1 25-6','none','stroke="#c4e2db" stroke-width="1.3" stroke-linecap="round" opacity=".8"')
+  +path('M-27-16q-1-9-7-14m7 14q3-8 10-11','none','stroke="#d1ebe4" stroke-width="1.2" stroke-linecap="round"')
+  +'<circle cx="-36.2" cy="-3.5" r="1.6" fill="#152f3b"/><circle cx="-36.55" cy="-3.9" r=".52" fill="#e7eee1"/></g>';
 }
 function waterLandscape(t,rand){
  let ground='';
@@ -1354,7 +1395,7 @@ function building(v,h){
 }
 function terrain(t){
  const pips=t.n?6-Math.abs(7-t.n):0,red=isRed(t.n);
- const token=t.n?'<g transform="translate(0 80)" class="token"><g class="tscale"><ellipse cy="2.4" rx="14.5" ry="13" fill="#1f2e24" opacity=".28"/><circle r="14" fill="#f3e8c6" stroke="#8c7b50" stroke-width="1.3"/><circle r="11.6" fill="none" stroke="#d3c291" stroke-width=".7"/><text y="'+(pips?2.2:4.3)+'" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="'+(red?14:13)+'" fill="'+(red?'#a3402b':'#34483a')+'">'+t.n+'</text>'+Array.from({length:pips},(_,i)=>'<circle cx="'+((i-(pips-1)/2)*3).toFixed(1)+'" cy="7.6" r="1.05" fill="'+(red?'#a3402b':'#4d5f4f')+'"/>').join('')+'</g></g>':'';
+ const token=t.n?'<g transform="translate(0 80)" class="token'+(waterTile(t)?' water-token':'')+'"><g class="tscale"><ellipse cy="2.4" rx="14.5" ry="13" fill="#1f2e24" opacity=".28"/><circle r="14" fill="#f3e8c6" stroke="#8c7b50" stroke-width="1.3"/><circle r="11.6" fill="none" stroke="#d3c291" stroke-width=".7"/><text y="'+(pips?2.2:4.3)+'" text-anchor="middle" font-family="Georgia" font-weight="bold" font-size="'+(red?14:13)+'" fill="'+(red?'#a3402b':'#34483a')+'">'+t.n+'</text>'+Array.from({length:pips},(_,i)=>'<circle cx="'+((i-(pips-1)/2)*3).toFixed(1)+'" cy="7.6" r="1.05" fill="'+(red?'#a3402b':'#4d5f4f')+'"/>').join('')+'</g></g>':'';
  return '<g class="tile" transform="translate('+t.x+' '+t.y+')"><polygon points="'+hex+'" fill="url(#biome'+t.b+')"/><g clip-path="url(#hexclip)"><g transform="scale(1.20)">'+staticTiles[t.id].ground+'</g><polygon points="'+hex+'" fill="url(#tileShade)" pointer-events="none"/><polygon points="'+rim+'" fill="none" stroke="#fbf3d6" stroke-width="2" opacity=".2" pointer-events="none"/><g class="props" data-pt="'+t.id+'" transform="scale(1.20)" pointer-events="none">'+terrainCache[t.id]+'</g></g>'+token+'<polygon points="'+hex+'" fill="none" stroke="#56634a" stroke-width="1.6" opacity=".75" pointer-events="none"/><polygon points="'+hex+'" class="tile-hit hit" data-tile="'+t.id+'" fill="transparent" stroke="transparent"><title>'+t.name+' · '+biomes[t.b]+(t.n?' · '+t.n:'')+'</title></polygon></g>'
 }
 function workers(t){
@@ -1414,7 +1455,7 @@ const SHIP_ART={
 const anchorIcon=()=>path('M0-5.5V8M-4-2h8M-8 1q1 6 8 7 7-1 8-7','none','stroke="currentColor" stroke-width="1.8" stroke-linecap="round"')
  +'<circle cy="-8" r="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/>';
 function fleetArt(id,ship){
- const t=tiles[id],c=colours[ship.p],cul=cultureOf(ship.p),art=SHIP_ART[cul],label='Schiff · '+esc(who(ship.p))+(ship.anchored?' · vor Anker':'');
+ const t=navalLocation(id),c=colours[ship.p],cul=cultureOf(ship.p),art=SHIP_ART[cul],label='Schiff · '+esc(who(ship.p))+(ship.anchored?' · vor Anker':'');
  const sails=art.sails.map((d,i)=>path(d,i===0?c:art.trim,'stroke="#37352e" stroke-width="1.1" stroke-linejoin="round"')).join('');
  const details={
   french:'M-8-30q5 6 0 12-5-6 0-12m0 12v7m-4-4h8',
@@ -1426,7 +1467,7 @@ function fleetArt(id,ship){
   rus:'M-9-27q-2 5 6 6t6 6',
   steppe:'M-23-28h15m-15 6h15m-15 6h15m12-22h22m-22 8h22m-22 8h22'
  }[cul];
- return '<g class="fleet-hit" data-fleet="'+id+'" role="button" tabindex="0" aria-label="'+label+'" transform="translate('+t.x+' '+(t.y+35)+')">'
+ return '<g class="fleet-hit" data-fleet="'+id+'" role="button" tabindex="0" aria-label="'+label+'" transform="translate('+t.x+' '+(t.y+(berthRoute(id)?-9:35))+')">'
   +'<title>'+label+'</title><ellipse cx="0" cy="-9" rx="48" ry="43" fill="transparent"/>'
   +'<ellipse class="fleet-base" cy="12" rx="39" ry="9" fill="#153f4c" opacity=".55" stroke="'+c+'" stroke-width="2"/>'
   +path('M-44 14q9 2 19 0m48 1q13-3 22-4m-52 8h14','none','stroke="#cae2d8" opacity=".65" stroke-width=".9" stroke-linecap="round"')
@@ -1441,19 +1482,22 @@ function fleetArt(id,ship){
   +(ship.anchored?'<g transform="translate(40 -17)" color="#f5e5b8"><circle r="12" fill="#1d4148" stroke="#b8cac0"/>'+anchorIcon()+'</g>':'')+'</g>';
 }
 function routeArt(route){
- const t=tiles[route.t],north=t.y<0,y=t.y+(north?-84:92),chevron=north?'M-5 2 0-3 5 2':'M-5-2 0 3 5-2';
+ const t=vertices[route.v],dx=t.x<0?-86:86,dy=t.y<0?46:-44;
  const label='Handelsroute · 2:1 für '+names[route.r]+' · 3:1 allgemein';
- return '<g class="sea-route" data-sea-route="'+route.t+'" tabindex="0" role="button" aria-label="'+label+'" transform="translate('+t.x+' '+y+')"><title>'+label+'</title>'
-  +path('M0 '+(north?21:-21)+'v'+(north?34:-34),'none','stroke="#eadca8" stroke-width="1.5" stroke-dasharray="4 4"')
+ return '<g class="sea-route" data-sea-route="'+berthId(route)+'" tabindex="0" role="button" aria-label="'+label+'" transform="translate('+t.x+' '+t.y+')"><title>'+label+'</title>'
+  +path('M0 0L'+dx+' '+dy,'none','stroke="#eadca8" stroke-width="1.5" stroke-dasharray="4 4"')
+  +'<g color="#f5e6bb"><circle r="13" fill="#173f49" stroke="#e4ce95" stroke-width="1.6"/>'+anchorIcon()+'</g>'
+  +'<g transform="translate('+dx+' '+dy+')">'
   +'<rect x="-56" y="-19" width="112" height="38" rx="7" fill="#173f49" stroke="#c5ccb0" stroke-width="1.3"/>'
   +'<text y="-5" text-anchor="middle" fill="#f5ebcb" font-size="11" font-weight="700" letter-spacing="1">HANDELSROUTE</text>'
   +svg('res'+route.r,-33,-1,.64)+'<text x="-12" y="12" fill="#f5ebcb" font-size="13">2:1 · 3:1</text>'
-  +'<g transform="translate(39 8)">'+path(chevron,'none','stroke="#ebd49b" stroke-width="2" stroke-linecap="round"')+'</g></g>';
+  +'</g></g>';
 }
 let navalFrom=null;
 const navalMode=k=>['shipBuild','shipMove','shipFound'].includes(k);
 function navalMarker(k,v){
- const label=markerLabel(k)+(v.distance?' · '+v.distance+(v.distance===1?' Kante':' Kanten'):'');
+ const label=markerLabel(k)+(k==='shipMove'&&berthRoute(v.id)?' · '+v.name:'')
+  +(v.distance?' · '+v.distance+(v.distance===1?' Schritt':' Schritte'):'');
  const glyph=k==='shipMove'?'<text y="5" text-anchor="middle" fill="#fbebbf" font-size="14" font-weight="700">'+v.distance+'</text>'
   :k==='shipBuild'?'<g color="#fbebbf">'+anchorIcon()+'</g>':path('M-7-1 0-7 7-1V6H-7Z','none','stroke="#fbebbf" stroke-width="1.5"');
  return '<g class="dest" data-place="'+v.id+'" role="button" tabindex="0" aria-label="'+label+'" transform="translate('+v.x+' '+v.y+')"><title>'+label+'</title><circle r="28" fill="transparent"/><circle r="14" fill="#214c58" stroke="#f3da9c" stroke-width="1.8"/>'+glyph+'</g>';
@@ -1463,17 +1507,17 @@ function chooseNaval(k,from=null){
  closeDialog();setPanel(false);drawMap();panel();
 }
 function routeDialog(id){
- const route=s.map.routes.find(r=>r.t===id);
+ const route=berthRoute(id);
  if(!route)return;
  const ship=s.fleet[id],holder=ship?.anchored?esc(who(ship.p)):'frei';
- dialog('Handelsroute','<p>Ein Schiff vor Anker tauscht bei der Bank '+names[route.r]+' zu 2:1 und alle anderen Waren zu 3:1.</p><p>Besetzt: '+holder+'</p>');
+ dialog('Handelsroute','<p>Fahre den markierten Eckpunkt vom angrenzenden Wasserfeld aus an und ankere dort. Der Halt am Eckpunkt kostet einen Bewegungsschritt.</p><p>Bankkurs: '+names[route.r]+' zu 2:1, alle anderen Waren zu 3:1.</p><p>Besetzt: '+holder+'</p>');
 }
 function shipDialog(from){
  const ship=s.fleet[from];if(!ship)return;
- const turn=canAct()&&s.phase==='action'&&!s.trade&&ship.p===s.p,ready=turn&&ship.lock!==s.turn,tile=tiles[from],route=s.map.routes.find(r=>r.t===from),r=seaResource(tile);
+ const turn=canAct()&&s.phase==='action'&&!s.trade&&ship.p===s.p,ready=turn&&ship.lock!==s.turn,tile=navalLocation(from),route=berthRoute(from),r=seaResource(tile);
  const budget=ship.turn===s.turn?2-ship.moved:2;
  const status=ship.anchored?(route?'Handel · '+names[route.r]+' 2:1, alle anderen Waren 3:1':r!=null?'Fang bei einer '+tile.n+' · 1 '+resourceNames()[r]:'Vor Anker')
-  :budget+' von 2 Kanten übrig';
+  :budget+' von 2 Schritten übrig';
  dialog('Schiff · '+tile.name,'<p>'+esc(who(ship.p))+' · '+status+'</p>'
   +(turn&&ship.lock===s.turn?'<p>Die Ankeraktion ist abgeschlossen. Das Schiff ist im nächsten Zug wieder einsatzbereit.</p>':'')
   +(ready?'<div class="links">'
@@ -1490,9 +1534,9 @@ function renderNavalPanel(p,own,active){
  const fleet=own?Object.entries(s.fleet).filter(([,ship])=>ship.p===p):[];
  const ready=active&&s.phase==='action'&&!s.trade;
  box.innerHTML='<div class="troophead"><span class="smallcap">Flotte</span><small>'+fleet.length+' / '+SHIP_LIMIT+'</small></div>'
-  +'<div class="sea-key"><button class="minor" id="shipBuild" '+(ready&&shipLaunches(p).length?'':'disabled')+'>Schiff bauen</button>'
-  +fleet.map(([id,ship])=>'<button class="minor" data-my-ship="'+id+'">'+tiles[id].name+(ship.anchored?' · vor Anker':'')+'</button>').join('')+'</div>'
-  +'<p class="section-help">Küstenstadt · '+costText(SHIP_COST)+'</p>';
+  +'<div class="sea-key"><button class="minor" id="shipBuild" '+(ready&&shipLaunches(p).length?'':'disabled')+'>Schiff bauen'+priceIcons(SHIP_COST)+'</button>'
+  +fleet.map(([id,ship])=>'<button class="minor" data-my-ship="'+id+'">'+navalLocation(+id).name+(ship.anchored?' · vor Anker':'')+'</button>').join('')+'</div>'
+  +'<p class="section-help">Bau in einer Küstenstadt</p>';
  el('shipBuild').onclick=()=>chooseNaval('shipBuild');
  box.querySelectorAll('[data-my-ship]').forEach(b=>b.onclick=()=>shipDialog(+b.dataset.myShip));
 }
@@ -1684,6 +1728,10 @@ function animate(t){
  requestAnimationFrame(animate)
 }
 function mini(id,box='0 0 25 25'){return '<svg viewBox="'+box+'" aria-hidden="true"><use href="#'+id+'"/></svg>'}
+function priceIcons(cost){
+ return '<span class="build-price" role="img" aria-label="Kosten: '+costText(cost)+'" title="'+costText(cost)+'">'
+  +cost.map((n,i)=>n?'<span>'+mini('res'+i)+n+'</span>':'').join('')+'</span>';
+}
 const seatAI=p=>s.cfg.seats[p]?.ai;
 function viewer(){if(net)return net.host?0:net.seat;return s.cfg.kind==='solo'?0:(front??decision())}
 function canAct(){return !menuOpen&&!seatAI(decision())&&viewer()===decision()}
@@ -1735,8 +1783,8 @@ function leader(){let m=-1,who=-1;for(let q=0;q<s.count;q++){const pts=points(q,
 function aiNavy(p){
  if(!seafaring())return null;
  const fleet=Object.entries(s.fleet).filter(([,ship])=>ship.p===p);
- const useful=id=>seaResource(tiles[id])!=null||s.map.routes.some(r=>r.t===id);
- const landingSite=id=>tiles[id].vs.some(v=>legalHome(vertices[v],true));
+ const useful=id=>berthRoute(id)||seaResource(tiles[id])!=null;
+ const landingSite=id=>landingVertices(id).some(v=>legalHome(vertices[v],true));
  for(const [key,ship] of fleet){
   if(ship.lock===s.turn)continue;
   const from=+key;
@@ -1747,8 +1795,8 @@ function aiNavy(p){
    continue;
   }
   if(useful(from))return {type:'shipAnchor',from};
-  const nearby=id=>tiles[id].adj.some(t=>!s.fleet[t]&&useful(t));
-  const target=best([...shipMoves(from,ship).keys()],id=>useful(id)?20+PIPS(tiles[id].n):nearby(id)?8:landingSite(id)?4:0);
+  const nearby=id=>navalNeighbours(id).some(t=>!s.fleet[t]&&useful(t));
+  const target=best([...shipMoves(from,ship).keys()],id=>useful(id)?20+PIPS(tiles[id]?.n):nearby(id)?8:landingSite(id)?4:0);
   if(target!=null&&(!landingSite(from)||useful(target)||nearby(target)))return {type:'shipMove',from,to:target};
   return {type:'shipAnchor',from};
  }
@@ -1821,7 +1869,7 @@ const LOOKS={
  english:{spear:{fig:'english-guard',wp:'western-spear',sh:'english-kite',tr:'#bf8d6c'},foot:{fig:'english-foot',wp:'western-sword',sh:'english-kite',tr:'#a66649'},bow:{fig:'english-archer',wp:'english-longbow',tr:'#8b7053'},knight:{tr:'#a66649'}},
  german:{spear:{fig:'german-spearman',wp:'western-spear',sh:'german-heater',tr:'#cca56d'},foot:{fig:'german-guard',wp:'western-sword',sh:'german-heater',tr:'#aa8759'},bow:{fig:'german-archer',wp:'common-bow',tr:'#92704b'},knight:{tr:'#c6a355'}},
  "french":{"spear":{"fig":"western-spearman","wp":"western-spear","sh":"western-heater","tr":"#699291"},"foot":{"fig":"western-foot","wp":"western-sword","sh":"western-round","tr":"#af825b"},"bow":{"fig":"levy-archer","wp":"common-bow","sh":null,"tr":"#9a865d"},"knight":{"fig":"western-knight","wp":"western-lance","sh":null,"tr":"#8c9fa3"}},"norse":{"spear":{"fig":"norse-bondi","wp":"norse-spear","sh":"norse-quartered","tr":"#9b9e72"},"foot":{"fig":"norse-huscarl","wp":"norse-axe","sh":"norse-knot","tr":"#bb6e56"},"bow":{"fig":"norse-hunter","wp":"norse-shortbow","sh":null,"tr":"#786f50"},"knight":{"fig":"norse-ridder","wp":"regional-light-lance","sh":"norse-rider-raven","tr":"#677e80"}},"persia":{"spear":{"fig":"persian-spearman","wp":"western-spear","sh":"persian-diamond","tr":"#67927f"},"foot":{"fig":"persian-swordsman","wp":"western-sword","sh":"persian-round","tr":"#477c78"},"bow":{"fig":"persian-archer","wp":"eastern-bow","sh":null,"tr":"#648971"},"knight":{"fig":"persian-cataphract","wp":"cavalry-lance","sh":null,"tr":"#70968a"}},"byz":{"spear":{"fig":"byzantine-lamellar","wp":"western-spear","sh":"byzantine-kite","tr":"#9e4e66"},"foot":{"fig":"byzantine-varangian","wp":"norse-broadaxe","sh":"byzantine-raven","tr":"#a76854"},"bow":{"fig":"byzantine-archer","wp":"eastern-bow","sh":null,"tr":"#a36c7f"},"knight":{"fig":"byzantine-cataphract","wp":"western-lance","sh":null,"tr":"#b68552"}},"rus":{"spear":{"fig":"moscow-levy","wp":"western-spear","sh":null,"tr":"#7b8f80"},"foot":{"fig":"moscow-druzhina","wp":"western-sword","sh":"moscow-kite","tr":"#5f7e8e"},"bow":{"fig":"moscow-archer","wp":"eastern-bow","sh":null,"tr":"#76916b"},"knight":{"fig":"moscow-boyar","wp":"western-lance","sh":null,"tr":"#a44d62"}},"steppe":{"spear":{"fig":"mongol-spear-levy","wp":"mongol-foot-spear","sh":null,"tr":"#927757"},"foot":{"fig":"mongol-armoured-foot","wp":"mongol-foot-sabre","sh":"mongol-wicker","tr":"#9e6653"},"bow":{"fig":"mongol-foot-archer","wp":"mongol-foot-recurve","sh":null,"tr":"#638a80"},"knight":{"fig":"mongol-lancer","wp":"cavalry-lance","sh":null,"tr":"#c9a77a"}}};
-const war=()=>s?.cfg?.mode==='war';
+const war=()=>militaryMode(s?.cfg?.mode);
 const hpMax=t=>UNIT[t].hp;
 const newUnit=(t,mv=-1,militia=false)=>({t,hp:hpMax(t),mv,...(militia?{m:1}:{})});
 const unitCount=p=>Object.values(s.armies||{}).filter(a=>a.p===p).reduce((n,a)=>n+a.units.length,0);
@@ -2018,6 +2066,30 @@ function unitArt(t,p){if(t==='knight')return knightArt(p);const col=colours[p];
  const L=LOOKS[cultureOf(p)][t];
  return '<g color="'+col+'" style="--formation-trim:'+L.tr+'"><use href="#figure-'+L.fig+'"/>'+(L.sh?'<use href="#shield-'+L.sh+'" style="color:'+L.tr+'"/>':'')+'<g style="color:'+L.tr+'"><use href="#weapon-'+L.wp+'"/></g></g>'}
 function unitIcon(t,p,size=26){return '<svg viewBox="'+(t==='knight'?'-12.5 -21 27 30':'-10 -16 20 24')+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+unitArt(t,p)+'</svg>'}
+function showUnitInfo(k){
+ const u=UNIT[k],values=[['Lebenspunkte',u.hp],['Rüstung',u.armor],['Angriff',u.attack],['Verteidigung',u.defense]];
+ const damage=(label,pair)=>values.push([label,pair[0]+' + '+pair[1]]);
+ if(u.shot)damage('Fernkampfschaden',u.shot);
+ else{damage('Nahkampfschaden',u.damage);damage('Ansturmbonus',u.charge)}
+ const info={spear:'Der Schildwall und der Abwehrstoss helfen in der Verteidigung. Speerknechte halten den Ansturm von Rittern auf.',
+  foot:'Fussknechte kämpfen an vorderster Linie und erhalten im ersten Angriff einen Ansturmbonus.',
+  bow:'Bogenschützen schiessen in jeder Kampfrunde auf Gegner an derselben Weggabelung.',
+  knight:'Ein Ritter wird durch eine Ritterkarte aufgestellt.'}[k];
+ dialog(u.one,'<p>'+(u.cost?'Rekrutierung für zwei Figuren: '+costText(u.cost):'Aufstellung über eine Ritterkarte')+'</p>'
+  +'<dl class="unit-values">'+values.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join('')+'</dl>'
+  +'<p class="section-help">Die zweite Zahl beim Schaden oder Ansturmbonus ist der rüstungsdurchdringende Anteil.</p><p>'+info+'</p>');
+}
+function renderTroops(p,own,ready){
+ el('troops').innerHTML=war()?'<div class="troophead"><span class="smallcap">Truppen · Käufe je 2 Figuren</span><small>'+(own?unitCount(p):0)+' / '+UNIT_CAP+'</small></div><div class="builds troops">'
+  +[...BUY,'knight'].map(k=>{
+   const unit=UNIT[k],icon=unitIcon(k,s.p,30);
+   const card=unit.cost?'<button class="build troop" data-recruit="'+k+'" '
+    +(ready&&unitCount(s.p)+2<=UNIT_CAP&&recruitSpots(s.p).length&&enough(s.bags[s.p],unit.cost)?'':'disabled')
+    +'>'+icon+'<span>'+unit.name+'</span>'+priceIcons(unit.cost)+'</button>'
+    :'<div class="build troop">'+icon+'<span>'+unit.name+'</span><small>Ritterkarte</small></div>';
+   return '<div class="troop-slot">'+card+'<button class="minor troop-info" data-unit-info="'+k+'" aria-label="Werte: '+unit.one+'">ⓘ Info</button></div>';
+  }).join('')+'</div>':'';
+}
 function armySvg(v,a,part){const x=vertices[v].x,y=vertices[v].y,home=s.homes[v],c=countBy(a.units),list=[];
  // bis zu 12 Figuren, alle Truppentypen vertreten; locker um die Weggabelung verteilt
  for(let round=0;list.length<12&&round<12;round++)for(const t of UNIT_ORDER)if((c[t]||0)>round&&list.length<12)list.push(t);
@@ -2058,7 +2130,7 @@ function markerTargets(k){
  if(navalMode(k)){
   const ship=s.fleet?.[navalFrom];
   if(!ship||ship.p!==s.p)return [];
-  return k==='shipFound'?shipFoundations(navalFrom,ship):[...shipMoves(navalFrom,ship)].map(([id,distance])=>({...tiles[id],distance}));
+  return k==='shipFound'?shipFoundations(navalFrom,ship):[...shipMoves(navalFrom,ship)].map(([id,distance])=>({...navalLocation(id),distance}));
  }
  return candidates(k);
 }
@@ -2308,7 +2380,7 @@ function gainFx(){const R=s?.stats?.rolls;if(!R)return;const key=(s.id||'')+':'+
    c.style.transition='transform .62s cubic-bezier(.55,0,.75,.4),opacity .62s ease-in';c.style.transform='translate('+dx.toFixed(0)+'px,'+dy.toFixed(0)+'px) scale(.28) rotate(0deg)';c.style.opacity='.35';
    setTimeout(()=>{c.remove();if(t?.classList){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}},640)},tFly)})}
 let stealSeen='';
-function loadMatch(game){draft=null;bankSel={g:-1,t:-1};navalFrom=null;stockKey='';stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);gainSeen=(game.id||'')+':'+(game.stats?.rolls?.length||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
+function loadMatch(game){if(game.cfg.mode==='sea'&&!game.seaMilitary&&(!net||net.host)){game.deck=shuffle([...game.deck,...Array(6).fill('bribe')]);game.seaMilitary=true}draft=null;bankSel={g:-1,t:-1};navalFrom=null;stockKey='';stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);gainSeen=(game.id||'')+':'+(game.stats?.rolls?.length||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);startCamera();setPanel(false);refresh()}
 function closeDialog(){const d=el('dlg');if(d.open)d.close();d.classList.remove('setup','tradeview');d.dataset.lock='';d.dataset.view=''}
 function dialog(title,html,lock=false,view=''){const d=el('dlg');el('dTitle').textContent=title;el('dBody').innerHTML=html;d.dataset.lock=lock?'1':'';d.dataset.view=view;el('close').hidden=lock;d.classList.toggle('setup',view==='setup');d.classList.toggle('tradeview',view==='trade');d.classList.toggle('statsview',view==='stats');if(!d.open)d.showModal()}
 function declineOnClose(){const d=el('dlg');if(d.dataset.view!=='trade'||!s?.trade)return;const p=viewer(),o=s.trade;if(p>=0&&p<s.count&&p!==o.from&&!seatAI(p)&&o.res[p]?.st!=='accept'&&o.res[p]?.st!=='counter'&&o.res[p]?.st!=='decline'){draft=null;command({type:'respond',yes:false})}}
@@ -2329,9 +2401,11 @@ function panel(){
  el('stock').classList.toggle('sea-stock',seafaring());
  el('stock').innerHTML=own?resourceNames().map((n,i)=>'<div class="stock">'+mini('res'+i)+'<strong>'+s.bags[p][i]+'</strong><small>'+n+'</small></div>').join(''):'';
  el('matchStatus').textContent=who(s.p)+' · '+(s.trade?'Handel':phase==='action'&&s.dice?'Wurf '+total(s.dice):phaseText());
- el('builds').innerHTML=Object.keys(labels).map(k=>'<button class="build" data-build="'+k+'" '+(paidBuildTargets(k).length?'':'disabled')+' title="'+costText(recipes[k])+'">'+mini(({road:'roadIcon',village:'house',city:'chapel'})[k],k==='road'?'0 0 32 24':'0 0 40 40')+labels[k]+' '+(limits[k]-used(k))+'</button>').join('');
- el('troops').innerHTML=war()?'<div class="troophead"><span class="smallcap">Truppen · je 2 Figuren</span><small>'+(own?unitCount(p):0)+' / '+UNIT_CAP+'</small></div><div class="builds troops">'+BUY.map(k=>'<button class="build troop" data-recruit="'+k+'" '+(active&&!s.trade&&phase==='action'&&enough(s.bags[s.p],UNIT[k].cost)&&unitCount(s.p)+2<=UNIT_CAP&&recruitSpots(s.p).length?'':'disabled')+' title="'+costText(UNIT[k].cost)+'">'+unitIcon(k,s.p,30)+'<span>'+UNIT[k].name+'</span><small>'+costText(UNIT[k].cost)+'</small></button>').join('')+'</div>':'';
+ el('builds').innerHTML=Object.keys(labels).map(k=>'<button class="build" data-build="'+k+'" '+(paidBuildTargets(k).length?'':'disabled')+' title="'+costText(recipes[k])+'">'+mini(({road:'roadIcon',village:'house',city:'chapel'})[k],k==='road'?'0 0 32 24':'0 0 40 40')+labels[k]+' '+(limits[k]-used(k))+priceIcons(recipes[k])+'</button>').join('');
+ renderTroops(p,own,active&&!s.trade&&phase==='action');
  renderNavalPanel(p,own,active);
+ el('cards').innerHTML='Karten'+priceIcons(recipes.card);
+ if(s.cfg.guild)el('guild').innerHTML='Zunft'+priceIcons(orderCosts[s.order%5]);
  el('guild').hidden=!s.cfg.guild;el('guild').disabled=!(active&&phase==='action'&&!s.trade&&!s.commissioned&&enough(s.bags[s.p],orderCosts[s.order%5]));el('cards').disabled=!own;el('trade').disabled=!own;
  el('roster').innerHTML='<p class="section-help">Zugreihenfolge: '+SEQ().map(q=>esc(who(q))).join(' → ')+'</p>'+SEQ().map(i=>[s.cfg.seats[i],i]).map(([h,i])=>'<div class="seatline"><span><i class="flag" style="--flag:'+colours[i]+'"></i>'+esc(h.name)+(h.ai?' · KI':'')+'</span><span class="seatcards">'+handCount(i)+' Rohstoffe · '+devCount(i)+' Karten <b>'+points(i,p===i||phase==='won')+' SP</b></span></div>').join('')+'<p class="section-help">Entwicklungskarten im Stapel · '+s.deck.length+'</p>';
  el('log').innerHTML=s.log.slice(0,8).map(l=>'<li>'+esc(l)+'</li>').join('');el('notice').textContent=notice||saveWarning;
@@ -2340,7 +2414,7 @@ function panel(){
 }
 el('openStats').onclick=()=>statsDialog();
 el('hudBtn').onclick=()=>{if(s.phase==='won'){statsDialog('over');return}if(s.trade){tradeDialog();return}if(mode){mode=null;marchSel=null;drawMap();panel();return}if(canAct()){if(s.phase==='roll'){command({type:'roll'});return}if(s.phase==='action'){command({type:'end'});return}if(s.phase==='free'){command({type:'skip'});return}if(s.phase==='victim'){victimDialog();return}if(s.phase==='discard'){discardDialog();return}}setPanel(el('panel').classList.contains('hidden'))};
-el('troops').onclick=e=>{const b=e.target.closest('[data-recruit]');if(b&&!b.disabled){mode='recruit:'+b.dataset.recruit;selected=null;setPanel(false);drawMap();panel()}};
+el('troops').onclick=e=>{const info=e.target.closest('[data-unit-info]');if(info){showUnitInfo(info.dataset.unitInfo);return}const b=e.target.closest('[data-recruit]');if(b&&!b.disabled){mode='recruit:'+b.dataset.recruit;selected=null;setPanel(false);drawMap();panel()}};
 el('builds').onclick=e=>{const b=e.target.closest('[data-build]');if(b&&!b.disabled){mode=b.dataset.build;selected=null;setPanel(false);drawMap();panel()}};
 el('buildModeToggle').checked=directBuild;
 el('buildModeToggle').onchange=e=>{
@@ -2444,7 +2518,7 @@ function statSection(k,S,P){const rounds=Math.max(1,s.round-(s.phase==='won'?0:1
    +P.map(p=>{const mine=R.filter(r=>r.p===p),avg=mine.length?(mine.reduce((a,r)=>a+r.d[0]+r.d[1],0)/mine.length).toFixed(1):'–';return '<tr><td>'+pname(p)+'</td><td>'+mine.length+'</td><td>'+avg+'</td><td>'+S.sevens[p]+'</td><td>'+S.src[p].roll+'</td><td>'+S.blocked[p]+'</td></tr>'}).join('')+'</tbody></table>'}
  if(k==='res'){const icons='<th></th>'+resourceNames().map((n,i)=>'<th title="'+n+'">'+mini('res'+i)+'</th>').join('')+'<th>Σ</th>';
   const tbl=(title,f)=>'<div class="smallcap" style="margin-top:10px">'+title+'</div><table class="stable res"><thead><tr>'+icons+'</tr></thead><tbody>'+P.map(p=>{const v=f(p);return '<tr><td>'+pname(p)+'</td>'+v.map(n=>'<td>'+n+'</td>').join('')+'<td><b>'+tsum(v)+'</b></td></tr>'}).join('')+'</tbody></table>';
-  return tbl('Erhalten',p=>S.got[p])+tbl('Ausgegeben für Bauten, Karten'+(war()?', Truppen':seafaring()?', Schiffe':''),p=>S.spent[p])
+  return tbl('Erhalten',p=>S.got[p])+tbl('Ausgegeben für Bauten, Karten'+(war()?', Truppen':'')+(seafaring()?', Schiffe':''),p=>S.spent[p])
    +'<div class="smallcap" style="margin-top:10px">Herkunft und Verluste</div><table class="stable"><thead><tr><th></th><th>Würfe</th><th>Start</th><th>Handel</th><th>Bank</th><th>Raub</th><th>Karten</th><th>abgegeben (7)</th><th>geraubt worden</th></tr></thead><tbody>'
    +P.map(p=>{const o=S.src[p];return '<tr><td>'+pname(p)+'</td><td>'+o.roll+'</td><td>'+o.start+'</td><td>'+o.trade+'</td><td>'+o.bank+'</td><td>'+o.steal+'</td><td>'+o.card+'</td><td>'+S.lost[p]+'</td><td>'+S.robbed[p]+'</td></tr>'}).join('')+'</tbody></table>'}
  if(k==='build'){const cards=p=>Object.entries(S.played[p]).map(([c,n])=>n+'× '+cardNames[c]).join(', ')||'–';
@@ -2559,7 +2633,7 @@ function tradeDialog(){
  if(el('bankDeal'))el('bankDeal').onclick=()=>{const a={type:'bank',i:bankSel.g,j:bankSel.t};if(command(a)&&(!net||net.host)){if(s.bags[p][bankSel.g]<rate(p,bankSel.g))bankSel.g=-1;tradeDialog()}};
 }
 el('trade').onclick=tradeDialog;
-const helpFor=k=>k==='knight'&&war()?'Ein Ritter stellt sich auf einem deiner Plätze auf (Siedlung, Stadt oder Gabelung am eigenen Strassennetz). Die grösste Rittermacht zählt die Ritter, die auf dem Feld stehen.':cardHelp[k];
+const helpFor=k=>k==='knight'&&war()?'Ein Ritter wird bei einer eigenen Siedlung oder Stadt aufgestellt. Die grösste Rittermacht zählt die Ritter, die auf dem Feld stehen.':cardHelp[k];
 function cardsDialog(){const p=viewer(),hand=s.hands[p],active=canAct()&&!s.trade;
  dialog('Entwicklungskarten','<p>'+s.deck.length+' Karten im Stapel · Kaufpreis: 1 Wolle, 1 Getreide, 1 Eisen.</p><button id="buyCard" class="primary" '+(active&&s.phase==='action'&&s.deck.length&&enough(s.bags[p],recipes.card)?'':'disabled')+'>Karte kaufen</button><h3>Hand von '+esc(who(p))+'</h3>'+(hand.length?Object.entries(cardNames).filter(([k])=>hand.some(c=>c.k===k)).map(([k,n])=>'<div class="cardrow"><span><b>'+n+' × '+hand.filter(c=>c.k===k).length+'</b><small>'+helpFor(k)+'</small></span>'+(k==='vp'?'':'<button class="minor" data-card="'+k+'" '+(active&&!s.played&&['roll','action'].includes(s.phase)&&hand.some(c=>c.k===k&&c.born<s.turn)&&(k!=='roads'||candidates('road').length)&&(k!=='plenty'||total(s.bank.slice(0,names.length))>=2)?'':'disabled')+'>Spielen</button>')+'</div>').join(''):'<p>Deine Kartenhand ist leer.</p>'),false,'cards');
  el('buyCard').onclick=()=>{closeDialog();command({type:'buy'});if(!net||net.host)cardsDialog()};
@@ -2769,9 +2843,9 @@ function menuPlay(){
  +'<div class="menu-sec"><span class="eyebrow">Spielmodus</span><div class="gmode-grid">'
  +'<button class="gmode" data-gmode="classic" aria-pressed="'+(setup.mode==='classic')+'"><b>Klassisch</b><small>Siedeln, bauen und handeln. Auf der klassischen Insel gewinnt, wer zuerst die Siegpunkte erreicht; auf den grossen, wer am Ende die meisten hat.</small></button>'
  +'<button class="gmode" data-gmode="war" aria-pressed="'+(setup.mode==='war')+'"><b>Handel und Krieg</b><small>Dazu Truppen, Schlachten entlang der Strassen und besetzte Siedlungen. Ritterkarten bringen Ritter, die Bestechung versetzt die Banditen.</small></button>'
- +'<button class="gmode" data-gmode="sea" aria-pressed="'+(setup.mode==='sea')+'"><b>Küsten und Kompasse</b><small>Baue Schiffe, erschliesse Fischgründe und Handelsrouten und gründe Siedlungen jenseits der Meerenge.</small></button></div></div>'
+ +'<button class="gmode" data-gmode="sea" aria-pressed="'+(setup.mode==='sea')+'"><b>Küsten und Kompasse</b><small>Baue Schiffe, erschliesse Fischgründe und Handelsrouten und gründe Siedlungen jenseits der Meerenge. Landtruppen und Schlachten sind ebenfalls verfügbar.</small></button></div></div>'
  +'<div class="menu-sec"><span class="eyebrow">Spielart</span><div class="mode-grid">'+Object.entries(modeTitles).map(([k,n])=>'<button class="minor" data-mode="'+k+'" aria-pressed="'+(setup.kind===k)+'">'+n+'</button>').join('')+'</div></div>'
- +'<div class="settings-grid"><label>Spieler insgesamt<select id="nPlayers">'+[2,3,4,5,6].map(n=>'<option '+(setup.count===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Menschen<select id="nHumans"></select></label><label>Inselgrösse<select id="mapSize">'+[[2,'Klassisch · 19 Felder'],[3,'Gross · 37 Felder'],[4,'Weit · 61 Felder'],...(setup.mode==='sea'?[['rect','Rechteckig · 24 Felder']]:[])].map(([k,n])=>'<option value="'+k+'" '+(k===setup.radius?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Spielziel<select id="variant"><option value="0">Klassisch</option><option value="1" '+(setup.guild?'selected':'')+'>Zünfte · Stadt nötig, Bank 3:1</option></select></label>'+(setup.radius>=3?'<label>Spielende<select id="target" disabled><option>alle Häuser gebaut</option></select><small class="menu-note">Endet, sobald jemand alle 5 Siedlungen und 4 Städte gebaut hat; es gewinnt, wer die meisten Punkte hat.</small></label>':'<label>Siegpunkte<select id="target">'+[8,9,10,11,12,13].map(n=>'<option '+(setup.target===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>')+'<label>Zugzeit<select id="turnTime">'+[[0,'ohne Limit'],[30,'30 Sekunden'],[45,'45 Sekunden'],[60,'60 Sekunden'],[90,'90 Sekunden'],[120,'2 Minuten'],[180,'3 Minuten']].map(([k,n])=>'<option value="'+k+'" '+(setup.turnTime===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'
+ +'<div class="settings-grid"><label>Spieler insgesamt<select id="nPlayers">'+[2,3,4,5,6].map(n=>'<option '+(setup.count===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Menschen<select id="nHumans"></select></label><label>Inselgrösse<select id="mapSize">'+[[2,'Klassisch · 19 Felder'],[3,'Gross · 37 Felder'],[4,'Weit · 61 Felder'],...(setup.mode==='sea'?[['rect','Rechteckig · 48 Felder']]:[])].map(([k,n])=>'<option value="'+k+'" '+(k===setup.radius?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label>Spielziel<select id="variant"><option value="0">Klassisch</option><option value="1" '+(setup.guild?'selected':'')+'>Zünfte · Stadt nötig, Bank 3:1</option></select></label>'+(setup.radius>=3?'<label>Spielende<select id="target" disabled><option>alle Häuser gebaut</option></select><small class="menu-note">Endet, sobald jemand alle 5 Siedlungen und 4 Städte gebaut hat; es gewinnt, wer die meisten Punkte hat.</small></label>':'<label>Siegpunkte<select id="target">'+[8,9,10,11,12,13].map(n=>'<option '+(setup.target===n?'selected':'')+'>'+n+'</option>').join('')+'</select></label>')+'<label>Zugzeit<select id="turnTime">'+[[0,'ohne Limit'],[30,'30 Sekunden'],[45,'45 Sekunden'],[60,'60 Sekunden'],[90,'90 Sekunden'],[120,'2 Minuten'],[180,'3 Minuten']].map(([k,n])=>'<option value="'+k+'" '+(setup.turnTime===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div>'
  +'<div class="menu-sec"><span class="eyebrow">Spieler</span><div id="seatNames"></div></div>'
  +'<div class="menu-main wide"><button class="menu-btn primary" id="start">'+(setup.kind==='online'?'Online-Partie erstellen':'Gründung beginnen')+'</button>'+(setup.kind==='online'?'<button class="menu-btn" id="join">Mit Spielcode beitreten</button>':'')+'</div>');
  el('mBack').onclick=()=>mainMenu();
@@ -2790,7 +2864,7 @@ function menuPlay(){
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setup.kind=b.dataset.mode;menuPlay()});
  document.querySelectorAll('[data-gmode]').forEach(b=>b.onclick=()=>{setup.mode=b.dataset.gmode;if(setup.mode!=='sea'&&setup.radius==='rect')setup.radius=2;menuPlay()});
  if(el('turnTime'))el('turnTime').onchange=e=>{setup.turnTime=+e.target.value};
- el('start').onclick=()=>{const cfg={kind:setup.kind,mode:setup.mode,radius:setup.radius==='rect'?2:setup.radius,shape:setup.radius==='rect'?'rect':'hex',guild:setup.guild,target:setup.target,turnTime:setup.turnTime||0,seats:Array.from({length:setup.count},(_,i)=>({name:i>=setup.humans?PACKS[setup.pk[i]].ruler:(setup.names[i]||'').trim().slice(0,24)||defaults[i],ai:i>=setup.humans,pk:setup.pk[i]}))};
+ el('start').onclick=()=>{const cfg={kind:setup.kind,mode:setup.mode,radius:setup.radius==='rect'?3:setup.radius,shape:setup.radius==='rect'?'rect-wide':'hex',guild:setup.guild,target:setup.target,turnTime:setup.turnTime||0,seats:Array.from({length:setup.count},(_,i)=>({name:i>=setup.humans?PACKS[setup.pk[i]].ruler:(setup.names[i]||'').trim().slice(0,24)||defaults[i],ai:i>=setup.humans,pk:setup.pk[i]}))};
  if(setup.names[0]&&setup.names[0]!==defaults[0])store.set('siedlerreiche.name',setup.names[0].trim());setup.pk=[];
  if(cfg.kind==='online'){hostLobby(cfg);return}const game=fresh(cfg);game.started=true;loadMatch(game);try{localStorage.setItem(STORE,JSON.stringify(game))}catch{}};
  if(el('join'))el('join').onclick=()=>joinLobby()}
@@ -2956,7 +3030,7 @@ function checkTips(){if(!s||menuOpen||el('dlg').open||!canAct())return;const ph=
 
 el('newgame').onclick=mainMenu;
 el('soundBtn').onclick=()=>setSound(!audio.on);el('soundBtn').classList.toggle('muted',!audio.on);el('soundBtn').setAttribute('aria-pressed',String(audio.on));
-el('rules').onclick=()=>dialog('Inselordnung','<h3>Karte bewegen</h3><p><span class="desk-only">Mit WASD, den Pfeiltasten oder durch Ziehen bewegst du die Karte. Das Mausrad zoomt. Über «Ganze Insel» kommst du zur Übersicht zurück.</span><span class="phone-only">Wische mit einem Finger, um die Karte zu bewegen, und zoome mit zwei Fingern. Doppeltippe auf eine freie Stelle, um dorthin zu zoomen; bist du schon nah dran, zeigt ein Doppeltipp wieder die ganze Insel. Tippe auf einen hellen Bauplatz, um dort zu bauen.</span></p><h3>Gründung und Ertrag</h3><p>Setze eine Siedlung und eine angrenzende Strasse. Der zweite Durchgang läuft rückwärts. Du beginnst mit leerer Hand. Nur die zweite Siedlung gibt dir einen Rohstoff je angrenzendem produktivem Feld.</p><p>Beim passenden Wurf liefert jede angrenzende Siedlung eine Karte, jede Stadt zwei. Die Figuren bringen die bereits gutgeschriebenen Erträge sichtbar nach Hause. Bei einer 7 gibt jeder Spieler mit mehr als sieben Rohstoffen die abgerundete Hälfte ab. Versetze die Banditen und ziehe eine Karte bei einem angrenzenden Spieler.</p><h3>Bauen und handeln</h3><p>Pro Spieler stehen 5 Siedlungen, 4 Städte und 15 Strassen zur Verfügung. Städte ersetzen eigene Siedlungen. Zwischen Gebäuden bleibt mindestens eine Ecke frei. Strassen müssen an das eigene Netz anschliessen. Der Baumodus zeigt bezahlbare Bauplätze auf der Karte an. Wähle einen Platz und bestätige den Bau. Im Spielrat kannst du den Baumodus ein- und ausschalten.</p><p>'+Object.entries(labels).map(([k,l])=>l+' · '+costText(recipes[k])).join('<br>')+'</p><p>Am Handelstisch sitzen alle Spieler und die Bank. Wer am Zug ist, legt ein Angebot auf den Tisch. Die anderen nehmen an, lehnen ab oder machen ein Gegenangebot. Wer am Zug ist, wählt dann selbst, mit wem er tatsächlich handelt, oder ändert sein Angebot. Mit der Bank tauschst du 4:1, im Zunftspiel 3:1.</p><h3>Handelsschiffe</h3><p>Vor der Küste ankern Handelsschiffe mit je zwei Anlegestellen. Steht eine eigene Siedlung oder Stadt an einer dieser Ecken, tauschst du dort günstiger: am 3:1-Schiff drei gleiche Rohstoffe gegen einen beliebigen, an einem Warenschiff zwei Stück dieser Ware gegen einen beliebigen Rohstoff. Der Handelsdialog wählt automatisch deinen besten Kurs.</p><h3>Küsten und Kompasse</h3><p>Im Spielrat baust du Schiffe für '+costText(SHIP_COST)+'. Dafür brauchst du eine eigene Stadt an einem freien Wasserfeld. Pro Fraktion sind drei Schiffe gleichzeitig im Einsatz. Wähle ein Schiff und segle pro Zug über bis zu zwei gemeinsame Wasserkanten. Ankern und Anker lichten beenden die Aktionen dieses Schiffs für den Zug.</p><p>Ein Schiff vor Anker erhält beim passenden Wurf am Fischgrund 1 Getreide, am Walgrund 1 Gold. Wale haben nur 3 oder 11, Goldadern nur 2 oder 12. Goldadern liefern an angrenzende Gebäude. Die Bank nimmt Gold einzeln im Verhältnis 1:1 gegen jede Grundware an.</p><p>Ein Schiff vor Anker auf einer Handelsroute am Kartenrand gibt dir 3:1 allgemein und 2:1 für die Ware der Route. Die Handelsschiffe für Siedlungen und Städte liegen an Landfeldern am Kartenrand. Ab einem späteren Zug kannst du vom verankerten Schiff aus an einer freien Küstenecke eine Siedlung zu den üblichen Kosten gründen. Das Schiff wird dabei verbraucht.</p><h3>Handel und Krieg</h3><p>In diesem Modus kaufst du im Spielrat Truppen, immer zwei Figuren auf einmal: Speerknechte (Holz, Eisen), Fussknechte (Getreide, Eisen) und Bogenschützen (Holz, Wolle). Neue Truppen stellst du nur bei deinen eigenen Siedlungen und Städten auf, nicht an Weggabelungen. Ritter gibt es nur über Ritterkarten, die hier je einen Ritter aufstellen. Die grösste Rittermacht hat, wer die meisten Ritter auf dem Feld stehen hat, mindestens drei; fallen Ritter, kann der Titel wechseln. Die Banditen versetzt stattdessen die neue Karte «Bestechung».</p><p>Truppen stehen an Weggabelungen und bilden dort eine Armee. Tippe eine Armee an, wähle aus, wer marschiert, und dann das Ziel: pro Runde höchstens eine Strasse weit, nur entlang von Strassen. Frisch aufgestellte Truppen marschieren ab der nächsten Runde. Treffen Truppen auf eine fremde Armee oder eine fremde Siedlung, wird gekämpft, mit den Werten aus «Königreich Echtzeit». Jede Figur hat Lebenspunkte und führt jede Runde einen Schlag oder Schuss mit vollem Schaden aus, bis sie fällt. Ob ein Schlag trifft, hängt von Angriff und Verteidigung ab, wie viel er anrichtet, von der Rüstung. Bogenschützen schiessen in jeder Runde auf Gegner an derselben Weggabelung. Speerknechte sind Verteidiger: Werden sie angegriffen, stossen sie zielsicherer zu und sind schwerer zu treffen; ihre Speerspitze durchschlägt die Rüstung der Ritter, deren Ansturm an ihnen abprallt. Im Angriff sind sie schwächer als Fussknechte. Eine angegriffene Siedlung stellt 2 Speerknechte als Miliz, eine Stadt 2 Speerknechte, 1 Fussknecht und 1 Bogenschützen; ihre Mauern helfen der Verteidigung, Städte stärker als Siedlungen.</p><p>Eine Seite gibt auf, wenn ihre Lebenspunkte unter die Moralgrenze (25 bis 40 % der Anfangsstärke) fallen. Verteidiger weichen dann zu einer freien Nachbar-Gabelung aus; gibt es keine, sind sie eingekesselt und gefangen. Abgewehrte Angreifer kehren zu ihrer Gabelung zurück. Die Miliz löst sich nach einer Niederlage auf.</p><p>Wer gewinnt, besetzt die Siedlung oder Stadt. Besetzte Siedlungen liefern nichts und zählen nicht für ihren Besitzer. Eine besetzte Stadt liefert einen Rohstoff an den Besatzer, und der Besatzer erhält einen Siegpunkt. Wo fremde Truppen stehen, darf niemand anderes eine Siedlung bauen. Ziehen alle Besatzer ab, gehört das Haus wieder seinem Besitzer.</p><h3>Online spielen</h3><p>Der Spielleiter wählt «Mehrspieler · online» und erstellt eine Partie. Er bekommt einen Spielcode wie KX7-4QP und schickt ihn seinen Mitspielern. Diese öffnen dieselbe HTML-Datei, wählen «Mit Spielcode beitreten» und geben den Code ein. Ein kostenloser Vermittlungsdienst stellt nur den Kontakt her, die Spieldaten laufen direkt zwischen euren Browsern. Bricht eine Verbindung ab, verbindet sich das Spiel selbst neu, und jeder bekommt seinen Platz zurück. Der Spielleiter muss sein Fenster offen lassen.</p><h3>Zufällige Insel</h3><p>Jede Partie mischt Landschaften, Zahlen und Schiffe neu. Die roten Zahlen 6 und 8 liegen nie direkt nebeneinander.</p><h3>Karten und Sieg</h3><p>25 Karten: 14 Ritter, 5 Siegpunkte und je 2 Strassenbau, Erfindung und Monopol; in «Handel und Krieg» zusätzlich 6 Bestechungen. Spiele höchstens eine Aktionskarte je Zug, frühestens im Zug nach dem Kauf. Siegpunktkarten zählen sofort. Ab 3 Rittern oder 5 zusammenhängenden Strassen kann ein Spieler die grösste Rittermacht oder die längste Handelsstrasse gewinnen. Beide Titel geben je zwei Punkte. Bei Gleichstand behält der bisherige Inhaber seinen Titel, sofern er mitführt.</p><p>Das Spielziel stellst du im Spielmenü ein: 8 bis 13 Siegpunkte, auch auf der klassischen Insel. Gewinnen kann nur, wer gerade am Zug ist. Im Zunftspiel braucht es zusätzlich eine Stadt.</p><p>Auf den grossen Inseln («Gross» und «Weit») gibt es kein Punkteziel: Die Partie endet, sobald ein Spieler alle 5 Siedlungen und 4 Städte gebaut hat. Gewonnen hat dann, wer die meisten Siegpunkte hat (verdeckte Siegpunktkarten zählen mit); bei Gleichstand der Spieler, der das Ende ausgelöst hat, sonst die längere Strasse. Dafür hat jeder auf der grossen Insel 22, auf der weiten 28 Strassen. Wird 12 Runden lang kein Haus mehr gebaut, endet die Partie ebenfalls.'+(s?' Diese Partie: '+goalText()+'.':'')+'</p>');
+el('rules').onclick=()=>dialog('Inselordnung','<h3>Karte bewegen</h3><p><span class="desk-only">Mit WASD, den Pfeiltasten oder durch Ziehen bewegst du die Karte. Das Mausrad zoomt. Über «Ganze Insel» kommst du zur Übersicht zurück.</span><span class="phone-only">Wische mit einem Finger, um die Karte zu bewegen, und zoome mit zwei Fingern. Doppeltippe auf eine freie Stelle, um dorthin zu zoomen; bist du schon nah dran, zeigt ein Doppeltipp wieder die ganze Insel. Tippe auf einen hellen Bauplatz, um dort zu bauen.</span></p><h3>Gründung und Ertrag</h3><p>Setze eine Siedlung und eine angrenzende Strasse. Der zweite Durchgang läuft rückwärts. Du beginnst mit leerer Hand. Nur die zweite Siedlung gibt dir einen Rohstoff je angrenzendem produktivem Feld.</p><p>Beim passenden Wurf liefert jede angrenzende Siedlung eine Karte, jede Stadt zwei. Die Figuren bringen die bereits gutgeschriebenen Erträge sichtbar nach Hause. Bei einer 7 gibt jeder Spieler mit mehr als sieben Rohstoffen die abgerundete Hälfte ab. Versetze die Banditen und ziehe eine Karte bei einem angrenzenden Spieler.</p><h3>Bauen und handeln</h3><p>Pro Spieler stehen 5 Siedlungen, 4 Städte und 15 Strassen zur Verfügung. Städte ersetzen eigene Siedlungen. Zwischen Gebäuden bleibt mindestens eine Ecke frei. Strassen müssen an das eigene Netz anschliessen. Der Baumodus zeigt bezahlbare Bauplätze auf der Karte an. Wähle einen Platz und bestätige den Bau. Im Spielrat kannst du den Baumodus ein- und ausschalten.</p><p>'+Object.entries(labels).map(([k,l])=>l+' · '+costText(recipes[k])).join('<br>')+'</p><p>Am Handelstisch sitzen alle Spieler und die Bank. Wer am Zug ist, legt ein Angebot auf den Tisch. Die anderen nehmen an, lehnen ab oder machen ein Gegenangebot. Wer am Zug ist, wählt dann selbst, mit wem er tatsächlich handelt, oder ändert sein Angebot. Mit der Bank tauschst du 4:1, im Zunftspiel 3:1.</p><h3>Handelsschiffe</h3><p>Vor der Küste ankern Handelsschiffe mit je zwei Anlegestellen. Steht eine eigene Siedlung oder Stadt an einer dieser Ecken, tauschst du dort günstiger: am 3:1-Schiff drei gleiche Rohstoffe gegen einen beliebigen, an einem Warenschiff zwei Stück dieser Ware gegen einen beliebigen Rohstoff. Der Handelsdialog wählt automatisch deinen besten Kurs.</p><h3>Küsten und Kompasse</h3><p>Im Spielrat baust du Schiffe für '+costText(SHIP_COST)+'. Dafür brauchst du eine eigene Stadt an einem freien Wasserfeld. Pro Fraktion sind drei Schiffe gleichzeitig im Einsatz. Wähle ein Schiff und segle pro Zug bis zu zwei Schritte. Ein Schritt führt über eine gemeinsame Wasserkante oder vom angrenzenden Wasserfeld zum Eckpunkt einer Handelsroute. Ankern und Anker lichten beenden die Aktionen dieses Schiffs für den Zug.</p><p>Ein Schiff vor Anker erhält beim passenden Wurf am Fischgrund 1 Getreide, am Walgrund 1 Gold. Wale haben nur 3 oder 11, Goldadern nur 2 oder 12. Goldadern liefern an angrenzende Gebäude. Die Bank nimmt Gold einzeln im Verhältnis 1:1 gegen jede Grundware an.</p><p>Ein Schiff vor Anker am Eckpunkt einer Handelsroute gibt dir 3:1 allgemein und 2:1 für die Ware der Route. Die Handelsschiffe für Siedlungen und Städte liegen an Landfeldern am Kartenrand. Ab einem späteren Zug kannst du vom verankerten Schiff aus an einer freien Küstenecke eine Siedlung zu den üblichen Kosten gründen. Das Schiff wird dabei verbraucht.</p><h3>Handel und Krieg</h3><p>In «Handel und Krieg» und in «Küsten und Kompasse» kaufst du im Spielrat Truppen, immer zwei Figuren auf einmal: Speerknechte (Holz, Eisen), Fussknechte (Getreide, Eisen) und Bogenschützen (Holz, Wolle). Neue Truppen stellst du nur bei deinen eigenen Siedlungen und Städten auf, nicht an Weggabelungen. Ritter gibt es nur über Ritterkarten, die hier je einen Ritter aufstellen. Die grösste Rittermacht hat, wer die meisten Ritter auf dem Feld stehen hat, mindestens drei; fallen Ritter, kann der Titel wechseln. Die Banditen versetzt stattdessen die neue Karte «Bestechung».</p><p>Truppen stehen an Weggabelungen und bilden dort eine Armee. Tippe eine Armee an, wähle aus, wer marschiert, und dann das Ziel: pro Runde höchstens eine Strasse weit, nur entlang von Strassen. Frisch aufgestellte Truppen marschieren ab der nächsten Runde. Treffen Truppen auf eine fremde Armee oder eine fremde Siedlung, wird gekämpft, mit den Werten aus «Königreich Echtzeit». Jede Figur hat Lebenspunkte und führt jede Runde einen Schlag oder Schuss mit vollem Schaden aus, bis sie fällt. Ob ein Schlag trifft, hängt von Angriff und Verteidigung ab, wie viel er anrichtet, von der Rüstung. Bogenschützen schiessen in jeder Runde auf Gegner an derselben Weggabelung. Speerknechte sind Verteidiger: Werden sie angegriffen, stossen sie zielsicherer zu und sind schwerer zu treffen; ihre Speerspitze durchschlägt die Rüstung der Ritter, deren Ansturm an ihnen abprallt. Im Angriff sind sie schwächer als Fussknechte. Eine angegriffene Siedlung stellt 2 Speerknechte als Miliz, eine Stadt 2 Speerknechte, 1 Fussknecht und 1 Bogenschützen; ihre Mauern helfen der Verteidigung, Städte stärker als Siedlungen.</p><p>Eine Seite gibt auf, wenn ihre Lebenspunkte unter die Moralgrenze (25 bis 40 % der Anfangsstärke) fallen. Verteidiger weichen dann zu einer freien Nachbar-Gabelung aus; gibt es keine, sind sie eingekesselt und gefangen. Abgewehrte Angreifer kehren zu ihrer Gabelung zurück. Die Miliz löst sich nach einer Niederlage auf.</p><p>Wer gewinnt, besetzt die Siedlung oder Stadt. Besetzte Siedlungen liefern nichts und zählen nicht für ihren Besitzer. Eine besetzte Stadt liefert einen Rohstoff an den Besatzer, und der Besatzer erhält einen Siegpunkt. Wo fremde Truppen stehen, darf niemand anderes eine Siedlung bauen. Ziehen alle Besatzer ab, gehört das Haus wieder seinem Besitzer.</p><h3>Online spielen</h3><p>Der Spielleiter wählt «Mehrspieler · online» und erstellt eine Partie. Er bekommt einen Spielcode wie KX7-4QP und schickt ihn seinen Mitspielern. Diese öffnen dieselbe HTML-Datei, wählen «Mit Spielcode beitreten» und geben den Code ein. Ein kostenloser Vermittlungsdienst stellt nur den Kontakt her, die Spieldaten laufen direkt zwischen euren Browsern. Bricht eine Verbindung ab, verbindet sich das Spiel selbst neu, und jeder bekommt seinen Platz zurück. Der Spielleiter muss sein Fenster offen lassen.</p><h3>Zufällige Insel</h3><p>Jede Partie mischt Landschaften, Zahlen und Schiffe neu. Die roten Zahlen 6 und 8 liegen nie direkt nebeneinander.</p><h3>Karten und Sieg</h3><p>25 Karten: 14 Ritter, 5 Siegpunkte und je 2 Strassenbau, Erfindung und Monopol; in «Handel und Krieg» und «Küsten und Kompasse» zusätzlich 6 Bestechungen. Spiele höchstens eine Aktionskarte je Zug, frühestens im Zug nach dem Kauf. Siegpunktkarten zählen sofort. Ab 3 Rittern oder 5 zusammenhängenden Strassen kann ein Spieler die grösste Rittermacht oder die längste Handelsstrasse gewinnen. Beide Titel geben je zwei Punkte. Bei Gleichstand behält der bisherige Inhaber seinen Titel, sofern er mitführt.</p><p>Das Spielziel stellst du im Spielmenü ein: 8 bis 13 Siegpunkte, auch auf der klassischen Insel. Gewinnen kann nur, wer gerade am Zug ist. Im Zunftspiel braucht es zusätzlich eine Stadt.</p><p>Auf den grossen Inseln («Gross» und «Weit») gibt es kein Punkteziel: Die Partie endet, sobald ein Spieler alle 5 Siedlungen und 4 Städte gebaut hat. Gewonnen hat dann, wer die meisten Siegpunkte hat (verdeckte Siegpunktkarten zählen mit); bei Gleichstand der Spieler, der das Ende ausgelöst hat, sonst die längere Strasse. Dafür hat jeder auf der grossen Insel 22, auf der weiten 28 Strassen. Wird 12 Runden lang kein Haus mehr gebaut, endet die Partie ebenfalls.'+(s?' Diese Partie: '+goalText()+'.':'')+'</p>');
 detectDevice();document.addEventListener('gesturestart',e=>e.preventDefault());
 if(/^https?:$/.test(location.protocol)){try{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch{}}
 el('dockRat').onclick=()=>setPanel(el('panel').classList.contains('hidden'));el('dockTrade').onclick=()=>tradeDialog();el('dockCards').onclick=()=>cardsDialog();
