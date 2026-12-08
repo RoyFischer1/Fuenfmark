@@ -243,7 +243,111 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .unit-values dd{margin:0;font-weight:650;text-align:right}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
-<main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-foot"><ellipse cy="3" rx="5" ry="4" fill="#101b19" opacity=".6"/><path d="M-2 3v4m4-4v4" stroke="#211c17" stroke-width="2"/><rect x="-4" y="-2" width="8" height="7" rx="2" fill="currentColor" stroke="#1c2423" stroke-width="1"/><circle cy="-3" r="2.8" fill="#d1ba95" stroke="#2c2924"/></g>
+<main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.1-.6h8.2l-.55 5.2L0 6l-3.55-1.4z" fill="currentColor" stroke="#3d342c" stroke-width=".68"/>
+ <path d="M0-.6v6.5M0-.6H4.1l-.55 5.2L0 6z" fill="var(--formation-trim)" stroke="#3d342c" stroke-width=".5"/>
+ <path d="M-3.6 2.2h7.2" stroke="#e8d7b0" stroke-width=".6"/>
+ <path d="M-3.1-2.7Q-3.1-6.3 0-6.45 3.1-6.3 3.1-2.7l-.8.45-.3-1.3h-4l-.3 1.3z" fill="#b9c2c0" stroke="#3b4544" stroke-width=".65"/>
+ <path d="M-1.9-2.55h3.8" stroke="#3b4544" stroke-width=".55"/>
+</g><g id="figure-italian-condottiero" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.3-.7h8.6l-.6 5.3L0 6.1l-3.7-1.5z" fill="var(--formation-trim)" stroke="#3d342c" stroke-width=".7"/>
+ <path d="M-3.1-.5h6.2l-.35 3.6Q0 4.2-2.75 3.1z" fill="#c4ccca" stroke="#3a4645" stroke-width=".62"/>
+ <path d="M0-.4v3.9M-2.6 1.4h5.2" stroke="#7d8988" stroke-width=".45"/>
+ <path d="M-3-2.4Q-3.2-6.4 0-6.6 3.2-6.4 3-2.4L1.3-2v-1.3h-2.6V-2z" fill="#c9d1cf" stroke="#3a4645" stroke-width=".66"/>
+ <path d="M0-6.6q.4-1.6 2.3-1.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+</g><g id="figure-italian-crossbowman" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4-.5h8l-.6 5.1L0 6l-3.4-1.4z" fill="var(--formation-trim)" stroke="#433a2f" stroke-width=".68"/>
+ <path d="M-3.4.6h6.8m-6.6 1.5h6.4m-6 1.5h5.6" stroke="#e4d1a6" stroke-width=".5" opacity=".85"/>
+ <path d="M-4.6-3.1Q-4-3.9-2.6-4q.3-2.4 2.6-2.5 2.3.1 2.6 2.5 1.4.1 2 .9-2.3.75-4.6.75t-4.6-.75z" fill="#a3aeab" stroke="#3a4544" stroke-width=".62"/>
+</g><g id="weapon-italian-crossbow" stroke-linejoin="round">
+ <path d="M1.2 1.8 7.6-2.9" stroke="#6c4a2d" stroke-width="1.5" stroke-linecap="round"/>
+ <path d="M5.1-6.1Q8.6-3.6 9.6.6" fill="none" stroke="#5d625e" stroke-width="1.05" stroke-linecap="round"/>
+ <path d="M5.1-6.1 9.6.6" stroke="#e2d6b8" stroke-width=".42"/>
+ <path d="m6.6-2.9 1.6-.4" stroke="#c9b089" stroke-width=".7"/>
+</g><g id="shield-italian-pavise" stroke-linejoin="round">
+ <path d="M-8.1-4.6h6.3l.3 9.4-3.45 1.3-3.45-1.3z" fill="currentColor" stroke="#352e27" stroke-width=".8"/>
+ <path d="M-4.95-4.4v10.4" stroke="#352e27" stroke-width=".9" opacity=".5"/>
+ <path d="M-7.2-1.3h4.5" stroke="#eadcb7" stroke-width="1.4"/>
+</g><g id="shield-italian-buckler">
+ <circle cx="-4.7" cy=".9" r="2.6" fill="#b3bcba" stroke="#3a4645" stroke-width=".75"/>
+ <circle cx="-4.7" cy=".9" r="1" fill="currentColor" stroke="#3a4645" stroke-width=".4"/>
+</g>
+<g id="figure-japanese-ashigaru" stroke-linejoin="round">
+ <path d="M-2.4-1.4-2-9.6" stroke="#3a2f26" stroke-width=".6"/>
+ <path d="M-2-9.6h-3.6l-.2 4.6H-2.2z" fill="currentColor" stroke="#2c2622" stroke-width=".5"/>
+ <use href="#figure-foot"/>
+ <path d="M-4-.6h8l-.5 5.2L0 6l-3.5-1.4z" fill="#3b3430" stroke="#211d1a" stroke-width=".66"/>
+ <path d="M-3.2.4h6.4m-6.3 1.4h6.2m-5.9 1.4h5.6" stroke="var(--formation-trim)" stroke-width=".7"/>
+ <path d="M-5.2-3.4 0-6.1 5.2-3.4Q0-2.6-5.2-3.4z" fill="#3c3631" stroke="#1d1a17" stroke-width=".6"/>
+ <circle cy="-4.2" r=".7" fill="currentColor"/>
+</g><g id="figure-japanese-samurai" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.4-.7h8.8l-.6 5.3L0 6.1l-3.8-1.5z" fill="var(--formation-trim)" stroke="#262120" stroke-width=".72"/>
+ <path d="M-5.6-1-3.5-1.4-3.7 2.2-5.7 1.7zM5.6-1 3.5-1.4 3.7 2.2 5.7 1.7z" fill="currentColor" stroke="#262120" stroke-width=".55"/>
+ <path d="M-3.6.5h7.2m-7 1.4h6.8m-6.5 1.4h6.2" stroke="#e7d8b4" stroke-width=".48"/>
+ <path d="M-3.4-2.3Q-3.5-6 0-6.3 3.5-6 3.4-2.3l1.2.5-1.6.8L0-2.2-3-1l-1.6-.8z" fill="#2f2b28" stroke="#141210" stroke-width=".62"/>
+ <path d="M-2.7-6.4Q-2.5-8.8 0-7.1 2.5-8.8 2.7-6.4" fill="none" stroke="#e2b847" stroke-width=".85" stroke-linecap="round"/>
+</g><g id="figure-japanese-archer" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4-.5h8l-.55 5.1L0 6l-3.45-1.4z" fill="var(--formation-trim)" stroke="#2a2522" stroke-width=".66"/>
+ <path d="M-4-.5 0 2.6 4-.5" fill="none" stroke="#efe2c5" stroke-width=".7"/>
+ <path d="M-3.2-4.9h6.4" stroke="currentColor" stroke-width="1.15" stroke-linecap="round"/>
+ <path d="M-3.1-4.9-4.9-5.8M-3.1-4.9-4.6-3.9" stroke="currentColor" stroke-width=".7" stroke-linecap="round"/>
+ <path d="M-2.5-5.6Q0-7.3 2.5-5.6" fill="none" stroke="#24201c" stroke-width="1"/>
+</g><g id="weapon-japanese-yari">
+ <path d="M4.75 6.15 6.2-12.4" stroke="#2e2622" stroke-width="1.45"/>
+ <path d="M5.1 5.6 6.25-11.8" stroke="#7a4b31" stroke-width=".6"/>
+ <path d="M6.1-12.2 6.55-16.6 7.05-12.1z" fill="#e8ece6" stroke="#58625f" stroke-width=".45"/>
+ <path d="M5.6-12.2h1.4" stroke="#c99a3a" stroke-width=".8"/>
+</g><g id="weapon-japanese-katana" stroke-linejoin="round">
+ <path d="M4.3 2.6 5.25.1" stroke="#2c2522" stroke-width="1.5" stroke-linecap="round"/>
+ <path d="M5.2.2Q7.4-4.6 6.9-10.4" fill="none" stroke="#e8ece6" stroke-width="1" stroke-linecap="round"/>
+ <path d="M5.4-.25Q7.3-4.6 6.95-9.6" fill="none" stroke="#7f8b89" stroke-width=".35"/>
+ <path d="M4.3.05 6.15.5" stroke="#c99a3a" stroke-width=".9" stroke-linecap="round"/>
+</g><g id="weapon-japanese-yumi">
+ <path d="M4.3-12.6Q10.4-4.3 6 2.4 5.4 4.1 4 5.2" fill="none" stroke="#2f2520" stroke-width="1.25" stroke-linecap="round"/>
+ <path d="M4.3-12.6Q10.4-4.3 6 2.4" fill="none" stroke="#b8893f" stroke-width=".55" stroke-dasharray="1.4 1.2"/>
+ <path d="M4.3-12.6 4 5.2" stroke="#efe5cc" stroke-width=".42"/>
+</g>
+<g id="figure-chinese-spearman" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.2-.6h8.4l-.6 5.3L0 6.1l-3.6-1.5z" fill="var(--formation-trim)" stroke="#3a312a" stroke-width=".68"/>
+ <circle cy="1.7" r="1.7" fill="currentColor" stroke="#efe0b8" stroke-width=".55"/>
+ <path d="M-4.8-3.3 0-7.4 4.8-3.3Q0-2.4-4.8-3.3z" fill="#b6976b" stroke="#4b3c2b" stroke-width=".6"/>
+ <path d="M0-7.4q-.9 1.5-.4 3" fill="none" stroke="#c8352e" stroke-width="1" stroke-linecap="round"/>
+</g><g id="figure-chinese-swordsman" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.4-.8h8.8l-.6 5.4L0 6.2l-3.8-1.6z" fill="#b3a07c" stroke="#3a312a" stroke-width=".7"/>
+ <path d="M-3.8.4h7.6m-7.4 1.3h7.2m-6.9 1.3h6.6m-6.2 1.3h5.8" stroke="#5d4c37" stroke-width=".45" stroke-dasharray=".9 .5"/>
+ <path d="M-4.4 3.2h8.8" stroke="var(--formation-trim)" stroke-width="1.2"/>
+ <path d="M-3.1-2.3Q-3.2-6.2 0-6.4 3.2-6.2 3.1-2.3l1 .6-2 .3L0-2-2.1-1.4-4.1-1.7z" fill="#a9b3ae" stroke="#3a4443" stroke-width=".64"/>
+ <path d="M0-6.4v-1.2" stroke="#3a4443" stroke-width=".6"/>
+ <path d="M0-7.6q1.4-.2 1.6 1.4" fill="none" stroke="#c8352e" stroke-width="1.05" stroke-linecap="round"/>
+</g><g id="figure-chinese-archer" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.1-.6 0-1.3l4.1.7-.6 5.2L0 6l-3.5-1.4z" fill="var(--formation-trim)" stroke="#3b322a" stroke-width=".66"/>
+ <path d="M-4.1-.6 0 2.4l4.1-3" fill="none" stroke="#ead9ad" stroke-width=".62"/>
+ <path d="M-2.6-4.4q.2-2.1 2.6-2.2 2.4.1 2.6 2.2z" fill="#2c2825" stroke="#141210" stroke-width=".55"/>
+ <path d="M-2.6-4.4H2.6M2.4-5.2l2 .9M-2.4-5.2l-2 .9" stroke="#2c2825" stroke-width=".7" stroke-linecap="round"/>
+ <path d="m-4.1.3 2.2.5-1.2 4.7-2-.5z" fill="#7a5a3c" stroke="#43362a" stroke-width=".55"/>
+</g><g id="weapon-chinese-qiang">
+ <path d="M4.7 6.15 6.25-11.6" stroke="#4d3a2d" stroke-width="1.6"/>
+ <path d="M5.05 5.6 6.2-11" stroke="#a7834f" stroke-width=".75"/>
+ <path d="M5.65-11.4q-1.9 1.7-1.1 3.6M6.4-11.4q1.4 2 .2 3.8" fill="none" stroke="#c8352e" stroke-width="1" stroke-linecap="round"/>
+ <path d="M5.75-11.3 6.45-15.2 7.15-11.25z" fill="#e1e7df" stroke="#56615f" stroke-width=".45"/>
+</g><g id="weapon-chinese-dao" stroke-linejoin="round">
+ <path d="m4.4 3.6 1-3" stroke="#5a3d2b" stroke-width="1.45" stroke-linecap="round"/>
+ <path d="M5.1.4 7.4-6.8Q9.8-7.5 9.4-4.4L6.5.8z" fill="#dfe5df" stroke="#4a5352" stroke-width=".55"/>
+ <path d="M4.2.1l3 .9" stroke="#c99a3a" stroke-width=".9" stroke-linecap="round"/>
+ <path d="M5.2 2.6q-.9 1.3.1 2.4" fill="none" stroke="#c8352e" stroke-width=".75" stroke-linecap="round"/>
+</g><g id="shield-chinese-rattan">
+ <circle cx="-4.9" cy=".7" r="3.4" fill="#c6a35b" stroke="#4d3a26" stroke-width=".8"/>
+ <circle cx="-4.9" cy=".7" r="2.4" fill="none" stroke="#7a5b33" stroke-width=".5"/>
+ <circle cx="-4.9" cy=".7" r="1.25" fill="currentColor" stroke="#4d3a26" stroke-width=".45"/>
+</g><g id="figure-foot"><ellipse cy="3" rx="5" ry="4" fill="#101b19" opacity=".6"/><path d="M-2 3v4m4-4v4" stroke="#211c17" stroke-width="2"/><rect x="-4" y="-2" width="8" height="7" rx="2" fill="currentColor" stroke="#1c2423" stroke-width="1"/><circle cy="-3" r="2.8" fill="#d1ba95" stroke="#2c2924"/></g>
 <g id="figure-norse-bondi">
  <use href="#figure-foot"/>
  <path d="M-3.8 1.4q3.7.7 7.6 0l-.6 3.8h-6.4z" fill="var(--formation-trim)" stroke="#433c33" stroke-width=".65"/>
@@ -694,7 +798,8 @@ const rows=[
 const defaults=['Spieler 1','Spieler 2','Spieler 3','Spieler 4','Spieler 5','Spieler 6'];
 // Jede Kultur ist ein festes Paket aus Farbe, Einheiten-Skins und Herrscher. Welche Pakete die KI bekommt, wird jede Partie neu gelost.
 const PACKS=[{cul:'french',colour:'#168669',ruler:'Karl der Grosse'},{cul:'norse',colour:'#c44735',ruler:'Ragnar Lothbrok'},{cul:'persia',colour:'#cf8c19',ruler:'Chosrau I.'},{cul:'byz',colour:'#326dc1',ruler:'Justinian'},{cul:'rus',colour:'#9551a5',ruler:'Iwan der Schreckliche'},{cul:'steppe',colour:'#606573',ruler:'Dschingis Khan'},
- {cul:'english',colour:'#9c3b62',ruler:'Eduard I.'},{cul:'german',colour:'#647b31',ruler:'Friedrich Barbarossa'}];
+ {cul:'english',colour:'#9c3b62',ruler:'Eduard I.'},{cul:'german',colour:'#647b31',ruler:'Friedrich Barbarossa'},
+ {cul:'italy',colour:'#1f97a8',ruler:'Lorenzo de’ Medici'},{cul:'japan',colour:'#d65f84',ruler:'Oda Nobunaga'},{cul:'china',colour:'#c7a91f',ruler:'Kaiser Taizong'}];
 const colours=PACKS.map(x=>x.colour);
 const packOf=p=>s?.cfg?.seats?.[p]?.pk??p,cultureOf=p=>PACKS[packOf(p)].cul;
 // Farben der laufenden Partie nach den Paketen der Sitze ausrichten (Index = Sitz)
@@ -1537,6 +1642,43 @@ function bYurt(x,y,k,c,o={}){const g=(n)=>BQ(n*k);
   +'<ellipse cy="'+g(-14)+'" rx="'+g(2.6)+'" ry="'+g(1)+'" fill="#7a5b3c" stroke="'+OL+'" stroke-width=".5"/>'
   +bDoor([0,g(1.35)],0,g(1.85),g(4.6),{frame:'#9d7954',wood:o.door||'#9a533b'})+'</g>'}
 function bTug(x,y,c){return '<g transform="translate('+x+' '+y+')"><path d="M0 2V-26" stroke="#5a4330" stroke-width="1.3"/><path d="M-1.6-26 0-30 1.6-26Z" fill="#cfd6d0" stroke="#555" stroke-width=".4"/><path d="M-2.4-25.4Q0-24 2.4-25.4L2-22.6Q0-21 -2-22.6Z" fill="#2f2620"/><path d="M-1.8-22.6Q-3.2-16-2-12M0-22Q-.6-15 .4-11M1.8-22.6Q2.8-16 1.6-12.6" stroke="#2f2620" stroke-width="1.1" fill="none"/><path d="M.6-19.6h8l-2 2.4 2 2.4h-8z" fill="'+c+'" stroke="#f3e6c1" stroke-width=".6"/></g>'}
+// Ostasiatische Halle: Wände wie bFlat, darüber ein Walmdach mit geschwungenen Traufen und aufgebogenen Ecken.
+function bEastHall(x,y,a,b,h,r,o){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],B=[x-a+b,y-t*a-t*b],up=(q,d)=>[q[0],q[1]-d],sw=o.sw||.7;
+ let m=o.noShadow?'':'<path d="M'+BP([L,F,R,BA(R,[3.4,1]),BA(F,[2.6,2.2]),BA(L,[1.2,2.2])])+'Z" fill="#26301f" opacity=".2"/>';
+ if(h>0){m+='<path d="M'+BP([L,F,up(F,h),up(L,h)])+'Z" fill="'+o.wall+'" stroke="'+OL+'" stroke-width="'+sw+'"/><path d="M'+BP([F,R,up(R,h),up(F,h)])+'Z" fill="'+o.wall2+'" stroke="'+OL+'" stroke-width="'+sw+'"/>';
+  if(o.posts){let q='';for(const k of [0,.5,1])q+='M'+BP([BL(L,F,k),up(BL(L,F,k),h)]);for(const k of [.34,.67,1])q+='M'+BP([BL(F,R,k),up(BL(F,R,k),h)]);m+=path(q,'none','stroke="'+o.posts+'" stroke-width="'+(o.postW||.95)+'"')}
+  if(o.beam)m+=path('M'+BP([up(L,h*.72),up(F,h*.72),up(R,h*.72)]),'none','stroke="'+o.beam+'" stroke-width=".6"');
+  if(o.door)m+=bDoor(BL(F,R,.5),-t,Math.min(2*o.door,b*.22),Math.min(4.6*o.door,h*.72),{arch:'flat',frame:o.posts||'#5b3a26'});
+  if(o.base)m+='<path d="M'+BP([L,F,R,up(R,1.3),up(F,1.3),up(L,1.3)])+'Z" fill="'+o.base+'" stroke="'+OL+'" stroke-width=".45"/>'}
+ const e=o.eave??2.4,C=[(L[0]+R[0])/2,(L[1]+R[1])/2-h],grow=P=>{const q=up(P,h),dx=q[0]-C[0],dy=q[1]-C[1],l=Math.hypot(dx,dy)||1;return [q[0]+dx/l*e*1.35,q[1]+dy/l*e*.9+.4]};
+ const Le=grow(L),Fe=grow(F),Re=grow(R),Be=grow(B),mA=BL(up(L,h),up(F,h),.5),mB=BL(up(B,h),up(R,h),.5),k=o.ridge??.26,P1=up(BL(mA,mB,k),r),P2=up(BL(mA,mB,1-k),r),lift=o.lift??1.6;
+ const tipL=[Le[0]-.9,Le[1]-lift],tipF=[Fe[0],Fe[1]-lift*.55],tipR=[Re[0]+.9,Re[1]-lift];
+ const sag=(A,Z,d)=>'Q'+BP([[(A[0]+Z[0])/2,(A[1]+Z[1])/2+d]])+' '+BP([Z]);
+ // Rückseite (Silhouette), dann linke Walmfläche und vordere Dachfläche
+ m+=path('M'+BP([tipL])+'L'+BP([P1,P2])+'L'+BP([tipR])+'L'+BP([Be])+'Z',o.roof,'stroke="'+OL+'" stroke-width="'+sw+'"')+path('M'+BP([tipL])+'L'+BP([P1,P2])+'L'+BP([tipR])+'L'+BP([Be])+'Z','#000','opacity=".25"');
+ m+=path('M'+BP([tipL])+sag(tipL,tipF,1.1)+sag(tipF,P1,.9).replace('Q','Q')+'Z',o.roof,'stroke="'+OL+'" stroke-width="'+sw+'"')+path('M'+BP([tipL])+sag(tipL,tipF,1.1)+'L'+BP([P1])+'Z','#000','opacity=".12"');
+ m+=path('M'+BP([tipF])+sag(tipF,tipR,1.3)+'L'+BP([P2,P1])+'Z',o.roof,'stroke="'+OL+'" stroke-width="'+sw+'"');
+ if(o.tiles){let q='';for(let i=1;i<6;i++){const s0=BL(tipF,tipR,i/6),s1=BL(P1,P2,i/6);q+='M'+BP([[s0[0],s0[1]+.6],s1])}m+=path(q,'none','stroke="#000" stroke-opacity=".2" stroke-width=".45"')}
+ m+=path('M'+BP([tipL])+sag(tipL,tipF,1.1)+sag(tipF,tipR,1.3),'none','stroke="'+(o.edge||'#f1e6c4')+'" stroke-width=".7" opacity=".6"');
+ m+=path('M'+BP([P1,P2]),'none','stroke="'+(o.ridgeCol||OL)+'" stroke-width="'+(o.ridgeW||1.4)+'" stroke-linecap="round"');
+ if(o.horns)m+=path('M'+BP([P1])+'q-.8-1.8.6-2.6M'+BP([P2])+'q.8-1.8-.6-2.6','none','stroke="'+(o.ridgeCol||OL)+'" stroke-width="1.1" stroke-linecap="round"');
+ return m}
+// Pagode: gestapelte Hallen mit Spitze
+function bPagoda(x,y,s,n,o){let m='',h=0;for(let i=0;i<n;i++){const k=1-i*.14,a=s*k,b=s*k;m+=bEastHall(x-0*i,y-h,a,b,i?2.6:5.2,2.2,{...o,noShadow:i>0,door:i?0:o.door,eave:2.3*k+.6,lift:1.9,ridge:.5,posts:o.posts});h+=(i?2.6:5.2)+1.9}
+ const top=[x+s*(1-(n-1)*.14)*.0,y-h-3];return m+path('M'+BP([[x,y-h+.5],[x,y-h-7]]),'none','stroke="#6f5a33" stroke-width="1.1"')+path('M'+(x-1.4)+' '+(y-h-2.2)+'h2.8M'+(x-1.1)+' '+(y-h-3.8)+'h2.2M'+(x-.8)+' '+(y-h-5.4)+'h1.6','none','stroke="#c9a54a" stroke-width=".9"')}
+// Japanische Burg: geböschter Steinsockel, weisse Geschosse mit dunklen Dächern
+function bStoneBase(x,y,a,b,h){const t=.45,F=[x,y],L=[x-a,y-t*a],R=[x+b,y-t*b],up=(q,d)=>[q[0],q[1]-d],inL=[x-a*.86,y-t*a*.86],inR=[x+b*.86,y-t*b*.86];
+ return '<path d="M'+BP([L,F,R,BA(R,[3.4,1]),BA(F,[2.6,2.2]),BA(L,[1.2,2.2])])+'Z" fill="#26301f" opacity=".2"/>'+path('M'+BP([L,F,up([x,y-.4],h),up(inL,h)])+'Z','#a49f92','stroke="'+OL+'" stroke-width=".6"')+path('M'+BP([F,R,up(inR,h),up([x,y-.4],h)])+'Z','#837e72','stroke="'+OL+'" stroke-width=".6"')
+  +path('M'+BP([BL(L,F,.2),up(BL(inL,[x,y],.2),h*.5)])+'M'+BP([BL(F,R,.4),up(BL([x,y],inR,.4),h*.6)])+'M'+BP([up(L,h*.33),up(F,h*.33),up(R,h*.33)])+'M'+BP([up(L,h*.66),up(F,h*.66),up(R,h*.66)]).replace(/M/g,'M'),'none','stroke="#5f5a50" stroke-width=".4" stroke-dasharray="1.5 .9"')}
+const bCypress=(x,y,k=1)=>'<g transform="translate('+x+' '+y+') scale('+k+')"><ellipse cy="1.2" rx="3" ry="1.1" fill="#26301f" opacity=".22"/>'+path('M0 1V-2','none','stroke="#5b4430" stroke-width="1.1"')+path('M0-17Q3.2-9 2.4-3Q2-1 0-.8-2-1-2.4-3Q-3.2-9 0-17Z','#3f5f3a','stroke="#243a24" stroke-width=".6"')+path('M.3-14Q1.8-8 1.2-3','none','stroke="#6c8c56" stroke-width=".6"')+'</g>';
+const bTorii=(x,y,c)=>'<g transform="translate('+x+' '+y+')"><path d="M-4.2 1V-8.5M4.2 1V-8.5" stroke="#a3332b" stroke-width="1.3"/><path d="M-6.2-9.6Q0-11 6.2-9.6L5.8-8.6Q0-9.8-5.8-8.6Z" fill="#a3332b" stroke="#3a1d18" stroke-width=".45"/><path d="M-5-7.2H5" stroke="#a3332b" stroke-width=".9"/><path d="M-.6-7.2v-1.6h1.2v1.6" fill="'+c+'"/></g>';
+const bLantern=(x,y)=>'<g transform="translate('+x+' '+y+')"><path d="M0 1v-6" stroke="#6b4a30" stroke-width=".7"/><ellipse cy="-6.4" rx="1.6" ry="2" fill="#d1422f" stroke="#5a1e16" stroke-width=".45"/><path d="M-1.6-6.4h3.2" stroke="#e8c36a" stroke-width=".4"/></g>';
+// Florentiner Dom: achteckige rote Kuppel mit weissen Rippen und Laterne
+function bDuomo(x,y,r,c){const ry=r*.32;let m=path('M'+(x-r)+' '+y+'Q'+(x-r)+' '+(y-r*1.45)+' '+x+' '+(y-r*1.55)+'Q'+(x+r)+' '+(y-r*1.45)+' '+(x+r)+' '+y+'A'+r+' '+ry+' 0 0 1 '+(x-r)+' '+y+'Z',c,'stroke="'+OL+'" stroke-width=".7"');
+ m+=path('M'+(x+r*.2)+' '+(y+ry*.97)+'Q'+(x+r*.85)+' '+(y-r*.6)+' '+x+' '+(y-r*1.55)+'Q'+(x+r)+' '+(y-r*1.45)+' '+(x+r)+' '+y+'A'+r+' '+ry+' 0 0 1 '+(x+r*.2)+' '+(y+ry*.97)+'Z','#000','opacity=".18"');
+ for(const u of [-.62,0,.62])m+=path('M'+(x+r*u)+' '+(y+ry*Math.sqrt(1-u*u))+'Q'+(x+r*u*1.02)+' '+(y-r*1.1)+' '+x+' '+(y-r*1.55),'none','stroke="#f2ead6" stroke-width=".8"');
+ m+=path('M'+(x-1.2)+' '+(y-r*1.55)+'h2.4v-2.6h-2.4z','#f2ead6','stroke="'+OL+'" stroke-width=".5"')+path('M'+(x-1.4)+' '+(y-r*1.55-2.6)+'L'+x+' '+(y-r*1.55-5.4)+'L'+(x+1.4)+' '+(y-r*1.55-2.6)+'Z','#c9a54a','stroke="'+OL+'" stroke-width=".45"');
+ return m}
 const bFlag=(x,y,c)=>'<g transform="translate('+x+' '+y+')"><path d="M0 2v-14" stroke="#544934" stroke-width="1.3"/><path d="M0-12h10l-2 3 2 2H0z" fill="'+c+'" stroke="#f3e6c1" stroke-width=".65"/></g>';
 const bWrap=(x,y,k,m)=>'<g transform="translate('+x+' '+y+') scale('+k+')">'+m+'</g>';
 const BUILD_ART={
@@ -1586,7 +1728,30 @@ const BUILD_ART={
    +bDome(-1,-16.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})+bDome(3.5,-17,3.4,0,'#e0bd57',{drum:5.4,drumCol:'#f2ece0',drumWin:1,onion:1,cross:1})+bDome(8,-12.6,2.1,0,c,{drum:3.4,drumCol:'#f2ece0',onion:1,cross:1})
    +bTower(18,11,4.5,4.5,15,{wall:'#8a5a34',wall2:'#704826',roof:c,cone:14,logs:1,hp:1.7})},
  steppe:{village:c=>bYurt(-1,4,1.05,c)+bYurt(11,8,.55,c)+bTug(-13,4,c),
-  city:c=>bYurt(-14,5,.72,c)+bYurt(14,7,.72,c)+bYurt(1,8,1.45,c,{door:c})+'<path d="M-6-1h14" stroke="none"/>'+bTug(-21,7,c)+bYurt(8,13,.45,c)}};
+  city:c=>bYurt(-14,5,.72,c)+bYurt(14,7,.72,c)+bYurt(1,8,1.45,c,{door:c})+'<path d="M-6-1h14" stroke="none"/>'+bTug(-21,7,c)+bYurt(8,13,.45,c)},
+ italy:{village:c=>bFlag(-14,-9,c)+bCypress(-6,2,.8)
+   +bHouse(5,8,13,9,7.5,3.4,{wall:'#e6c48f',wall2:'#cfa673',roof:'#b85c3c',door:1,win:[.3,.72],frame:'#6f7d55',tiles:1,rows:3,plinthCol:'#a88d6a'})
+   +bWrap(13,10,.55,bHouse(0,0,9,8,7,3,{wall:'#e6c48f',wall2:'#cfa673',roof:c,tiles:1,rows:2}))+bCypress(17,4,.62),
+  city:c=>bFlag(-18,-12,c)+bCypress(-19,8,.7)
+   +bWrap(-12,4,.7,bHouse(0,0,11,8,9,3,{wall:'#e9cc9c',wall2:'#d1ab79',roof:'#b85c3c',win:[.5],frame:'#6f7d55',tiles:1,rows:2}))
+   +bHouse(2,9,13,11,9,3.6,{wall:'#f0e6d0',wall2:'#d9cdb2',roof:'#b85c3c',door:1.3,doorArch:'round',win:[.25,.75],windowShape:'round',trim:'#4f7a5a',tiles:1,rows:3,plinthCol:'#c9bb9c'})
+   +bDuomo(1,-8.2,6.6,c)
+   +bTower(18,10,3.6,3.6,25,{wall:'#f0e6d0',wall2:'#d6c9ab',stones:1,hp:1.5})+path('M14.4 -6.8h7.2','none','stroke="#4f7a5a" stroke-width="1"')+path('M14.4 -12.2h7.2','none','stroke="#4f7a5a" stroke-width="1"')},
+ japan:{village:c=>bTorii(-13,4,c)
+   +bEastHall(4,8,12,9,6.5,6,{wall:'#efe7d4',wall2:'#d8cdb3',roof:'#5c5248',posts:'#4a3326',door:1,beam:'#4a3326',base:'#8f8778',eave:2.2,lift:.9,ridge:.32})
+   +bWrap(13,10,.55,bEastHall(0,0,9,8,6,5,{wall:'#efe7d4',wall2:'#d8cdb3',roof:c,posts:'#4a3326',eave:2,lift:.8})),
+  city:c=>bFlag(-19,-6,c)+bWrap(-13,5,.62,bEastHall(0,0,11,9,6,5,{wall:'#efe7d4',wall2:'#d8cdb3',roof:'#5c5248',posts:'#4a3326',eave:2,lift:.9}))
+   +bStoneBase(4,10,11,10,5)
+   +bEastHall(4,5,9,8.4,5.6,3.2,{wall:'#f4efe3',wall2:'#ddd5c2',roof:c,posts:'#3b3a39',postW:.55,beam:'#3b3a39',eave:2.6,lift:2,ridge:.3,noShadow:1})
+   +bEastHall(4,-3,6.6,6.2,4.6,3,{wall:'#f4efe3',wall2:'#ddd5c2',roof:c,posts:'#3b3a39',postW:.5,eave:2.3,lift:2,ridge:.3,noShadow:1})
+   +bEastHall(4,-10.2,4.4,4.2,3.8,3.4,{wall:'#f4efe3',wall2:'#ddd5c2',roof:c,posts:'#3b3a39',postW:.45,eave:2,lift:1.8,ridge:.4,noShadow:1,horns:1,ridgeCol:'#c9a54a'})
+   +bLantern(17,12)},
+ china:{village:c=>bFlag(-14,-8,c)+bLantern(-7,6)
+   +bEastHall(4,8,13,10,6,5.4,{wall:'#ead9b6',wall2:'#d1bb93',roof:'#5e6662',posts:'#a3332b',door:1,beam:'#a3332b',base:'#9d927c',eave:2.4,lift:2.2,ridge:.24,tiles:1,ridgeCol:'#3a3f3c'})
+   +bWrap(13,10,.55,bEastHall(0,0,9,8,6,5,{wall:'#ead9b6',wall2:'#d1bb93',roof:c,posts:'#a3332b',eave:2.2,lift:2})),
+  city:c=>bWrap(-12,5,.72,bEastHall(0,0,12,9,6,5,{wall:'#ead9b6',wall2:'#d1bb93',roof:'#5e6662',posts:'#a3332b',eave:2.3,lift:2.2,tiles:1}))
+   +bEastHall(5,10,14,11,7,6,{wall:'#b8443a',wall2:'#9a3830',roof:'#d9b23f',posts:'#6d221c',door:1.2,base:'#bcae8f',eave:2.8,lift:2.6,ridge:.22,tiles:1,horns:1,ridgeCol:'#a37a24',edge:'#fff1bf'})
+   +bPagoda(18,9,4.4,4,{wall:'#b8443a',wall2:'#9a3830',roof:c,posts:'#6d221c'})+bFlag(-18,-11,c)}};
 function building(v,h){
  const c=colours[h.p],city=h.level===2,cul=cultureOf(h.p),A=(BUILD_ART[cul]||BUILD_ART.french)[city?'city':'village'];
  const art='<g class="gscale"><ellipse cy="5" rx="'+(city?25:17)+'" ry="'+(city?13:9)+'" fill="#3a4936" opacity=".24"/><ellipse cy="3" rx="'+(city?23:15)+'" ry="'+(city?11:8)+'" fill="#d3c39b" stroke="#9f936f"/>'+(city?'<ellipse cy="3" rx="19.5" ry="8.6" fill="none" stroke="#bcae86" stroke-width="2.2" stroke-dasharray="2.2 1.1"/><ellipse cy="3" rx="19.5" ry="8.6" fill="none" stroke="#e6dab9" stroke-width=".5" stroke-dasharray="2.2 1.1" transform="translate(-.4 -.4)"/>':'')+'</g><g class="bscale">'+A(c)+'</g>';
@@ -1643,7 +1808,7 @@ function harbor(pt,i){
  +'</g><circle cy="-30" r="9.2" fill="#f7efd6" stroke="#7c6a47" stroke-width=".9"/><g transform="translate(0 -30)">'+emblem+'</g>'
  +'</g><g transform="translate('+(dy<-.45?0:dx*30).toFixed(1)+' '+(dy<-.45?-73:33)+')"><rect x="'+(-tw/2).toFixed(1)+'" y="-10.5" width="'+tw.toFixed(1)+'" height="20" rx="10" fill="#163a3f" fill-opacity=".93" stroke="#d6b765" stroke-width="1.1"/><text y="4.5" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-weight="650" font-size="13" letter-spacing=".2" fill="#f7eed4">'+label+'</text></g></g></g>'}
 // Schiffe nach Kultur: Segel und Banner in Spielerfarbe, Bauart nach Herkunft.
-const SHIP_TRIM={french:'#e7d3a2',english:'#efe3c4',german:'#d9bd82',norse:'#e6bb78',persia:'#ead49d',byz:'#e0c37a',rus:'#e8d8b0',steppe:'#d9b98c'};
+const SHIP_TRIM={french:'#e7d3a2',english:'#efe3c4',german:'#d9bd82',norse:'#e6bb78',persia:'#ead49d',byz:'#e0c37a',rus:'#e8d8b0',steppe:'#d9b98c',italy:'#efe4c6',japan:'#ece2c8',china:'#9e2f27'};
 function shipBody(cul,c,tr){
  const O='stroke="#2c2723" stroke-width="1.3" stroke-linejoin="round"',W='#6e5136',Wd='#4f3a28',Wl='#9a7550';
  const line=(d,col,w=1)=>path(d,'none','stroke="'+col+'" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round"');
@@ -1701,6 +1866,24 @@ function shipBody(cul,c,tr){
    +mast(18,-40,-4,1.8)+path('M8-38H30L32-10H6Z',tr,O)+line('M7-31H30.6M6.5-24H31M6.2-17H31.5',Wd,1.1)+pennant(-10,-60,13)
    +path('M-42-20H-30L-28-8H30L40-14 36 6H-36Z',W,O)+planks('M-34-2H35','M-34 3H34')+line('M-38-14H-31',Wd,.8)
    +'<ellipse cx="31" cy="-4" rx="3.2" ry="2.2" fill="#f1e6c8" stroke="#2c2723" stroke-width=".7"/><circle cx="31.6" cy="-4" r="1.1" fill="#2c2723"/>';
+ case 'italy': // Genueser Karacke: hohes Achterkastell, Rahsegel mit Kreuz, Lateinbesan
+  return mast(-2,-56,0)+path('M-20-48H16Q20-29 16-10H-20Q-24-29-20-48Z',c,O)+path('M-6-46h4v14h12v4H-2V-12h-4v-16H-18v-4h12Z',tr,'stroke="#2c2723" stroke-width=".4"')
+   +line('M-22-48H18',Wd,1.6)+path('M-5-62h7l-1 4h-5Z',Wd,O)+pennant(-1,-68)
+   +mast(-30,-38,-14,1.6)+line('M-40-18-22-44',Wd,1.3)+path('M-38-20-23-42Q-24-28-29-18Z',tr,O)
+   +path('M-44-24Q-42 4-30 9H30Q40 4 42-12Z',W,O)+planks('M-41-12Q0-4 41-8','M-36 1Q0 6 36 1')
+   +path('M-44-34H-27V-16H-44Z',W,O)+crenel(-44,-34,17,4)+line('M-41-27h11M-41-22h11',Wd,.7)
+   +path('M28-20H42V-12H28Z',W,O)+line('M42-14 54-20',Wd,1.5);
+ case 'japan': // Japanisches Kriegsschiff: kastenförmiger Rumpf, Deckshaus mit Dach, grosses Mattensegel, Banner
+  return mast(4,-56,-14)+path('M-12-52H20V-18H-12Z',c,O)+line('M-6-52V-18M0-52V-18M6-52V-18M12-52V-18',tr,.8)+line('M-14-52H22',Wd,1.6)
+   +path('M-40-12-36 6H36L42-14Z',W,O)+planks('M-38-4H38','M-36 2H36')
+   +path('M-30-24H-4V-12H-30Z','#d9cfb8',O)+line('M-25-24V-12M-17-24V-12M-9-24V-12',Wd,.6)+path('M-34-24Q-17-29 0-24L-2-22Q-17-26-32-22Z','#4a423a',O)
+   +line('M28-12V-34M34-12V-30',Wd,.9)+path('M28-34h-5v10h5ZM34-30h-5v9h5Z',c,'stroke="#2c2723" stroke-width=".5"')+line('M-40-12-46-16',Wd,1.5);
+ case 'china': // Chinesisches Schatzschiff: drei Masten mit Lattensegeln, hohes verziertes Heck, rote Bordwand
+  return mast(-18,-50,-8,1.8)+path('M-29-46H-8L-6-14H-30Z',c,O)+line('M-29.5-38H-7.4M-30-30H-6.9M-30.3-22H-6.5',Wd,1.1)
+   +mast(4,-60,-8)+path('M-9-56H17L19-14H-11Z',c,O)+line('M-9.6-47H17.4M-10.2-38H18M-10.6-29H18.4M-10.9-21H18.8',Wd,1.2)
+   +mast(26,-40,-8,1.6)+path('M19-38H34L35-14H18Z',c,O)+line('M18.6-30H34.4M18.2-22H34.8',Wd,1)+pennant(4,-66)
+   +path('M-46-26H-34L-30-10H32L44-16 38 8H-38Z',W,O)+path('M-46-26H-34L-32-18H-44Z',tr,O)+planks('M-38-2H38','M-37 4H37')
+   +line('M-30-10H32',tr,1.6)+'<circle cx="36" cy="-6" r="2.2" fill="#f1e6c8" stroke="#2c2723" stroke-width=".6"/><circle cx="36.6" cy="-6" r="1" fill="#2c2723"/>';
  }
  return '';
 }
@@ -2177,8 +2360,11 @@ const UNIT={
 const SPEARS={guard:5,thrust:20,anti:0,antiDef:2,brace:10};
 const WALL={village:23,city:16,villageCover:.42,cityCover:.26};
 const UNIT_ORDER=['knight','foot','spear','bow'],BUY=['spear','foot','bow'],UNIT_CAP=30;
-const CULTURE_NAME={french:'Franzosen',english:'Engländer',german:'Deutsche',norse:'Nordmänner',persia:'Perser',byz:'Ost-Römer',rus:'Russen',steppe:'Mongolen'};
+const CULTURE_NAME={french:'Franzosen',english:'Engländer',german:'Deutsche',norse:'Nordmänner',persia:'Perser',byz:'Ost-Römer',rus:'Russen',steppe:'Mongolen',italy:'Italiener',japan:'Japaner',china:'Chinesen'};
 const LOOKS={
+ italy:{spear:{fig:'italian-pikeman',wp:'western-spear',sh:'italian-pavise',tr:'#e2cf9f'},foot:{fig:'italian-condottiero',wp:'western-sword',sh:'italian-buckler',tr:'#8a3b33'},bow:{fig:'italian-crossbowman',wp:'italian-crossbow',sh:null,tr:'#9d7a4f'},knight:{tr:'#c9b26f'}},
+ japan:{spear:{fig:'japanese-ashigaru',wp:'japanese-yari',sh:null,tr:'#b9863f'},foot:{fig:'japanese-samurai',wp:'japanese-katana',sh:null,tr:'#4b3a52'},bow:{fig:'japanese-archer',wp:'japanese-yumi',sh:null,tr:'#5b6f78'},knight:{tr:'#a33b33'}},
+ china:{spear:{fig:'chinese-spearman',wp:'chinese-qiang',sh:null,tr:'#4f6d8a'},foot:{fig:'chinese-swordsman',wp:'chinese-dao',sh:'chinese-rattan',tr:'#a2382f'},bow:{fig:'chinese-archer',wp:'eastern-bow',sh:null,tr:'#5c7d63'},knight:{tr:'#c99a3a'}},
  english:{spear:{fig:'english-guard',wp:'western-spear',sh:'english-kite',tr:'#bf8d6c'},foot:{fig:'english-foot',wp:'western-sword',sh:'english-kite',tr:'#a66649'},bow:{fig:'english-archer',wp:'english-longbow',tr:'#8b7053'},knight:{tr:'#a66649'}},
  german:{spear:{fig:'german-spearman',wp:'western-spear',sh:'german-heater',tr:'#cca56d'},foot:{fig:'german-guard',wp:'western-sword',sh:'german-heater',tr:'#aa8759'},bow:{fig:'german-archer',wp:'common-bow',tr:'#92704b'},knight:{tr:'#c6a355'}},
  "french":{"spear":{"fig":"western-spearman","wp":"western-spear","sh":"western-heater","tr":"#699291"},"foot":{"fig":"western-foot","wp":"western-sword","sh":"western-round","tr":"#af825b"},"bow":{"fig":"levy-archer","wp":"common-bow","sh":null,"tr":"#9a865d"},"knight":{"fig":"western-knight","wp":"western-lance","sh":null,"tr":"#8c9fa3"}},"norse":{"spear":{"fig":"norse-bondi","wp":"norse-spear","sh":"norse-quartered","tr":"#9b9e72"},"foot":{"fig":"norse-huscarl","wp":"norse-axe","sh":"norse-knot","tr":"#bb6e56"},"bow":{"fig":"norse-hunter","wp":"norse-shortbow","sh":null,"tr":"#786f50"},"knight":{"fig":"norse-ridder","wp":"regional-light-lance","sh":"norse-rider-raven","tr":"#677e80"}},"persia":{"spear":{"fig":"persian-spearman","wp":"western-spear","sh":"persian-diamond","tr":"#67927f"},"foot":{"fig":"persian-swordsman","wp":"western-sword","sh":"persian-round","tr":"#477c78"},"bow":{"fig":"persian-archer","wp":"eastern-bow","sh":null,"tr":"#648971"},"knight":{"fig":"persian-cataphract","wp":"cavalry-lance","sh":null,"tr":"#70968a"}},"byz":{"spear":{"fig":"byzantine-lamellar","wp":"western-spear","sh":"byzantine-kite","tr":"#9e4e66"},"foot":{"fig":"byzantine-varangian","wp":"norse-broadaxe","sh":"byzantine-raven","tr":"#a76854"},"bow":{"fig":"byzantine-archer","wp":"eastern-bow","sh":null,"tr":"#a36c7f"},"knight":{"fig":"byzantine-cataphract","wp":"western-lance","sh":null,"tr":"#b68552"}},"rus":{"spear":{"fig":"moscow-levy","wp":"western-spear","sh":null,"tr":"#7b8f80"},"foot":{"fig":"moscow-druzhina","wp":"western-sword","sh":"moscow-kite","tr":"#5f7e8e"},"bow":{"fig":"moscow-archer","wp":"eastern-bow","sh":null,"tr":"#76916b"},"knight":{"fig":"moscow-boyar","wp":"western-lance","sh":null,"tr":"#a44d62"}},"steppe":{"spear":{"fig":"mongol-spear-levy","wp":"mongol-foot-spear","sh":null,"tr":"#927757"},"foot":{"fig":"mongol-armoured-foot","wp":"mongol-foot-sabre","sh":"mongol-wicker","tr":"#9e6653"},"bow":{"fig":"mongol-foot-archer","wp":"mongol-foot-recurve","sh":null,"tr":"#638a80"},"knight":{"fig":"mongol-lancer","wp":"cavalry-lance","sh":null,"tr":"#c9a77a"}}};
@@ -2332,7 +2518,10 @@ const KNIGHT_STYLE={french:{coat:'#7b4a2c',mane:'#2e1f17',helm:'great',metal:'#a
  persia:{coat:'#dcd6c9',mane:'#8b8478',helm:'pointed',metal:'#a3b6b1',sh:'persian-round',plume:'#c9463a'},
  byz:{coat:'#3e2c23',mane:'#17110d',helm:'crest',metal:'#cdb47a',sh:'byzantine-kite',plume:'#b0303a'},
  rus:{coat:'#8d4c2b',mane:'#3a2316',helm:'onion',metal:'#a9b3b5',sh:'moscow-kite'},
- steppe:{coat:'#a17d53',mane:'#33251a',helm:'fur',metal:'#8a7e6a',sh:'mongol-wicker',blaze:true}};
+ steppe:{coat:'#a17d53',mane:'#33251a',helm:'fur',metal:'#8a7e6a',sh:'mongol-wicker',blaze:true},
+ italy:{coat:'#d9d3c7',mane:'#6f6a62',helm:'armet',metal:'#c3ccca',sh:'italian-buckler',plume:'#e9e1cc'},
+ japan:{coat:'#5a3a26',mane:'#1d1611',helm:'kabuto',metal:'#2f2b28',sh:null},
+ china:{coat:'#c79a5e',mane:'#4a3322',helm:'chinese',metal:'#a9b3ae',sh:'chinese-rattan',plume:'#c8352e',blaze:true}};
 function knightArt(p){const K=KNIGHT_STYLE[cultureOf(p)],L=LOOKS[cultureOf(p)].knight,o='#2a2520',m=K.metal;
  const helm={great:'<path d="M-2.7-10V-12.7Q-2.7-14-.45-14T1.8-12.7V-9.3Q-.45-8.5-2.7-9.3Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.3-11.5h2.1M-.45-14v4.6" stroke="#3b4547" stroke-width=".5"/>',
   visor:'<path d="M-3-10v-2.45Q-2.7-14.8-.4-14.8q2 0 2.4 2.7l1.1 1.15-1.5 1.55-1.5 1.2-2.9-.75Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="m-.2-12 2.05.15M.5-10.5l1.25-.1" stroke="#3b4547" stroke-width=".55"/>',
@@ -2341,7 +2530,10 @@ function knightArt(p){const K=KNIGHT_STYLE[cultureOf(p)],L=LOOKS[cultureOf(p)].k
   pointed:'<path d="M-2.9-8.2Q-3.2-9.6-2.85-10.2H1.95Q2.2-9.6 1.9-8.2" fill="#7f8f8c" stroke="'+o+'" stroke-width=".5"/><path d="M-2.85-10.2Q-2.5-13.2-.45-15.3Q1.6-13.2 1.95-10.2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-15.2Q-2.2-16.6-3.6-15.6" stroke="'+(K.plume||'#c9463a')+'" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
   crest:'<path d="M-2.85-10.1Q-2.85-13.6-.45-13.8Q1.95-13.6 1.95-10.1Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-2.6-13Q-.6-15.9 1.9-13.2" stroke="'+(K.plume||'#b0303a')+'" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M1.6-10.5l.5 2" stroke="'+m+'" stroke-width=".7"/>',
   onion:'<path d="M-2.9-8.1Q-3.2-9.5-2.85-10.2H1.95Q2.2-9.5 1.9-8.1" fill="#7f8f8c" stroke="'+o+'" stroke-width=".5"/><path d="M-2.85-10.2Q-2.9-12.9-.45-13.6Q1.95-12.9 1.95-10.2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-13.5V-15.9" stroke="'+m+'" stroke-width=".8" stroke-linecap="round"/>',
-  fur:'<path d="M-2.7-10.6Q-2.4-14.3-.45-14.9Q1.6-14.3 1.85-10.6Z" fill="var(--formation-trim)" stroke="'+o+'" stroke-width=".6"/><path d="M-3-10.5h5.1" stroke="#6b4a2e" stroke-width="1.7" stroke-linecap="round"/><path d="M-.45-14.9v-1.3" stroke="#d9c49a" stroke-width=".7"/>'}[K.helm];
+  fur:'<path d="M-2.7-10.6Q-2.4-14.3-.45-14.9Q1.6-14.3 1.85-10.6Z" fill="var(--formation-trim)" stroke="'+o+'" stroke-width=".6"/><path d="M-3-10.5h5.1" stroke="#6b4a2e" stroke-width="1.7" stroke-linecap="round"/><path d="M-.45-14.9v-1.3" stroke="#d9c49a" stroke-width=".7"/>',
+  armet:'<path d="M-2.9-9.6V-12.4Q-2.8-14.6-.45-14.7Q1.9-14.6 2.2-12.2L2.6-10.8 1.6-9.2Q-.6-8.4-2.9-9.6Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.2-11.8l2.4.3M-.45-14.7Q-1.4-16.6-3.6-16.4" stroke="'+(K.plume||'#e9e1cc')+'" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
+  kabuto:'<path d="M-3.9-9.4-2.9-10.6H2L3.1-9.4 1.2-8.6H-2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".5"/><path d="M-2.9-10.4Q-3-13.7-.45-13.9Q2-13.7 2-10.4Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-2.4-13.3Q-1.6-16.6-.45-14.2Q.7-16.6 1.5-13.3" fill="none" stroke="#e2b847" stroke-width=".85" stroke-linecap="round"/><path d="M-3.6-11.2-5.2-19.4H-8.6L-7.3-12.2Z" fill="currentColor" stroke="#2c2622" stroke-width=".45"/>',
+  chinese:'<path d="M-3.2-9.2Q-3.6-8-2.6-7.6L-2.9-10.2ZM2.2-9.2Q2.6-8 1.6-7.6L1.9-10.2Z" fill="#7f8f8c" stroke="'+o+'" stroke-width=".45"/><path d="M-2.9-10.2Q-2.9-13.6-.45-13.8Q2-13.6 2-10.2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-13.8v-1.2" stroke="'+m+'" stroke-width=".7"/><path d="M-.45-15Q1-15.6 1.6-13.6" fill="none" stroke="'+(K.plume||'#c8352e')+'" stroke-width="1.2" stroke-linecap="round"/>'}[K.helm];
  return '<g color="'+colours[p]+'" style="--formation-trim:'+L.tr+'">'
   +'<ellipse cx="1" cy="7.3" rx="10.5" ry="2.1" fill="#101b19" opacity=".5"/>'
   // Schweif und abgewandte Beine
