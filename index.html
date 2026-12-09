@@ -3010,7 +3010,12 @@ const KNIGHT_STYLE={french:{coat:'#7b4a2c',mane:'#2e1f17',helm:'great',metal:'#a
  italy:{coat:'#d9d3c7',mane:'#6f6a62',helm:'armet',metal:'#c3ccca',sh:'italian-buckler',plume:'#e9e1cc'},
  japan:{coat:'#5a3a26',mane:'#1d1611',helm:'kabuto',metal:'#2f2b28',sh:null},
  china:{coat:'#c79a5e',mane:'#4a3322',helm:'chinese',metal:'#a9b3ae',sh:'chinese-rattan',plume:'#c8352e',blaze:true}};
-function knightArt(p){const K=KNIGHT_STYLE[cultureOf(p)],L=LOOKS[cultureOf(p)].knight,o='#2a2520',m=K.metal;
+// Reiter: Ritter aller Kulturen sowie die mongolischen Lanzen- und Bogenreiter
+const RIDER_STYLE={steppe:{foot:{coat:'#8a6a45',mane:'#2b2018',helm:'mongol',metal:'#8a8578',sh:'mongol-wicker',armour:'lamellar',weapon:'mongol-lance'},
+ bow:{coat:'#b9a079',mane:'#3a2a1c',helm:'fur',metal:'#8a7e6a',sh:null,armour:'deel',weapon:'bow',blaze:true}}};
+const mounted=(t,p)=>t==='knight'||!!RIDER_STYLE[cultureOf(p)]?.[t];
+function knightArt(p){return riderArt(p,KNIGHT_STYLE[cultureOf(p)],{barding:true,armour:'metal',weapon:'lance',look:'knight'})}
+function riderArt(p,K,O){const L=LOOKS[cultureOf(p)][O.look],o='#2a2520',m=K.metal;
  const helm={great:'<path d="M-2.7-10V-12.7Q-2.7-14-.45-14T1.8-12.7V-9.3Q-.45-8.5-2.7-9.3Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.3-11.5h2.1M-.45-14v4.6" stroke="#3b4547" stroke-width=".5"/>',
   visor:'<path d="M-3-10v-2.45Q-2.7-14.8-.4-14.8q2 0 2.4 2.7l1.1 1.15-1.5 1.55-1.5 1.2-2.9-.75Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="m-.2-12 2.05.15M.5-10.5l1.25-.1" stroke="#3b4547" stroke-width=".55"/>',
   crested:'<path d="M-3-9.2v-3.6l.85-1.05h3.4l.95.9v3.7L.15-8.5Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-2.1-11.6h3.7M-.3-13.4v4.7" stroke="#52483c" stroke-width=".5"/><path d="M-1.6-13.8q-.9-1.5-.5-2.6l1.9 1.3 1.8-1.4q.35 1.7-.65 2.7Z" fill="var(--formation-trim)" stroke="'+o+'" stroke-width=".45"/>',
@@ -3020,6 +3025,7 @@ function knightArt(p){const K=KNIGHT_STYLE[cultureOf(p)],L=LOOKS[cultureOf(p)].k
   onion:'<path d="M-2.9-8.1Q-3.2-9.5-2.85-10.2H1.95Q2.2-9.5 1.9-8.1" fill="#7f8f8c" stroke="'+o+'" stroke-width=".5"/><path d="M-2.85-10.2Q-2.9-12.9-.45-13.6Q1.95-12.9 1.95-10.2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-13.5V-15.9" stroke="'+m+'" stroke-width=".8" stroke-linecap="round"/>',
   fur:'<path d="M-2.7-10.6Q-2.4-14.3-.45-14.9Q1.6-14.3 1.85-10.6Z" fill="var(--formation-trim)" stroke="'+o+'" stroke-width=".6"/><path d="M-3-10.5h5.1" stroke="#6b4a2e" stroke-width="1.7" stroke-linecap="round"/><path d="M-.45-14.9v-1.3" stroke="#d9c49a" stroke-width=".7"/>',
   armet:'<path d="M-2.9-9.6V-12.4Q-2.8-14.6-.45-14.7Q1.9-14.6 2.2-12.2L2.6-10.8 1.6-9.2Q-.6-8.4-2.9-9.6Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.2-11.8l2.4.3M-.45-14.7Q-1.4-16.6-3.6-16.4" stroke="'+(K.plume||'#e9e1cc')+'" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
+  mongol:'<path d="M-3.1-8.4Q-3.4-9.8-2.9-10.3H2Q2.4-9.8 2.1-8.4L.9-9.2H-1.8Z" fill="#6b4a2e" stroke="'+o+'" stroke-width=".45"/><path d="M-2.9-10.3Q-2.7-13.4-.45-15.9Q1.8-13.4 2-10.3Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-15.6Q-1.6-14.8-1.9-13.4M-.45-15.6Q.6-14.6.6-13.2" stroke="#a3282a" stroke-width=".9" fill="none" stroke-linecap="round"/>',
   kabuto:'<path d="M-3.9-9.4-2.9-10.6H2L3.1-9.4 1.2-8.6H-2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".5"/><path d="M-2.9-10.4Q-3-13.7-.45-13.9Q2-13.7 2-10.4Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-2.4-13.3Q-1.6-16.6-.45-14.2Q.7-16.6 1.5-13.3" fill="none" stroke="#e2b847" stroke-width=".85" stroke-linecap="round"/><path d="M-3.6-11.2-5.2-19.4H-8.6L-7.3-12.2Z" fill="currentColor" stroke="#2c2622" stroke-width=".45"/>',
   chinese:'<path d="M-3.2-9.2Q-3.6-8-2.6-7.6L-2.9-10.2ZM2.2-9.2Q2.6-8 1.6-7.6L1.9-10.2Z" fill="#7f8f8c" stroke="'+o+'" stroke-width=".45"/><path d="M-2.9-10.2Q-2.9-13.6-.45-13.8Q2-13.6 2-10.2Z" fill="'+m+'" stroke="'+o+'" stroke-width=".6"/><path d="M-.45-13.8v-1.2" stroke="'+m+'" stroke-width=".7"/><path d="M-.45-15Q1-15.6 1.6-13.6" fill="none" stroke="'+(K.plume||'#c8352e')+'" stroke-width="1.2" stroke-linecap="round"/>'}[K.helm];
  return '<g color="'+colours[p]+'" style="--formation-trim:'+L.tr+'">'
@@ -3038,27 +3044,34 @@ function knightArt(p){const K=KNIGHT_STYLE[cultureOf(p)],L=LOOKS[cultureOf(p)].k
   // nahe Beine mit Hufen
   +'<path d="M-7.3 2.3Q-7.8 4.4-8.1 6.8H-6.7L-6 2.4ZM5.8 2.5 6.8 6.8H8.2L7.4 2.3Z" fill="'+K.coat+'" stroke="'+o+'" stroke-width=".6"/><path d="M-8.2 6.5h1.6M6.7 6.5h1.6" stroke="#1c1712" stroke-width="1"/>'
   // Schabracke in Spielerfarbe mit Kulturborte
-  +'<path d="M-8.6-.6Q-8.4-3.8-4.8-4H4.2Q6.9-3.8 7.5-1.2V2.2L6 3.9 4.6 2.8 3 4.1 1.4 2.8-.2 4.1-1.8 2.8-3.4 4.1-5 2.8-6.6 4.1-8 3Z" fill="currentColor" stroke="'+o+'" stroke-width=".6" stroke-linejoin="round"/>'
+  +(O.barding?'<path d="M-8.6-.6Q-8.4-3.8-4.8-4H4.2Q6.9-3.8 7.5-1.2V2.2L6 3.9 4.6 2.8 3 4.1 1.4 2.8-.2 4.1-1.8 2.8-3.4 4.1-5 2.8-6.6 4.1-8 3Z" fill="currentColor" stroke="'+o+'" stroke-width=".6" stroke-linejoin="round"/>'
   +'<path d="M-8 2.9-6.6 4.1-5 2.8-3.4 4.1-1.8 2.8-.2 4.1 1.4 2.8 3 4.1 4.6 2.8 6 3.9" fill="none" stroke="var(--formation-trim)" stroke-width=".95" stroke-linejoin="round"/><path d="M-3.4-4V-.2H2.4V-4" fill="none" stroke="var(--formation-trim)" stroke-width=".7"/>'
+   :'<path d="M-5-4.3H2.6L3-.3Q-1 .5-5.3-.3Z" fill="currentColor" stroke="'+o+'" stroke-width=".55"/><path d="M-5.2-1.1Q-1 -.3 2.9-1.1" stroke="var(--formation-trim)" stroke-width=".8" fill="none"/><path d="M-3.8-4.5Q-.6-5.9 2-4.5" stroke="#4a3322" stroke-width="1.4" fill="none" stroke-linecap="round"/>'
+    +(O.weapon==='bow'?'<g transform="rotate(-14 -6 -2)"><path d="M-7.6-6.2h2.2v5.6h-2.2Z" fill="#6b4a2e" stroke="'+o+'" stroke-width=".45"/><path d="M-7.1-6.2v-1.6M-6.5-6.2v-1.9M-5.9-6.2v-1.5" stroke="#e8e1cf" stroke-width=".45"/></g>':''))
 
   // Schild seitlich am Sattel aufgehängt, auf der Flanke des Pferdes
   +(K.sh?'<path d="M-2.4-3.6-5.2-2.2M-2.4-3.6-3.2-.4" stroke="#4a3626" stroke-width=".55" fill="none"/><g transform="translate(-2.3 -.5) rotate(-8 -5 0) scale(.64)" style="color:'+L.tr+'"><use href="#shield-'+K.sh+'"/></g>':'')
   // Reiter: Bein, Oberkörper (Rüstung + Waffenrock), Arm, Kopf, Helm
   +'<path d="M-.4-2.6.7 1.7 2.3 2" stroke="#3d3328" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
-  +'<path d="M-2.9-2.4-2.5-8.3Q-.45-9.6 1.6-8.3L2-2.4Z" fill="'+m+'" stroke="'+o+'" stroke-width=".65"/>'
-  +'<path d="M-2.75-5.3H1.85L2-2.4H-2.9Z" fill="currentColor" stroke="'+o+'" stroke-width=".5"/><path d="M-2.7-5.3h4.5" stroke="var(--formation-trim)" stroke-width=".8"/>'
-  +'<path d="M.7-7.3 2.9-5.3" stroke="'+m+'" stroke-width="1.6" stroke-linecap="round"/><circle cx="3.1" cy="-5.1" r=".85" fill="#d1ba95" stroke="'+o+'" stroke-width=".4"/>'
+  +(O.armour==='metal'?'<path d="M-2.9-2.4-2.5-8.3Q-.45-9.6 1.6-8.3L2-2.4Z" fill="'+m+'" stroke="'+o+'" stroke-width=".65"/>'
+   +'<path d="M-2.75-5.3H1.85L2-2.4H-2.9Z" fill="currentColor" stroke="'+o+'" stroke-width=".5"/><path d="M-2.7-5.3h4.5" stroke="var(--formation-trim)" stroke-width=".8"/>'
+   :O.armour==='lamellar'?'<path d="M-2.9-2.4-2.5-8.3Q-.45-9.6 1.6-8.3L2-2.4Z" fill="#7d5d3c" stroke="'+o+'" stroke-width=".65"/><path d="M-2.6-7h4M-2.7-5.6h4.3M-2.8-4.2h4.6" stroke="#4e3826" stroke-width=".4" stroke-dasharray=".7 .35"/><path d="M-2.85-3.1h4.8" stroke="currentColor" stroke-width="1.1"/>'
+   :'<path d="M-3.1-2.2-2.5-8.3Q-.45-9.6 1.6-8.3L2.2-2.2Z" fill="currentColor" stroke="'+o+'" stroke-width=".65"/><path d="M-.45-9V-2.4M-2.9-3.6h4.9" stroke="var(--formation-trim)" stroke-width=".8"/>')
+  +(O.weapon==='bow'?'<path d="M.7-7.4 5.4-8.4" stroke="'+(O.armour==='deel'?'currentColor':m)+'" stroke-width="1.5" stroke-linecap="round"/><path d="M.2-7.6 1.6-8.1" stroke="#d1ba95" stroke-width="1.3" stroke-linecap="round"/><circle cx="5.6" cy="-8.4" r=".8" fill="#d1ba95" stroke="'+o+'" stroke-width=".4"/>'
+   :'<path d="M.7-7.3 2.9-5.3" stroke="'+(O.armour==='metal'?m:O.armour==='lamellar'?'#7d5d3c':'currentColor')+'" stroke-width="1.6" stroke-linecap="round"/><circle cx="3.1" cy="-5.1" r=".85" fill="#d1ba95" stroke="'+o+'" stroke-width=".4"/>')
   +'<circle cx="-.45" cy="-10.2" r="2.35" fill="#d1ba95" stroke="'+o+'" stroke-width=".6"/>'+helm
-  // Lanze mit Wimpel
-  +'<path d="M-3.6 4.3 10.7-17.4" stroke="#513c30" stroke-width="1.55" stroke-linecap="round"/><path d="M-3.2 3.7 10.4-16.9" stroke="#b48b58" stroke-width=".7"/>'
+  // Waffe: Ritterlanze mit Wimpel, mongolische Lanze mit Rosshaar oder Reflexbogen
+  +(O.weapon==='lance'?'<path d="M-3.6 4.3 10.7-17.4" stroke="#513c30" stroke-width="1.55" stroke-linecap="round"/><path d="M-3.2 3.7 10.4-16.9" stroke="#b48b58" stroke-width=".7"/>'
   +'<path d="M10.2-16.7 11.9-20.1 11.6-16.2Z" fill="#dee5dd" stroke="#556163" stroke-width=".45"/>'
   +'<path d="M9.4-15.3 5.6-14.6 7.6-13.7 5.9-12.7 8.6-13.2Z" fill="currentColor" stroke="'+o+'" stroke-width=".45" stroke-linejoin="round"/>'
+  :O.weapon==='mongol-lance'?'<path d="M-2.2 3.6 8.4-17" stroke="#513c30" stroke-width="1.35" stroke-linecap="round"/><path d="M-1.9 3 8.1-16.5" stroke="#a8814f" stroke-width=".6"/><path d="M8-16.4 9.2-20.3 9.4-16Z" fill="#dee5dd" stroke="#556163" stroke-width=".45"/><path d="M7.9-16.1Q6.6-14.4 7.1-12.6Q8.1-14.2 8.9-15.4Z" fill="#a3282a" stroke="'+o+'" stroke-width=".35"/>'
+  :'<path d="M5.7-14.6Q4.6-13.6 5-12.4Q8.4-8.4 5-4.4Q4.6-3.2 5.7-2.2" fill="none" stroke="#4a2f1c" stroke-width="1.05" stroke-linecap="round"/><path d="M5.5-14.3 1.5-8.3 5.5-2.5" fill="none" stroke="#e8e1cf" stroke-width=".3"/><path d="M1.3-8.3H10" stroke="#6b4a2e" stroke-width=".5"/><path d="M10-8.3 9-8.9V-7.7Z" fill="#cfd6cf"/><path d="M1.3-8.3.6-8.9M1.3-8.3.6-7.7" stroke="#b94a3a" stroke-width=".45"/>')
   +'</g>'}
-function unitArt(t,p){if(t==='knight')return knightArt(p);const col=colours[p];
+function unitArt(t,p){if(t==='knight')return knightArt(p);const R=RIDER_STYLE[cultureOf(p)]?.[t];if(R)return riderArt(p,R,{...R,look:t});const col=colours[p];
 
  const L=LOOKS[cultureOf(p)][t];
  return '<g color="'+col+'" style="--formation-trim:'+L.tr+'"><use href="#figure-'+L.fig+'"/>'+(L.sh?'<use href="#shield-'+L.sh+'" style="color:'+L.tr+'"/>':'')+'<g style="color:'+L.tr+'"><use href="#weapon-'+L.wp+'"/></g></g>'}
-function unitIcon(t,p,size=26){return '<svg viewBox="'+(t==='knight'?'-12.5 -21 27 30':'-10 -16 20 24')+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+unitArt(t,p)+'</svg>'}
+function unitIcon(t,p,size=26){return '<svg viewBox="'+(mounted(t,p)?'-12.5 -21 27 30':'-10 -16 20 24')+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+unitArt(t,p)+'</svg>'}
 function showUnitInfo(k,p=viewer(),back=null){
  const u=ustat(k,p),r=x=>Math.round(x*10)/10,values=[['Lebenspunkte',r(u.hp)],['Rüstung',r(u.armor)],['Angriff',r(u.attack)],['Verteidigung',r(u.defense)]];
  const damage=(label,pair)=>values.push([label,r(pair[0])+' + '+r(pair[1])]);
