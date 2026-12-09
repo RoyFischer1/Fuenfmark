@@ -241,7 +241,7 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .troop-info{min-height:29px;padding:2px 4px;font-weight:650;font-size:11px}
 .unit-values{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0}
 .unit-values dd{margin:0;font-weight:650;text-align:right}
-.seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
+.seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.deckleft{font-weight:500;opacity:.75;margin-left:4px}.armyrow .cname{flex:1}.armyrow .cult-i{min-width:30px;padding:3px 7px;margin:0 8px 0 auto}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
@@ -960,9 +960,17 @@ function generateMap(radius,sea=false,shape='hex'){
  const numbers=Array(N).fill(0);let ri=0,oi=0;for(const id of land)numbers[id]=redTiles.has(id)?reds[ri++]:rest[oi++];
  const rare=sample([2,12]),whale=sample([3,11]);
  let veins=0,whales=0,fish=0;
- kinds.forEach((b,id)=>{if(b===GOLD_VEIN)numbers[id]=veins++%2?14-rare:rare;
-  if(b===WHALE)numbers[id]=whales++%2?14-whale:whale;
-  if(b===FISH)numbers[id]=[5,9,4,10][fish++%4]});
+ // Sonderfelder: abwechselnde Zahlen, aber nie dieselbe wie ein Nachbar
+ const pick=(id,opts,k)=>{for(let j=0;j<opts.length;j++){const n=opts[(k+j)%opts.length];if(!tiles[id].adj.some(a=>numbers[a]===n))return n}return opts[k%opts.length]};
+ kinds.forEach((b,id)=>{if(b===GOLD_VEIN)numbers[id]=pick(id,[rare,14-rare],veins++);
+  if(b===WHALE)numbers[id]=pick(id,[whale,14-whale],whales++);
+  if(b===FISH)numbers[id]=pick(id,[5,9,4,10],fish++)});
+ // Gleiche Zahlen dürfen nicht nebeneinander liegen: Konflikte durch Tausch gewöhnlicher Zahlen auflösen.
+ const clash=id=>numbers[id]>0&&tiles[id].adj.some(a=>numbers[a]===numbers[id]),free=land.filter(id=>!redTiles.has(id));
+ for(let k=0;k<400;k++){const bad=free.filter(clash);if(!bad.length)break;const x=sample(bad),y=sample(free);if(x===y)continue;
+  const before=clash(x)+clash(y)+tiles[x].adj.filter(clash).length+tiles[y].adj.filter(clash).length;[numbers[x],numbers[y]]=[numbers[y],numbers[x]];
+  const after=clash(x)+clash(y)+tiles[x].adj.filter(clash).length+tiles[y].adj.filter(clash).length;if(after>before||isRed(numbers[x])&&tiles[x].adj.some(a=>isRed(numbers[a]))||isRed(numbers[y])&&tiles[y].adj.some(a=>isRed(numbers[a])))[numbers[x],numbers[y]]=[numbers[y],numbers[x]]}
+ if(tiles.some(t=>clash(t.id)))continue;
  layout={kinds,numbers}}
  const used=Array(tileNames.length).fill(0),order=tileNames.map(l=>shuffle(l.slice()));
  const tileData=tiles.map(t=>{const b=layout.kinds[t.id],list=order[b],k=used[b]++;return [b,layout.numbers[t.id],list[k%list.length]+(k>=list.length?' '+(Math.floor(k/list.length)+1):'')]});
@@ -2399,13 +2407,14 @@ function shipDialog(from){
  const foeHere=canLand&&(foreignArmy(from,ship.p)||(s.homes[from]&&s.homes[from].p!==ship.p&&!(s.armies[from]?.p===ship.p)));
  const hold='<p class="section-help">Rumpf '+hullPct+' %'+(hullPct<100?' · wird im eigenen Hafen am Zugende ausgebessert':'')+'<br>An Bord: '+(cargo.length?countText(countBy(cargo)):'niemand')+' ('+cargo.length+' / '+SHIP_CARGO+')</p>';
  dialog('Schiff · '+at.name,'<p>'+esc(who(ship.p))+' · '+status+'</p>'
-  +(war()?hold:'')+(canLand?'<div class="links"><button class="action" id="shipLand">'+(foeHere?'Landen und angreifen':'Truppen an Land')+'</button></div>':'')
+  +(war()?hold+(cargo.length?'<div class="links" style="margin:-4px 0 8px">'+UNIT_ORDER.filter(k=>cargo.some(u=>u.t===k)).map(k=>'<button type="button" class="minor" data-uinfo="'+k+'">ⓘ '+unitName(k,ship.p)+'</button>').join('')+'</div>':''):'')+(canLand?'<div class="links"><button class="action" id="shipLand">'+(foeHere?'Landen und angreifen':'Truppen an Land')+'</button></div>':'')
   +(turn&&ship.lock===s.turn?'<p>Die Ankeraktion ist abgeschlossen. Das Schiff ist im nächsten Zug wieder einsatzbereit.</p>':'')
   +(ready?'<div class="links">'
    +(ship.anchored?'<button class="minor" id="shipFound" '+(shipFoundations(from,ship).length?'':'disabled')+'>Siedlung gründen</button>'
     :'<button class="action" id="shipMove" '+(shipMoves(from,ship).size?'':'disabled')+'>Segeln</button>')
    +'<button class="minor" id="shipAnchor" title="Beendet die Aktionen dieses Schiffs für den Zug">'+(ship.anchored?'Anker lichten':'Ankern')+'</button></div>':''),false,'naval');
  if(el('shipMove'))el('shipMove').onclick=()=>chooseNaval('shipMove',from);
+ el('dBody').querySelectorAll('[data-uinfo]').forEach(b=>b.onclick=()=>showUnitInfo(b.dataset.uinfo,ship.p,()=>shipDialog(from)));
  if(el('shipLand'))el('shipLand').onclick=()=>{if(command({type:'shipLand',from}))closeDialog()};
  if(el('shipFound'))el('shipFound').onclick=()=>chooseNaval('shipFound',from);
  if(el('shipAnchor'))el('shipAnchor').onclick=()=>anchorShip(from,ship);
@@ -3039,18 +3048,20 @@ function unitArt(t,p){if(t==='knight')return knightArt(p);const col=colours[p];
  const L=LOOKS[cultureOf(p)][t];
  return '<g color="'+col+'" style="--formation-trim:'+L.tr+'"><use href="#figure-'+L.fig+'"/>'+(L.sh?'<use href="#shield-'+L.sh+'" style="color:'+L.tr+'"/>':'')+'<g style="color:'+L.tr+'"><use href="#weapon-'+L.wp+'"/></g></g>'}
 function unitIcon(t,p,size=26){return '<svg viewBox="'+(t==='knight'?'-12.5 -21 27 30':'-10 -16 20 24')+'" width="'+size+'" height="'+size+'" aria-hidden="true">'+unitArt(t,p)+'</svg>'}
-function showUnitInfo(k){
- const u=UNIT[k],values=[['Lebenspunkte',u.hp],['Rüstung',u.armor],['Angriff',u.attack],['Verteidigung',u.defense]];
- const damage=(label,pair)=>values.push([label,pair[0]+' + '+pair[1]]);
+function showUnitInfo(k,p=viewer(),back=null){
+ const u=ustat(k,p),r=x=>Math.round(x*10)/10,values=[['Lebenspunkte',r(u.hp)],['Rüstung',r(u.armor)],['Angriff',r(u.attack)],['Verteidigung',r(u.defense)]];
+ const damage=(label,pair)=>values.push([label,r(pair[0])+' + '+r(pair[1])]);
  if(u.shot)damage('Fernkampfschaden',u.shot);
  else{damage('Nahkampfschaden',u.damage);damage('Ansturmbonus',u.charge)}
  const info={spear:'Der Schildwall und der Abwehrstoss helfen in der Verteidigung. Speerknechte halten den Ansturm von Rittern auf.',
   foot:'Fussknechte kämpfen an vorderster Linie und erhalten im ersten Angriff einen Ansturmbonus.',
   bow:'Bogenschützen schiessen in jeder Kampfrunde auf Gegner an derselben Weggabelung.',
   knight:'Ein Ritter wird durch eine Ritterkarte aufgestellt.'}[k];
- dialog(u.one,'<p>'+(u.cost?'Rekrutierung für zwei Figuren: '+costText(u.cost):'Aufstellung über eine Ritterkarte')+'</p>'
+ const cost=k==='knight'?null:unitCost(k,p);
+ dialog(unitName(k,p,true),(cultOn()?'<p class="section-help"><i class="flag" style="--flag:'+colours[p]+'"></i>'+CULTURE_NAME[cultureOf(p)]+' · Werte mit Kulturbonus</p>':'')+'<p>'+(cost?'Rekrutierung für zwei Figuren: '+costText(cost):'Aufstellung über eine Ritterkarte')+'</p>'
   +'<dl class="unit-values">'+values.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join('')+'</dl>'
-  +'<p class="section-help">Die zweite Zahl beim Schaden oder Ansturmbonus ist der rüstungsdurchdringende Anteil.</p><p>'+info+'</p>');
+  +'<p class="section-help">Die zweite Zahl beim Schaden oder Ansturmbonus ist der rüstungsdurchdringende Anteil.</p><p>'+info+'</p>'+(back?'<div class="links"><button class="primary" id="unitBack">Zurück</button></div>':''),false,back?'army':'');
+ if(back)el('unitBack').onclick=back;
 }
 function renderTroops(p,own,ready){
  el('troops').innerHTML=war()?'<div class="troophead"><span class="smallcap">Truppen · Käufe je 2 Figuren</span><small>'+(own?unitCount(p):0)+' / '+unitCap(p)+'</small></div><div class="builds troops">'
@@ -3114,14 +3125,14 @@ function openArmy(v){const a=s.armies[v];if(!a)return;const p=viewer(),mine=a.p=
  for(const t of UNIT_ORDER)ready[t]=a.units.filter(u=>u.t===t&&u.mv!==s.turn).length;
  if(!armyDraft||armyDraft.v!==v)armyDraft={v,sel:{...ready}};
  const row=t=>{const list=a.units.filter(u=>u.t===t),hp=Math.round(100*list.reduce((n,u)=>n+u.hp/hpMax(t),0)/list.length),sel=armyDraft.sel[t]||0;
- return '<div class="crow armyrow"><span class="cname">'+unitIcon(t,a.p,30)+'<span><b>'+list.length+' '+unitName(t,a.p,list.length===1)+'</b><small>Stärke '+hp+' % · '+(ready[t]?ready[t]+' bereit':'diese Runde schon bewegt')+'</small></span></span>'
+ return '<div class="crow armyrow"><span class="cname">'+unitIcon(t,a.p,30)+'<span><b>'+list.length+' '+unitName(t,a.p,list.length===1)+'</b><small>Stärke '+hp+' % · '+(ready[t]?ready[t]+' bereit':'diese Runde schon bewegt')+'</small></span><button type="button" class="minor cult-i" data-uinfo="'+t+'" aria-label="Werte: '+unitName(t,a.p,true)+'">ⓘ</button></span>'
  +(mine?'<span class="stepper"><button data-as="'+t+',-1" '+(sel?'':'disabled')+'>−</button><b>'+sel+'</b><button data-as="'+t+',1" '+(sel<ready[t]?'':'disabled')+'>+</button></span>':'')+'</div>'};
  const occ=occupier(v)!=null,total0=Object.values(armyDraft.sel).reduce((n,x)=>n+x,0),targets=roadNeighbours(v).length;
  dialog('Armee bei '+vertexName(v),'<p class="section-help"><i class="flag" style="--flag:'+colours[a.p]+'"></i>'+esc(who(a.p))+' · '+CULTURE_NAME[cultureOf(a.p)]+(occ?' · besetzt '+(s.homes[v].level===2?'die Stadt':'die Siedlung')+' von '+esc(who(s.homes[v].p)):'')+'</p>'
  +UNIT_ORDER.filter(t=>c[t]).map(row).join('')
  +(mine?'<p class="section-help" style="margin-top:10px">Wähle aus, wer marschiert. Jede Einheit zieht pro Runde höchstens eine Strasse weit. Triffst du auf fremde Truppen oder ein fremdes Haus, wird sofort gekämpft. Bogenschützen schiessen nur auf Gegner an derselben Weggabelung und weichen nie zurück.</p><div class="links"><button class="minor" id="selAll">Alle bereit</button><button class="minor" id="selNone">Keine</button><button class="action" id="doMarch" '+(total0&&targets?'':'disabled')+'>Ziel wählen ('+total0+')</button>'+(seafaring()&&war()&&shoreBows(v,p).length?'<button class="minor" id="doVolley">Schiff beschiessen ('+shoreBows(v,p).length+' Bogen)</button>':'')+(seafaring()&&boardTargets(v,p).length?'<button class="minor" id="doBoard" '+(total0&&boardTargets(v,p).some(w=>cargoOf(s.fleet[w]).length+total0<=SHIP_CARGO)?'':'disabled')+' title="Höchstens '+SHIP_CARGO+' Einheiten pro Schiff">An Bord gehen ('+total0+')</button>':'')+'</div>'
  :'<p class="section-help" style="margin-top:10px">'+(a.p===p?'Bewegen kannst du deine Truppen in deinem Zug, nach dem Würfeln.':'Fremde Truppen. Angreifen kannst du sie, indem du eine eigene Armee hierhin marschieren lässt.')+'</p>'),false,'army');
- const body=el('dBody');body.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.as.split(',');armyDraft.sel[t]=Math.max(0,Math.min(ready[t],(armyDraft.sel[t]||0)+(+d)));openArmy(v)});
+ const body=el('dBody');body.querySelectorAll('[data-uinfo]').forEach(b=>b.onclick=()=>showUnitInfo(b.dataset.uinfo,a.p,()=>openArmy(v)));body.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const [t,d]=b.dataset.as.split(',');armyDraft.sel[t]=Math.max(0,Math.min(ready[t],(armyDraft.sel[t]||0)+(+d)));openArmy(v)});
  if(el('selAll'))el('selAll').onclick=()=>{armyDraft.sel={...ready};openArmy(v)};if(el('selNone'))el('selNone').onclick=()=>{armyDraft.sel={};openArmy(v)};
  if(el('doMarch'))el('doMarch').onclick=()=>{marchSel={from:v,sel:{...armyDraft.sel}};mode='march';closeDialog();setPanel(false);drawMap();panel()};
  if(el('doVolley'))el('doVolley').onclick=()=>{if(command({type:'shoreVolley',from:v})){armyDraft=null;closeDialog()}};
@@ -3444,7 +3455,7 @@ function panel(){
  if(cultOn()){const sp=own&&active&&phase==='action'&&!s.trade?markSpots(p):[],m=markOf(p);el('builds').insertAdjacentHTML('beforeend','<button class="build" id="buildMark" '+(sp.length&&enough(s.bags[p],MARK_COST)?'':'disabled')+' title="'+esc(CULT_INFO[cultureOf(p)].mark)+'">'+mini('chapel','0 0 40 40')+(m!=null?MARK_NAME[cultureOf(p)]+' ✓':'Wahrzeichen')+priceIcons(MARK_COST)+'</button><button class="minor troop-info" id="cultInfo">ⓘ '+CULTURE_NAME[cultureOf(p)]+'</button>')}
  renderTroops(p,own,active&&!s.trade&&phase==='action');
  renderNavalPanel(p,own,active);
- el('cards').innerHTML='Karten'+priceIcons(recipes.card);
+ el('cards').innerHTML='Karten <small class="deckleft" title="Karten im Stapel">'+(s.deck.length?s.deck.length+' im Stapel':'Stapel leer')+'</small>'+priceIcons(recipes.card);
  if(s.cfg.guild)el('guild').innerHTML='Zunft'+priceIcons(orderCosts[s.order%5]);
  el('guild').hidden=!s.cfg.guild;el('guild').disabled=!(active&&phase==='action'&&!s.trade&&!s.commissioned&&enough(s.bags[s.p],orderCosts[s.order%5]));el('cards').disabled=!own;el('trade').disabled=!own;
  el('roster').innerHTML='<p class="section-help">Zugreihenfolge: '+SEQ().map(q=>esc(who(q))).join(' → ')+'</p>'+SEQ().map(i=>[s.cfg.seats[i],i]).map(([h,i])=>'<div class="seatline"><span><i class="flag" style="--flag:'+colours[i]+'"></i>'+esc(h.name)+(h.ai?' · KI':'')+'</span><span class="seatcards">'+handCount(i)+' Rohstoffe · '+devCount(i)+' Karten <b>'+points(i,p===i||phase==='won')+' SP</b></span></div>').join('')+'<p class="section-help">Entwicklungskarten im Stapel · '+s.deck.length+'</p>';
@@ -3454,7 +3465,7 @@ function panel(){
 }
 el('openStats').onclick=()=>statsDialog();
 el('hudBtn').onclick=()=>{if(s.phase==='won'){statsDialog('over');return}if(s.trade){tradeDialog();return}if(mode){mode=null;marchSel=null;drawMap();panel();return}if(canAct()){if(s.phase==='roll'){command({type:'roll'});return}if(s.phase==='action'){command({type:'end'});return}if(s.phase==='free'){command({type:'skip'});return}if(s.phase==='victim'){victimDialog();return}if(s.phase==='discard'){discardDialog();return}}setPanel(el('panel').classList.contains('hidden'))};
-el('troops').onclick=e=>{const info=e.target.closest('[data-unit-info]');if(info){showUnitInfo(info.dataset.unitInfo);return}const b=e.target.closest('[data-recruit]');if(b&&!b.disabled){mode='recruit:'+b.dataset.recruit;selected=null;setPanel(false);drawMap();panel()}};
+el('troops').onclick=e=>{const info=e.target.closest('[data-unit-info]');if(info){showUnitInfo(info.dataset.unitInfo,s.p);return}const b=e.target.closest('[data-recruit]');if(b&&!b.disabled){mode='recruit:'+b.dataset.recruit;selected=null;setPanel(false);drawMap();panel()}};
 el('builds').onclick=e=>{if(e.target.closest('#cultInfo')){cultureDialog(cultureOf(viewer()));return}if(e.target.closest('#buildMark')&&!e.target.closest('#buildMark').disabled){markDialog();return}const b=e.target.closest('[data-build]');if(b&&!b.disabled){mode=b.dataset.build;selected=null;setPanel(false);drawMap();panel()}};
 el('buildModeToggle').checked=directBuild;
 el('buildModeToggle').onchange=e=>{
