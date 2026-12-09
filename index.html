@@ -927,12 +927,19 @@ function seaLayout(){
  const kinds=new Map(water.map(id=>[id,WATER]));
  for(const basin of basins)kinds.set(sample(basin.filter(id=>!berths.includes(id))),FISH);
  const open=shuffle(water.filter(id=>!berths.includes(id)&&kinds.get(id)===WATER));
- const whales=size<=24?1:sample([1,2]);
+ const whales=size>=55?sample([1,2]):1;
  open.splice(0,whales).forEach(id=>kinds.set(id,WHALE));
- open.forEach((id,i)=>{if(i%2===1)kinds.set(id,FISH)});
+ // Wenig zusätzlicher Fisch: höchstens 2 (klein), 3 (gross) bzw. 5 (sehr gross) Fischgründe insgesamt.
+ const fishMax=size<=24?2:size<55?3:5;let fishNow=[...kinds.values()].filter(b=>b===FISH).length;
+ open.forEach((id,i)=>{if(i%3===1&&fishNow<fishMax){kinds.set(id,FISH);fishNow++}});
  const goods=shuffle([...names.keys()]),routes=berths.map((id,i)=>({t:id,v:tradingCorner(tiles[id]),r:goods[i]}));
  return {water:kinds,routes};
 }
+// Ausgeglichene Landschaften: Anteile wie im Klassiker (4 Holz, 3 Lehm, 4 Wolle, 4 Getreide, 3 Erz auf 18 Felder),
+// auf jede Kartengrösse hochgerechnet. Kein Rohstoff hat mehr als ein Feld Abweichung von seinem Anteil.
+function balancedLand(n){const w=[4,3,4,4,3],exact=w.map(x=>x*n/18),cnt=exact.map(Math.floor);let rest=n-cnt.reduce((a,b)=>a+b,0);
+ const order=shuffle([0,1,2,3,4]).sort((i,j)=>(exact[j]-cnt[j])-(exact[i]-cnt[i]));for(const i of order){if(rest<=0)break;cnt[i]++;rest--}
+ return cnt.flatMap((c,i)=>Array(c).fill(i))}
 // Zufällige Insel: Landschaften und Zahlen werden gemischt, zwei rote Zahlen (6/8) grenzen nie aneinander.
 function generateMap(radius,sea=false,shape='hex'){
  buildGeometry(radius,shape);
@@ -943,8 +950,8 @@ function generateMap(radius,sea=false,shape='hex'){
  let layout=null;
  for(let attempt=0;attempt<5000&&!layout;attempt++){
  const gold=sea?(radius>=4?3:radius===3?2:1):(radius>=4?3:radius===3?2:0);
- const ordinary=N-deserts-water.size-gold,minimum=sea?[0,0,1,1,2,2,3,3,4,4]:[];
- const ground=shuffle([...minimum,...fill(pool,ordinary-minimum.length),...Array(deserts).fill(5),...Array(gold).fill(GOLD_VEIN)]);
+ const ordinary=N-deserts-water.size-gold;
+ const ground=shuffle([...balancedLand(ordinary),...Array(deserts).fill(5),...Array(gold).fill(GOLD_VEIN)]);
  const kinds=tiles.map(t=>water.has(t.id)?water.get(t.id):ground.pop());
  const land=tiles.map(t=>t.id).filter(id=>kinds[id]<5),nums=fill(numPool,land.length);
  const reds=shuffle(nums.filter(isRed)),rest=shuffle(nums.filter(n=>!isRed(n))),redTiles=new Set();
