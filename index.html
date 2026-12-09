@@ -241,7 +241,7 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .troop-info{min-height:29px;padding:2px 4px;font-weight:650;font-size:11px}
 .unit-values{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0}
 .unit-values dd{margin:0;font-weight:650;text-align:right}
-.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
+.seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
@@ -2635,9 +2635,18 @@ function portAt(v){for(const pt of s.map.ports){const e=edges[pt.e];if(e.a===v||
 function production(p){const r=stockBag();for(const [v,h] of Object.entries(s.homes)){if(h.p!==p)continue;for(const id of vertices[v].ts){const t=tiles[id],i=landResource(t);if(i!=null&&id!==s.bandit)r[i]+=PIPS(t.n)*h.level}}return r}
 function priority(v){return vertices[v].ts.reduce((n,id)=>n+PIPS(tiles[id].n),0)}
 // Wert eines Bauplatzes für Spieler p: Würfelchancen, Seltenheit, Vielfalt, fehlende Rohstoffe und passende Häfen.
-function spotValue(v,p){const sc=scarcity(),have=production(p),kinds=new Set();let val=0;
- for(const id of vertices[v].ts){const t=tiles[id],i=landResource(t);if(i==null)continue;const pip=PIPS(t.n);if(!pip)continue;kinds.add(i);val+=pip*(i===GOLD?1.15:.7+.5*sc[i])*(have[i]<2?1.35:1)*(id===s.bandit?.5:1)}
- val+=kinds.size*1.4;if(isCul(p,'persia')&&vertices[v].ts.some(id=>tiles[id].b===5))val+=3.5;if(isCul(p,'japan')&&vertices[v].ts.some(id=>tiles[id].b===FISH||tiles[id].b===WHALE))val+=1.2;const pt=portAt(v);if(pt){if(pt.r<0)val+=1.6;else{const own=have[pt.r]+vertices[v].ts.filter(id=>tiles[id].b===pt.r).reduce((n,id)=>n+PIPS(tiles[id].n),0);val+=Math.min(4,own*.45)}}return val}
+// KI-Profil je Kultur: welche Rohstoffe besonders wertvoll sind, wie gerne Häfen, Truppenwahl und Angriffslust.
+const AI_CULT={french:{units:['foot','spear','bow'],aggr:1,cards:1.6},english:{res:{3:1.3,0:.75},units:['bow','spear','foot'],aggr:.85,mark:.85},
+ german:{res:{4:1.35},port:1.7,units:['foot','spear','bow'],aggr:1,mark:.95},norse:{res:{0:1.1},units:['foot','spear','bow'],aggr:1.25},
+ persia:{res:{1:1.1,3:1.1,4:1.1},units:['bow','foot','spear'],aggr:1.05,cards:1.3,city:.7},byz:{res:{5:1.5},units:['foot','spear','bow'],aggr:1,mark:1},
+ rus:{res:{0:1.3},units:['spear','foot','bow'],aggr:.85,village:1},steppe:{res:{2:1.3},units:['foot','bow','spear'],aggr:1.2},
+ italy:{port:1.6,units:['bow','spear','foot'],aggr:.95,mark:.95},japan:{units:['foot','spear','bow'],aggr:1.1,mark:.9},china:{res:{3:1.3},units:['spear','bow','foot'],aggr:.85,city:1.05}};
+const AIW={city:1.3};
+const aiCult=p=>cultOn()?AI_CULT[cultureOf(p)]||{}:{};
+const goalCost=(g,p)=>g==='city'?cityCost(p):recipes[g];
+function spotValue(v,p){const sc=scarcity(),have=production(p),kinds=new Set(),prof=aiCult(p),cc=cultOn()?cityCost(p):null;let val=0;
+ for(const id of vertices[v].ts){const t=tiles[id],i=landResource(t);if(i==null)continue;const pip=PIPS(t.n);if(!pip)continue;kinds.add(i);val+=pip*(i===GOLD?1.15:.7+.5*sc[i])*(have[i]<2?1.35:1)*(id===s.bandit?.5:1)*(prof.res?.[i]??1)*(cc&&cc[i]>0?1.08:1)}
+ val+=kinds.size*1.4;if(isCul(p,'persia')&&vertices[v].ts.some(id=>tiles[id].b===5))val+=Object.entries(s.homes).some(([w,h])=>h.p===p&&vertices[+w].ts.some(id=>tiles[id].b===5))?2.5:6;if(isCul(p,'japan')&&vertices[v].ts.some(id=>tiles[id].b===FISH||tiles[id].b===WHALE))val+=1.2;const pt=portAt(v);if(pt){const k=prof.port||1;if(pt.r<0)val+=1.6*k;else{const own=have[pt.r]+vertices[v].ts.filter(id=>tiles[id].b===pt.r).reduce((n,id)=>n+PIPS(tiles[id].n),0);val+=Math.min(4*k,own*.45*k)}}return val}
 // Freie Bauplätze in Reichweite (über freie Kanten), mit Anzahl benötigter Strassen.
 function reachSpots(p,start,maxD=3){const seen=new Map([[start,0]]),queue=[start],out=[];
  while(queue.length){const v=queue.shift(),d=seen.get(v);const h=s.homes[v];if(h&&h.p!==p&&d>0)continue;
@@ -2648,21 +2657,21 @@ function aiBuild(k){const list=candidates(k);if(!list.length)return null;const p
  // Strasse in Richtung des besten erreichbaren Bauplatzes; kleiner Bonus für die längste Handelsstrasse.
  choice=best(list,e=>{const ends=[e.a,e.b],far=ends.find(v=>!roadEnd(v))??(s.phase==='road'?ends.find(v=>v!==s.anchor):e.b);let val=0;
  for(const [v,d] of reachSpots(p,far,2))val=Math.max(val,spotValue(v,p)/(1+d*.9));return val+Math.random()*.2})}
- else if(k==='city')choice=best(list,v=>priority(v.id)+(seafaring()&&v.ts.some(id=>waterTile(tiles[id]))?3:0)+Math.random()*.1);
+ else if(k==='city'){const sc=scarcity(),prof=aiCult(p);choice=best(list,v=>v.ts.reduce((n,id)=>{const t=tiles[id],i=landResource(t);return i==null||id===s.bandit?n:n+PIPS(t.n)*(i===GOLD?1.2:.75+.4*sc[i])*(prof.res?.[i]??1)*(i===3||i===4?1.1:1)},0)+(isCul(p,'persia')&&v.ts.some(id=>tiles[id].b===5)?5:0)+(seafaring()&&v.ts.some(id=>waterTile(tiles[id]))?3:0)+Math.random()*.1)}
  else choice=best(list,v=>spotValue(v.id,p)+(seafaring()&&v.ts.some(id=>waterTile(tiles[id]))?1.4:0)+Math.random()*.1);
  return {type:'build',k,id:choice.id}}
 const missing=(hand,need)=>need.reduce((n,x,i)=>n+Math.max(0,x-hand[i]),0);
 // Was will die KI als Nächstes bauen? Stadt vor Siedlung vor Karte vor Strasse, je nachdem, was am nächsten liegt.
-function aiGoal(p){const hand=s.bags[p],opts=[];
- if(used('city',p)<limitFor('city',p)&&canCity(p)&&Object.values(s.homes).some(h=>h.p===p&&h.level===1))opts.push(['city',.9]);
+function aiGoal(p){const hand=s.bags[p],opts=[],prof=aiCult(p),vil=Object.values(s.homes).filter(h=>h.p===p&&h.level===1).length;
+ if(used('city',p)<limitFor('city',p)&&canCity(p)&&vil>0)opts.push(['city',(prof.city||1)*AIW.city]);
  const villageSpots=used('village',p)<limitFor('village',p)&&vertices.some(v=>!s.homes[v.id]&&v.es.every(i=>!s.homes[other(edges[i],v.id)])&&v.es.some(i=>s.roads[i]===p));
- if(villageSpots)opts.push(['village',.8]);
- if(s.deck.length)opts.push(['card',.1]);
- if(markSpots(p).length)opts.push(['landmark',.75]);
+ if(villageSpots)opts.push(['village',prof.village&&!canCity(p)?1:.8]);
+ if(s.deck.length)opts.push(['card',.1*(prof.cards||1)]);
+ if(markSpots(p).length)opts.push(['landmark',prof.mark||.75]);
  if(!villageSpots&&used('road',p)<limits.road)opts.push(['road',.3]);
- if(!opts.length)return null;return best(opts,([k,w])=>w-missing(hand,recipes[k]))[0]}
+ if(!opts.length)return null;return best(opts,([k,w])=>w-missing(hand,goalCost(k,p)))[0]}
 const handValue=(v,arr,need)=>v.reduce((n,x,i)=>n+x*((arr[i]===0?2:arr[i]===1?1.5:1)+(need&&need[i]>arr[i]?1.2:0)),0);
-function aiAccepts(q,give,want){const b=s.bags[q];if(!enough(b,want))return false;const g=aiGoal(q),need=g?recipes[g]:bag();
+function aiAccepts(q,give,want){const b=s.bags[q];if(!enough(b,want))return false;const g=aiGoal(q),need=g?goalCost(g,q):bag();
  const after=b.map((x,i)=>x-(want[i]||0)+(give[i]||0));return missing(after,need)<missing(b,need)||handValue(give,b,need)>=handValue(want,b.map((x,i)=>x-(want[i]||0)),need)+.3}
 function leader(){let m=-1,who=-1;for(let q=0;q<s.count;q++){const pts=points(q,false);if(pts>m){m=pts;who=q}}return who}
 // KI zur See: Truppen verladen, Ziele an fremden Küsten anlaufen, schwächere Schiffe stellen.
@@ -2731,7 +2740,7 @@ function aiMove(){
  const q=s.cfg.seats.findIndex((h,i)=>h.ai&&i!==o.from&&!o.res[i]);
  if(q>=0){const near=buildEnd()?homesBuilt(o.from)>=HOMES_ALL-1&&points(o.from,false)>=Math.max(...s.cfg.seats.map((_,q)=>q===o.from?0:points(q,false))):points(o.from,false)>=goal()-2;if(!near&&!sakoku(q)&&aiAccepts(q,o.give,o.want))return [q,{type:'respond',yes:true}];
  // Gegenangebot: dieselben Waren, dazu eine Einheit von dem, was der KI für ihr Ziel fehlt.
- if(!near&&enough(s.bags[q],o.want)&&Math.random()<.75){const g=aiGoal(q),need=g?recipes[g]:bag(),give=o.want.slice(),want=o.give.slice(),b=s.bags[q];
+ if(!near&&enough(s.bags[q],o.want)&&Math.random()<.75){const g=aiGoal(q),need=g?goalCost(g,q):bag(),give=o.want.slice(),want=o.give.slice(),b=s.bags[q];
  const r=[0,1,2,3,4].filter(i=>!give[i]&&s.bags[o.from][i]>want[i]).sort((i,j)=>(need[j]-b[j])-(need[i]-b[i])||b[i]-b[j])[0];if(r!=null){want[r]++;return [q,{type:'counter',give,want}]}}
  return [q,{type:'respond',yes:false}]}
  if(!seatAI(o.from)||!s.cfg.seats.every((h,i)=>i===o.from||o.res[i]))return null;const ids=Object.keys(o.res).map(Number);
@@ -2739,7 +2748,7 @@ function aiMove(){
  const c=ids.find(i=>{const r=o.res[i];return r.st==='counter'&&aiAccepts(o.from,r.give,r.want)});if(c!=null)return [o.from,{type:'deal',id:c}];
  return [o.from,{type:'close'}]}
  if(!seatAI(p))return null;let a;
- const g=aiGoal(p),need=g?recipes[g]:bag();
+ const g=aiGoal(p),need=g?goalCost(g,p):bag();
  if(['road','village','free'].includes(s.phase))a=aiBuild(s.phase==='free'?'road':s.phase)||{type:'skip'};
  else if(s.phase==='roll'){
  // Ritter vor dem Wurf, wenn die Banditen auf eigenem Ertrag sitzen.
@@ -2762,7 +2771,7 @@ function aiMove(){
  if(!a&&hand[GOLD]>0&&g){const want=need.findIndex((n,i)=>n>hand[i]&&s.bank[i]>0);if(want>=0)a={type:'bank',i:GOLD,j:want}}
  if(!a)a=aiNavy(p);
  if(!a&&enough(hand,recipes.road)&&(g==='road'||(!candidates('village').length&&used('road',p)<limits.road&&(missing(hand,recipes.village)>2||g!=='village'))))a=aiBuild('road');
- if(!a&&s.deck.length&&enough(hand,recipes.card)&&(g==='card'||g==='road'||missing(hand,need)>2||total(hand)>7))a={type:'buy'};
+ if(!a&&s.deck.length&&enough(hand,recipes.card)&&(g==='card'||g==='road'||missing(hand,need)>((aiCult(p).cards||1)>1.2?1:2)||total(hand)>7))a={type:'buy'};
  // Bank und Häfen gezielt: Überschuss gegen das, was für das Ziel fehlt.
  if(!a&&g){const want=[0,1,2,3,4].filter(i=>need[i]>hand[i]&&s.bank[i]>0).sort((i,j)=>(need[j]-hand[j])-(need[i]-hand[i]))[0];
  if(want!=null){const give=[0,1,2,3,4].filter(i=>i!==want&&hand[i]-need[i]>=rate(p,i)).sort((i,j)=>rate(p,i)-rate(p,j)||(hand[j]-need[j])-(hand[i]-need[i]))[0];if(give!=null)a={type:'bank',i:give,j:want}}}
@@ -2934,10 +2943,10 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  // 2) Angreifen, wenn klar überlegen
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(!ready.length)continue;const pow=attackPower(ready);
  for(const w of roadNeighbours(+v)){const hostile=foreignArmy(w,p)||(s.homes[w]&&s.homes[w].p!==p&&occupier(w)!==p);if(!hostile)continue;
- if(pow>defenceAt(w,p)*1.05){const sel=countBy(ready);return {type:'march',from:+v,to:w,sel}}}}
+ if(pow>defenceAt(w,p)*1.05/(aiCult(p).aggr||1)){const sel=countBy(ready);return {type:'march',from:+v,to:w,sel}}}}
  // 3) Vorrücken Richtung schwächstes erreichbares Ziel (mit genug Truppen)
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(ready.length<3)continue;const home=s.homes[v];
- const st=pathStep(p,+v,w=>s.homes[w]&&s.homes[w].p!==p&&occupier(w)!==p&&attackPower(ready)>defenceAt(w,p)*.85);
+ const st=pathStep(p,+v,w=>s.homes[w]&&s.homes[w].p!==p&&occupier(w)!==p&&attackPower(ready)>defenceAt(w,p)*.85/(aiCult(p).aggr||1));
  if(st&&!foreignArmy(st.step,p)&&!(s.homes[st.step]&&s.homes[st.step].p!==p)){const sel=countBy(ready);return {type:'march',from:+v,to:st.step,sel}}}
  // 3b) Sammeln: kleinere Trupps ziehen zur stärksten eigenen Armee, damit gemeinsam angegriffen werden kann
  if(mine.length>1){const main=best(mine,([v,a])=>armyPower(a.units));
@@ -2950,9 +2959,9 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  if(idle&&enough(hand,recipes.road)&&candidates('road').length){const dist=enemyDistance(p);const e=best(candidates('road'),e=>-Math.min(dist[e.a]??99,dist[e.b]??99)+Math.random()*.1);if(e)return {type:'build',k:'road',id:e.id}}
  // 5) Rekrutieren, wenn Rohstoffe übrig sind
  const total0=total(hand),need=(()=>{const g=aiGoal(p);return g?recipes[g]:bag()})();
- if(unitCount(p)+2<=UNIT_CAP&&(unitCount(p)<14&&total0>=6||unitCount(p)<4&&Math.random()<.35)){
+ const aggr=aiCult(p).aggr||1;if(unitCount(p)+2<=UNIT_CAP&&(unitCount(p)<Math.round(14*aggr)&&total0>=6||unitCount(p)<4&&Math.random()<.35)){
  const spots=recruitSpots(p);if(spots.length){const front=best(spots,v=>{const d=pathStep(p,v.id,w=>s.homes[w]&&s.homes[w].p!==p,8);return (s.homes[v.id]?.p===p?2:0)+(d?3:0)+Math.random()});
- const mine=Object.values(s.armies).filter(x=>x.p===p),fe=mine.reduce((n,x)=>n+x.units.filter(u=>u.t==='foot').length,0),bw=mine.reduce((n,x)=>n+x.units.filter(u=>u.t==='bow').length,0),uc=unitCount(p),order=uc<4?['spear','foot','bow']:bw<uc/4?['bow','foot','spear']:fe<uc/2?['foot','spear','bow']:['foot','spear','bow'].sort(()=>Math.random()-.5);
+ const mine=Object.values(s.armies).filter(x=>x.p===p),fe=mine.reduce((n,x)=>n+x.units.filter(u=>u.t==='foot').length,0),bw=mine.reduce((n,x)=>n+x.units.filter(u=>u.t==='bow').length,0),uc=unitCount(p),pref=aiCult(p).units,order=uc<4?['spear','foot','bow']:bw<uc/4?['bow','foot','spear']:fe<uc/2?['foot','spear','bow']:['foot','spear','bow'].sort(()=>Math.random()-.5);
  for(const k of order){const uc=unitCost(k,p),after=hand.map((x,i)=>x-(uc[i]||0));if(after.every(x=>x>=0)&&(total0>=7||missing(after,need)<=missing(hand,need)))return {type:'recruit',k,id:front.id}}}}
  return null}
 // Abstand jeder Ecke zum nächsten fremden Haus (über alle Kanten, für den Strassenbau Richtung Gegner).
@@ -3752,29 +3761,38 @@ function admit(cur,conn){let seat=null;
  if(seat==null){if(m.type!=='hello')return;
  if(m.build!==BUILD){sendTo(conn,{type:'reject',reason:'version'});setTimeout(()=>conn.close(),600);return}
  const p=pickSeat(cur,String(m.token||''),String(m.nonce||''));if(p<0){sendTo(conn,{type:'reject',reason:'full'});setTimeout(()=>conn.close(),600);return}
- seat=p;cur.tokens[p]=String(m.token||'');if(m.nonce)(cur.nonces=cur.nonces||{})[p]=String(m.nonce);const name=String(m.name||'').trim().slice(0,24);if(name&&!cur.active)cur.cfg.seats[p].name=name;
+ seat=p;cur.tokens[p]=String(m.token||'');if(m.nonce)(cur.nonces=cur.nonces||{})[p]=String(m.nonce);const name=String(m.name||'').trim().slice(0,24);if(name&&!cur.active)cur.cfg.seats[p].name=name;if(!cur.active&&!claimPack(cur,p,m.pk))ensurePack(cur,p);
  if(cur.active&&cur.takeover===p){cur.takeover=null;const nm=name||s.cfg.seats[p].name;s.cfg.seats[p].name=nm;cur.cfg.seats[p]&&(cur.cfg.seats[p].name=nm);writeLog(nm+' übernimmt den Platz der KI.');s.rev++;clearTimeout(aiTimer)}
  const old=cur.links.get(p);if(old&&old.conn!==conn){try{old.conn?.close()}catch{}try{old.pc?.close()}catch{}}
  const link={conn,channel:{get readyState(){return conn.open?'open':'closed'},send:x=>conn.send(x)}};cur.links.set(p,link);
  sendTo(conn,{type:'welcome',seat:p,code:cur.code,name:cur.cfg.seats[p].name});
  if(cur.active){broadcast();notice=who(p)+' ist verbunden.';refresh();panel()}else hostScreen();return}
  if(cur.links.get(seat)?.conn!==conn)return;
+ if(!cur.active&&m.type==='pick'){if(claimPack(cur,seat,m.pk))hostScreen();else sendLobby();return}
  if(cur.active&&m.type==='move'&&Number.isInteger(m.rev)){if(m.rev!==s.rev||!commit(seat,m.a))transmit(cur.links.get(seat),seat)}});
  conn.on('close',()=>{if(net!==cur||seat==null||cur.links.get(seat)?.conn!==conn)return;
  if(cur.active){notice='Verbindung zu '+who(seat)+' unterbrochen. Mit demselben Spielcode kann der Platz wieder beitreten.';panel()}else hostScreen()});
  conn.on('error',()=>{});
 }
+// Kultur am Online-Tisch: jeder Mensch wählt selbst, doppelt geht nicht. KI-Plätze bekommen ihre Kultur erst beim Start.
+function claimPack(cur,p,pk){pk=Number(pk);if(!Number.isInteger(pk)||pk<0||pk>=PACKS.length)return false;
+ if(cur.cfg.seats.some((h,q)=>q!==p&&!h.ai&&(q===0||linkOpen(q))&&h.pk===pk))return false;cur.cfg.seats[p].pk=pk;return true}
+function ensurePack(cur,p){const busy=new Set(cur.cfg.seats.filter((h,q)=>q!==p&&!h.ai&&(q===0||linkOpen(q))).map(h=>h.pk));if(!busy.has(cur.cfg.seats[p].pk))return;cur.cfg.seats[p].pk=[...PACKS.keys()].find(k=>!busy.has(k))}
 function lobbyBack(){if(net?.active){closeDialog();return}shutdownNet();mainMenu()}
 // Herzschlag: Der Spielleiter meldet sich alle 3 s. Hört ein Gast 10 s nichts, verbindet er sich selbst neu.
 setInterval(()=>{if(!net)return;if(net.host){for(const l of net.links.values())if(l.conn)sendTo(l.conn,{type:'ping'})}
  else if(net.active&&net.conn&&net.links.has(0)&&Date.now()-(net.lastMsg||Date.now())>10000){const c=net.conn;net.conn=null;try{c.close()}catch{}guestLost(net)}},3000);
-function sendLobby(){if(!net?.host||net.active)return;const seats=net.cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,here:p===0||linkOpen(p)}));for(const [p,l] of net.links)if(l.conn)sendTo(l.conn,{type:'lobby',seats,you:p})}
-function seatList(seats,you){return '<div class="cardlist">'+seats.map((h,p)=>'<div class="cardrow"><span><i class="flag" style="--flag:'+colours[p]+'"></i><b>'+esc(h.name)+'</b>'+(p===you?' · du':'')+'</span><small>'+(h.ai?'KI':p===0?'Spielleiter':h.here?'<span style="color:#2f6b3f">verbunden ✓</span>':'wartet auf Beitritt')+'</small></div>').join('')+'</div>'}
+function sendLobby(){if(!net?.host||net.active)return;const seats=net.cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,pk:h.pk,here:p===0||linkOpen(p)}));for(const [p,l] of net.links)if(l.conn)sendTo(l.conn,{type:'lobby',seats,you:p})}
+function seatList(seats,you,pick){const taken=new Set(seats.filter((h,q)=>!h.ai&&h.here&&q!==you).map(h=>h.pk)),P=h=>PACKS[h.pk]||PACKS[0];
+ return '<div class="cardlist">'+seats.map((h,p)=>'<div class="cardrow"><span><i class="flag" style="--flag:'+(h.ai?'#9a9488':h.pk!=null?P(h).colour:colours[p])+'"></i><b>'+esc(h.name)+'</b>'+(p===you?' · du':'')+'</span>'
+  +(h.ai?'<small>KI · Kultur beim Start</small>':pick&&p===you?'<span class="seat-pick"><select id="myPack" aria-label="Deine Kultur">'+PACKS.map((x,k)=>'<option value="'+k+'"'+(k===h.pk?' selected':'')+(taken.has(k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select><button type="button" class="minor cult-i" id="myCultInfo" aria-label="Eigenheiten">ⓘ</button></span>':'<small>'+(h.pk!=null?CULTURE_NAME[P(h).cul]+' · ':'')+(p===0?'Spielleiter':h.here?'<span style="color:#2f6b3f">verbunden ✓</span>':'wartet auf Beitritt')+'</small>')+'</div>').join('')+'</div>'}
+function bindPick(seats,you,onPick,back){const sel=el('myPack');if(!sel)return;sel.onchange=()=>{const k=+sel.value;store.set('siedlerreiche.pack',String(k));onPick(k)};
+ if(el('myCultInfo'))el('myCultInfo').onclick=()=>{const cul=PACKS[+sel.value].cul;dialog(CULTURE_NAME[cul],cultureInfoHTML(cul)+'<div class="links" style="margin-top:12px"><button class="primary" id="pickBack">Zurück zum Tisch</button></div>',true);el('pickBack').onclick=back}}
 function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(cfg),ready=guests.filter(linkOpen).length;
- const seats=cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,here:p===0||linkOpen(p)}));
+ const seats=cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,pk:h.pk,here:p===0||linkOpen(p)}));
  dialog('Online-Tisch',(net.code?'<p class="section-help" style="margin-bottom:4px">Spielcode für deine Mitspieler</p><div class="roomcode">'+net.code+'</div><div class="links" style="margin:8px 0 4px"><button class="minor" id="copyCode">Code kopieren</button><button class="minor" id="shareCode">Einladung kopieren</button></div><p class="section-help">Deine Mitspieler öffnen dieselbe HTML-Datei, wählen «Mehrspieler · online» und «Mit Spielcode beitreten». <b>Wichtig am Handy:</b> Bleib im Spiel, bis alle verbunden sind. Wechselst du in eine andere App (etwa um den Code zu verschicken), kann in der Zeit niemand beitreten.</p>'
  :'<p>'+esc(net.status||'')+'</p>'+(net.status&&!/erstellt/.test(net.status)?'<button class="minor" id="retryHost">Erneut versuchen</button>':''))
- +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0)
+ +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0,!net.active)
  +(!net.active?'<p class="section-help" style="margin-top:8px">'+(ready?ready+' von '+(cfg.seats.length-1)+' Mitspielern verbunden.':'Noch niemand verbunden.')+' Plätze, die beim Start leer sind, übernimmt die KI. Kommt jemand dazu, während alle Plätze vergeben sind, ersetzt er eine KI.</p>':'')
  +'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">'+(net.active?'Zur Karte':'Zurück')+'</button>'+(!net.active?'<button class="action" id="startNet" '+(ready?'':'disabled')+'>Gründung beginnen'+(ready<guests.length?' (Rest KI)':'')+'</button>':'')+'</div>'
  +'<details style="margin-top:12px"><summary>Ersatzweg ohne Vermittler</summary><p class="section-help">Falls der Vermittlungsdienst nicht erreichbar ist: pro Gast einen langen Einladungscode austauschen.</p>'+guests.map(p=>'<div class="cardrow"><span>'+esc(cfg.seats[p].name)+'</span><button class="minor" data-invite="'+p+'">Einladung</button></div>').join('')+relayFields()+'</details>',true,'host');
@@ -3782,8 +3800,9 @@ function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(c
  const copy=(id,text,done)=>{if(el(id))el(id).onclick=async()=>{try{await navigator.clipboard.writeText(text);el(id).textContent=done}catch{el(id).textContent='Bitte von Hand kopieren'}}};
  if(net.code){copy('copyCode',net.code,'Kopiert ✓');copy('shareCode','Komm an meinen Fünfmark-Tisch! Öffne die Spieldatei, wähle «Mehrspieler · online» → «Mit Spielcode beitreten» und gib ein: '+net.code,'Einladung kopiert ✓')}
  if(el('retryHost'))el('retryHost').onclick=()=>{const cur=net;cur.status='Spielcode wird erstellt …';hostScreen();loadPeer().then(()=>{if(net===cur){try{cur.peer?.destroy()}catch{}openHostPeer(cur)}},e=>{if(net===cur){cur.status=e.message;hostScreen()}})};
- const begin=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;cfg.seats[p].name=PACKS[cfg.seats[p].pk??p]?.ruler||cfg.seats[p].name;delete net.tokens[p]}applyPacks(cfg.seats);const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
+ const begin=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;delete net.tokens[p]}const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map(x=>x.ai?null:x.pk));cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});applyPacks(cfg.seats);const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
  if(el('startNet'))el('startNet').onclick=begin;
+ bindPick(seats,0,k=>{if(claimPack(net,0,k))hostScreen()},hostScreen);
  sendLobby()
 }
 function relayFields(){return '<details style="margin:12px 0"><summary>Netzwerkoptionen</summary><p>Zur Adressfindung wird ein öffentlicher STUN-Dienst verwendet. Falls Router eine Direktverbindung blockieren, können beide Seiten einen eigenen TURN-Server eintragen.</p><label>TURN-Adresse<input id="turnUrl" placeholder="turn:server:3478"></label><label>Benutzer<input id="turnUser" autocomplete="off"></label><label>Passwort<input type="password" id="turnPass" autocomplete="off"></label></details>'}
@@ -3828,7 +3847,7 @@ async function netDiag(pc){if(!pc?.getStats)return '';try{const st=await pc.getS
  return ' — Diagnose: dieses Gerät: '+f(loc)+' · Spielleiter: '+(rem.size?f(rem):'keine Angaben')+' · Verbindungsversuche: '+pairs+' · '+br+(inAppBrowser()?' (in einer App geöffnet!)':'')}catch{return ''}}
 function connectGuest(cur,code,name){cur.code=code;cur.name=name;joinStatus('Verbinde mit dem Vermittler …');
  loadPeer().then(()=>{if(net!==cur)return;try{cur.peer?.destroy()}catch{}const peer=new Peer({debug:0,...ICE});cur.peer=peer;
- peer.on('open',()=>{if(net!==cur||cur.peer!==peer)return;cur.nonce=cur.nonce||Math.random().toString(36).slice(2);let attempt=0;const MAXTRY=5;const tryConnect=cur.tryConnect=()=>{if(net!==cur||cur.peer!==peer)return;attempt++;cur.attempt=attempt;joinStatus(attempt===1?'Suche die Partie …':'Der Spielleiter antwortet noch nicht – neuer Versuch '+attempt+' von '+MAXTRY+' …');try{if(cur.conn&&!cur.conn.open)cur.conn.close()}catch{}const conn=peer.connect(peerId(code),{reliable:true});cur.conn=conn;let iceFail=false,iceTries=0;const watchIce=()=>{const pc=conn.peerConnection;if(!pc){if(++iceTries<40&&!conn.open&&net===cur)setTimeout(watchIce,300);return}pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed'&&net===cur&&cur.conn===conn&&!conn.open){iceFail=true;const base='Die Partie wurde gefunden, aber die Direktverbindung zu diesem Gerät kommt nicht zustande.'+(inAppBrowser()?' Du hast das Spiel in einer App geöffnet (z. B. WhatsApp) – öffne den Link bitte direkt in Safari oder Chrome.':' Versuch es in einem anderen Netz oder Browser.');joinStatus(base,true);netDiag(pc).then(d=>{if(net===cur&&cur.conn===conn&&!conn.open&&d)joinStatus(base+d,true)})}})};watchIce();const giveUp=()=>{const st=conn.peerConnection?.iceConnectionState;if(attempt<MAXTRY&&(!st||st==='new')){tryConnect();return}const msg=(st&&st!=='new'?'Die Partie wurde gefunden, aber die Verbindung kommt nicht zustande (Netzwerk: '+st+').'+(inAppBrowser()?' Du hast das Spiel in einer App geöffnet (z. B. WhatsApp) – öffne den Link bitte direkt in Safari oder Chrome.':' Versuch es in einem anderen Netz oder Browser.'):'Der Spielleiter antwortet nicht. Er muss das Spiel im Vordergrund offen haben – am Handy nicht in eine andere App wechseln (z. B. um den Code zu verschicken). Dann nochmals «Beitreten».');netDiag(conn.peerConnection).then(d=>{if(net===cur&&cur.conn===conn&&!conn.open&&d)joinStatus(msg+d,true)});joinStatus(msg,true)};let waited=0;const timer=setTimeout(function tick(){if(net!==cur||cur.conn!==conn||conn.open||iceFail)return;const st=conn.peerConnection?.iceConnectionState;if(st==='checking'&&++waited<3){joinStatus('Verbindung wird aufgebaut …');setTimeout(tick,7000);return}giveUp()},9000);conn.on('open',()=>{if(net!==cur||cur.conn!==conn)return;sendTo(conn,{type:'hello',build:BUILD,name,token:guestToken(code),nonce:cur.nonce});joinStatus('Verbunden. Der Spielleiter nimmt dich auf …')});conn.on('data',raw=>guestMessage(cur,conn,raw));conn.on('close',()=>{if(net===cur&&cur.conn===conn)guestLost(cur)});conn.on('error',()=>{})};tryConnect()});
+ peer.on('open',()=>{if(net!==cur||cur.peer!==peer)return;cur.nonce=cur.nonce||Math.random().toString(36).slice(2);let attempt=0;const MAXTRY=5;const tryConnect=cur.tryConnect=()=>{if(net!==cur||cur.peer!==peer)return;attempt++;cur.attempt=attempt;joinStatus(attempt===1?'Suche die Partie …':'Der Spielleiter antwortet noch nicht – neuer Versuch '+attempt+' von '+MAXTRY+' …');try{if(cur.conn&&!cur.conn.open)cur.conn.close()}catch{}const conn=peer.connect(peerId(code),{reliable:true});cur.conn=conn;let iceFail=false,iceTries=0;const watchIce=()=>{const pc=conn.peerConnection;if(!pc){if(++iceTries<40&&!conn.open&&net===cur)setTimeout(watchIce,300);return}pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed'&&net===cur&&cur.conn===conn&&!conn.open){iceFail=true;const base='Die Partie wurde gefunden, aber die Direktverbindung zu diesem Gerät kommt nicht zustande.'+(inAppBrowser()?' Du hast das Spiel in einer App geöffnet (z. B. WhatsApp) – öffne den Link bitte direkt in Safari oder Chrome.':' Versuch es in einem anderen Netz oder Browser.');joinStatus(base,true);netDiag(pc).then(d=>{if(net===cur&&cur.conn===conn&&!conn.open&&d)joinStatus(base+d,true)})}})};watchIce();const giveUp=()=>{const st=conn.peerConnection?.iceConnectionState;if(attempt<MAXTRY&&(!st||st==='new')){tryConnect();return}const msg=(st&&st!=='new'?'Die Partie wurde gefunden, aber die Verbindung kommt nicht zustande (Netzwerk: '+st+').'+(inAppBrowser()?' Du hast das Spiel in einer App geöffnet (z. B. WhatsApp) – öffne den Link bitte direkt in Safari oder Chrome.':' Versuch es in einem anderen Netz oder Browser.'):'Der Spielleiter antwortet nicht. Er muss das Spiel im Vordergrund offen haben – am Handy nicht in eine andere App wechseln (z. B. um den Code zu verschicken). Dann nochmals «Beitreten».');netDiag(conn.peerConnection).then(d=>{if(net===cur&&cur.conn===conn&&!conn.open&&d)joinStatus(msg+d,true)});joinStatus(msg,true)};let waited=0;const timer=setTimeout(function tick(){if(net!==cur||cur.conn!==conn||conn.open||iceFail)return;const st=conn.peerConnection?.iceConnectionState;if(st==='checking'&&++waited<3){joinStatus('Verbindung wird aufgebaut …');setTimeout(tick,7000);return}giveUp()},9000);conn.on('open',()=>{if(net!==cur||cur.conn!==conn)return;sendTo(conn,{type:'hello',build:BUILD,name,token:guestToken(code),nonce:cur.nonce,pk:Number(store.get('siedlerreiche.pack')??-1)});joinStatus('Verbunden. Der Spielleiter nimmt dich auf …')});conn.on('data',raw=>guestMessage(cur,conn,raw));conn.on('close',()=>{if(net===cur&&cur.conn===conn)guestLost(cur)});conn.on('error',()=>{})};tryConnect()});
  peer.on('error',err=>{if(net!==cur||cur.peer!==peer)return;if(err?.type==='peer-unavailable'&&!cur.active&&(cur.attempt||0)<5&&cur.tryConnect){joinStatus('Partie noch nicht erreichbar – neuer Versuch …');try{cur.conn?.close()}catch{}cur.conn=null;setTimeout(()=>{if(net===cur&&!cur.conn)cur.tryConnect()},2500);return}if(err?.type==='peer-unavailable')joinStatus('Unter diesem Code ist gerade keine Partie offen. Prüfe den Code oder frag den Spielleiter.',true);else joinStatus(netError(err),true)});
  },e=>{if(net===cur)joinStatus(e.message,true)})}
 function guestMessage(cur,conn,raw){if(net!==cur||cur.conn!==conn)return;const m=parseMsg(raw);if(!m)return;cur.lastMsg=Date.now();if(m.type==='ping')return;
@@ -3838,7 +3857,8 @@ function guestMessage(cur,conn,raw){if(net!==cur||cur.conn!==conn)return;const m
  if(m.type==='lobby'&&!cur.active){cur.lobby=m;waitScreen(cur);return}
  if(m.type==='state'&&m.game?.version===3&&Array.isArray(m.game.map?.ports)&&Number.isInteger(m.seat)&&m.seat>0&&m.seat<m.game.count&&[2,3,4].includes(m.game.cfg?.radius)){
  cur.seat=m.seat;if(!cur.active){cur.active=true;loadMatch(m.game)}else if(m.game.id!==s.id){loadMatch(m.game)}else if(m.game.rev>=s.rev){s=m.game;mode=null;refresh()}}}
-function waitScreen(cur){dialog('Am Online-Tisch','<div class="roomcode small">'+cur.code+'</div><p>Du bist dabei. Sobald der Spielleiter die Gründung beginnt, startet die Partie automatisch.</p>'+(cur.lobby?seatList(cur.lobby.seats,cur.lobby.you):'')+'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">Tisch verlassen</button></div>',true,'join');el('backLobby').onclick=lobbyBack}
+function waitScreen(cur){dialog('Am Online-Tisch','<div class="roomcode small">'+cur.code+'</div><p>Du bist dabei. Wähle unten deine Kultur. Sobald der Spielleiter die Gründung beginnt, startet die Partie automatisch.</p>'+(cur.lobby?seatList(cur.lobby.seats,cur.lobby.you,true):'')+'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">Tisch verlassen</button></div>',true,'join');el('backLobby').onclick=lobbyBack;
+ if(cur.lobby)bindPick(cur.lobby.seats,cur.lobby.you,k=>{sendTo(cur.conn,{type:'pick',pk:k});cur.lobby.seats[cur.lobby.you].pk=k;waitScreen(cur)},()=>waitScreen(cur))}
 // Verbindung weg: automatisch neu verbinden; derselbe Browser bekommt seinen Platz zurück.
 function guestLost(cur){cur.links.delete(0);if(!cur.active){joinStatus('Die Verbindung zum Spielleiter wurde getrennt.',true);return}
  cur.retries=(cur.retries||0)+1;if(cur.retries>25){lostDialog('Die Verbindung zum Spielleiter ist abgebrochen. Ist sein Spiel noch geöffnet?');return}
