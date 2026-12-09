@@ -821,7 +821,7 @@ const labels={road:'Strasse',village:'Siedlung',city:'Stadt'};
 const recipes={road:[1,1,0,0,0],village:[1,1,1,1,0],get city(){return typeof s!=='undefined'&&s?cityCost(s.p):[0,0,0,2,3]},card:[0,0,1,1,1],landmark:[2,2,2,0,2]};
 const SHIP_COST=[1,0,1,0,1], SHIP_LIMIT=2;
 // Seekrieg: Ein Schiff kämpft als eine grosse Einheit; an Bord haben höchstens 3 Einheiten Platz.
-const SHIP_HP=120,SHIP_CARGO=3,SHIP_STAT={armor:60,attack:90,defense:90,damage:[22,8]};
+const SHIP_HP=120,SHIP_CARGO=3,SHIP_STAT={armor:60,attack:90,defense:85,damage:[22,8]};
 const shipHp=ship=>ship?.hp??SHIP_HP,cargoOf=ship=>ship?.cargo||[];
 // Grosse Inseln mit Bau-Ende: mehr Strassen, damit man die weiter entfernten Bauplätze überhaupt erreicht.
 const limits={get road(){return typeof s!=='undefined'&&s?.cfg?.endMode==='build'?(s.cfg.radius>=4?28:22):15},get village(){return typeof s!=='undefined'&&s?limitFor('village',s.p):5},get city(){return typeof s!=='undefined'&&s?limitFor('city',s.p):4}};
@@ -1056,8 +1056,8 @@ const MARK_COST=[2,2,2,0,2];
 const CULT_INFO={
  french:{eco:'Jede gespielte Ritterkarte bringt zusätzlich 1 zufälligen Rohstoff (Holz, Lehm, Wolle, Getreide oder Eisen).',mil:'Ritter: 10 % mehr Rüstung und Schaden.',mal:'Fussknechte, Speerknechte und Bogenschützen machen 10 % weniger Schaden.',mark:'Nur in dieser Stadt kann Frankreich Ritter direkt aufstellen, zum Preis einer Ritterkarte (Wolle, Getreide, Eisen).'},
  english:{eco:'Liefert ein Getreidefeld, gibt es mit 33 % Chance 1 Getreide extra.',mil:'Langbogenschützen mit 20 % mehr Schaden. Speerknechte und Fussknechte mit 10 % mehr Rüstung. Städte stellen als Miliz 2 Langbogenschützen.',mal:'Dünn bewaldet: Ein Holzfeld liefert England mit 33 % Chance gar nichts.',mark:'In der Tower-Stadt verteidigen zusätzlich 2 Speerknechte und 1 Langbogenschütze; alle anderen englischen Städte bekommen 2 Speerknechte mehr als Miliz.'},
- german:{eco:'Bergbau: Liefert ein Eisenfeld, gibt es mit 33 % Chance 1 Eisen extra.',mil:'Landsknechte statt Speerknechte (+10 Verteidigung, +5 Angriff, +5 Rüstung). Doppelsöldner statt Fussknechte (+4 durchdringender Schaden, +5 Rüstung, Angriff 110).',mal:'Kleinstaaterei: Ohne Hafen tauscht Deutschland mit der Bank 5:1.',mark:'Eine beim Bau gewählte Ware tauscht Deutschland 2:1, alle anderen 3:1, für den Rest der Partie.'},
- norse:{eco:'Sklavenwirtschaft: Besetzte Siedlungen liefern mit 33 % Chance 1 Rohstoff, besetzte Städte mit 33 % Chance 2 statt 1. Beim Raub mit den Banditen gibt es mit 33 % Chance eine zweite Karte.',mil:'Huskarle statt Fussknechte: 15 % mehr Rüstung und Schaden, Angriff 110.',mal:'Ritter mit 10 % weniger Rüstung und Schaden, Bogenschützen mit 10 % weniger Schaden.',mark:'Bei einer 7 versetzen mit etwas Glück die Nordmänner die Banditen (2 Spieler 75 %, 3 Spieler 50 %, 4 Spieler 40 %, ab 5 Spielern 33 %). Huskarle und Speerknechte +5 Angriff.'},
+ german:{eco:'Bergbau: Liefert ein Eisenfeld, gibt es mit 33 % Chance 1 Eisen extra.',mil:'Landsknechte statt Speerknechte (+10 Verteidigung, +5 Angriff, +5 Rüstung). Doppelsöldner statt Fussknechte (+4 durchdringender Schaden, +5 Rüstung, Angriff 115).',mal:'Kleinstaaterei: Ohne Hafen tauscht Deutschland mit der Bank 5:1.',mark:'Eine beim Bau gewählte Ware tauscht Deutschland 2:1, alle anderen 3:1, für den Rest der Partie.'},
+ norse:{eco:'Sklavenwirtschaft: Besetzte Siedlungen liefern mit 33 % Chance 1 Rohstoff, besetzte Städte mit 33 % Chance 2 statt 1. Beim Raub mit den Banditen gibt es mit 33 % Chance eine zweite Karte.',mil:'Huskarle statt Fussknechte: 15 % mehr Rüstung und Schaden, Angriff 115.',mal:'Ritter mit 10 % weniger Rüstung und Schaden, Bogenschützen mit 10 % weniger Schaden.',mark:'Bei einer 7 versetzen mit etwas Glück die Nordmänner die Banditen (2 Spieler 75 %, 3 Spieler 50 %, 4 Spieler 40 %, ab 5 Spielern 33 %). Huskarle und Speerknechte +5 Angriff.'},
  persia:{eco:'Karawane: Die erste Siedlung an einer Wüste schaltet den allgemeinen 3:1-Tausch frei. Stehen mindestens eine Stadt und eine weitere Siedlung oder Stadt an einer Wüste, tauscht Persien alles 2:1.',mil:'Kataphrakten statt Ritter (+5 % Rüstung und Schaden, +5 Angriff), Bogenschützen +5 % Rüstung und Schaden. Städte stellen einen Kataphrakten statt eines Fussknechts als Miliz.',mal:'Prachtbauten: Eine Stadt kostet je 1 Holz, Lehm, Wolle, Getreide und Eisen.',mark:'Die Wahrzeichen-Stadt stellt einen zusätzlichen Kataphrakten als Miliz.'},
  byz:{eco:'Waräger (Werte der Huskarle) gibt es für 1 Gold. Goldadern liefern immer 1 Gold extra.',mil:'Skoutatoi statt Speerknechte: +10 Angriff, 20 % mehr Rüstung, auch als Miliz.',mal:'Keine gewöhnlichen Fussknechte. Justinianische Pest: Muss Byzanz bei einer 7 abwerfen, sind es mit 33 % Chance alle Karten.',mark:'Die Wahrzeichen-Stadt liefert 3 statt 2 Rohstoffe.'},
  rus:{eco:'Liefert ein Waldfeld, gibt es mit 33 % Chance 1 Holz extra.',mil:'Winterkrieg: Truppen in eigenen Siedlungen und Städten +10 Verteidigung.',mal:'Ländliche Besiedlung: Eine Stadt baut Russland nur, wenn es mindestens 3 Siedlungen hat.',mark:'Jede Runde mit 33 % Chance ein Fussknecht und mit 33 % Chance ein Speerknecht im Kreml.'},
@@ -2813,10 +2813,10 @@ function aiMove(){
 // Werte aus der Kampf-Engine von «Königreich Echtzeit» (Speer-, Fussknechte, Bauernbogenschützen unverändert,
 // Ritter mit halber Stärke). Eine Einheit ist ein Figürchen mit Lebenspunkten; es kämpft mit vollem Schaden, bis es fällt.
 const UNIT={
- spear:{name:'Speerknechte',one:'Speerknecht',hp:40,armor:35,attack:70,defense:115,damage:[12,8],charge:[3,2],anti:true,cost:[1,0,0,0,1]},
- foot:{name:'Fussknechte',one:'Fussknecht',hp:40,armor:55,attack:100,defense:100,damage:[18,6],charge:[7,3],cost:[0,0,0,1,1]},
- bow:{name:'Bogenschützen',one:'Bogenschütze',hp:40,armor:5,attack:45,defense:50,damage:[7,1],charge:[1,0],shot:[8,4],cost:[1,0,1,0,0]},
- knight:{name:'Ritter',one:'Ritter',hp:40,armor:90,attack:135,defense:90,damage:[16,11],charge:[14,10],large:true,cost:null}};
+ spear:{name:'Speerknechte',one:'Speerknecht',hp:40,armor:35,attack:70,defense:110,damage:[12,8],charge:[3,2],anti:true,cost:[1,0,0,0,1]},
+ foot:{name:'Fussknechte',one:'Fussknecht',hp:40,armor:55,attack:105,defense:95,damage:[18,6],charge:[7,3],cost:[0,0,0,1,1]},
+ bow:{name:'Bogenschützen',one:'Bogenschütze',hp:40,armor:5,attack:45,defense:45,damage:[7,1],charge:[1,0],shot:[8,4],cost:[1,0,1,0,0]},
+ knight:{name:'Ritter',one:'Ritter',hp:40,armor:90,attack:135,defense:85,damage:[16,11],charge:[14,10],large:true,cost:null}};
 const SPEARS={guard:5,thrust:20,anti:0,antiDef:2,brace:10};
 const WALL={village:23,city:16,villageCover:.42,cityCover:.26};
 const UNIT_ORDER=['knight','foot','spear','bow'],BUY=['spear','foot','bow'],UNIT_CAP=30;
