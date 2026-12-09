@@ -813,7 +813,9 @@ const packOf=p=>s?.cfg?.seats?.[p]?.pk??p,cultureOf=p=>PACKS[packOf(p)].cul;
 // Farben der laufenden Partie nach den Paketen der Sitze ausrichten (Index = Sitz)
 function applyPacks(seats){seats.forEach((x,i)=>{colours[i]=PACKS[x.pk??i].colour})}
 // KI-Sitzen zufällig freie Pakete geben; Menschen behalten ihre Wahl
-function dealPacks(seats,humanPk){const taken=new Set(humanPk.filter(x=>x!=null)),free=shuffle([...PACKS.keys()].filter(k=>!taken.has(k)));return seats.map((ai,i)=>ai?free.shift():humanPk[i])}
+// Japan als Inselreich gibt es nur auf Karten mit Wasser, also im Modus «Küsten und Kompasse».
+const packOk=(k,mode)=>PACKS[k]&&(PACKS[k].cul!=='japan'||mode==='sea');
+function dealPacks(seats,humanPk,mode){const taken=new Set(humanPk.filter(x=>x!=null)),free=shuffle([...PACKS.keys()].filter(k=>!taken.has(k)&&packOk(k,mode)));return seats.map((ai,i)=>ai?free.shift():humanPk[i])}
 
 const labels={road:'Strasse',village:'Siedlung',city:'Stadt'};
 const recipes={road:[1,1,0,0,0],village:[1,1,1,1,0],get city(){return typeof s!=='undefined'&&s?cityCost(s.p):[0,0,0,2,3]},card:[0,0,1,1,1],landmark:[2,2,2,0,2]};
@@ -1061,7 +1063,7 @@ const CULT_INFO={
  rus:{eco:'Liefert ein Waldfeld, gibt es mit 33 % Chance 1 Holz extra.',mil:'Winterkrieg: Truppen in eigenen Siedlungen und Städten +10 Verteidigung.',mal:'Ländliche Besiedlung: Eine Stadt baut Russland nur, wenn es mindestens 3 Siedlungen hat.',mark:'Jede Runde mit 33 % Chance ein Fussknecht und mit 33 % Chance ein Speerknecht im Kreml.'},
  steppe:{eco:'Liefert ein Weidefeld, gibt es mit 33 % Chance 1 Wolle extra.',mil:'Lanzenreiter und Bogenreiter statt Fussknechte und Bogenschützen (gleiche Werte); sie und die Keshig ziehen 2 Kanten pro Zug.',mal:'Keshig mit 10 % weniger Rüstung und Schaden. Fremde Speerknechte haben ihren Bonus gegen alle mongolischen Reiter.',mark:'Nach jeder gewonnenen Schlacht gibt es einen zufälligen Rohstoff des Verlierers.'},
  italy:{eco:'Beim Tausch an einem Hafen oder einer Handelsroute gibt es mit 33 % Chance 2 statt 1.',mil:'Genueser Armbrust: Fernkampf 8 + 8 durchdringend, 20 % mehr Rüstung, +15 Verteidigung. Pavese-Speerträger mit 15 % mehr Rüstung.',mal:'Söldnerheer: Jeder Truppenkauf kostet 1 Eisen mehr, einen Ritter aus einer Ritterkarte aufzustellen kostet 1 Eisen.',mark:'Jede gewürfelte Zahl ausser der 7, die Italien nichts bringt, gibt 1 Gold.'},
- japan:{eco:'Küstenfischerei: Städte ernten angrenzende Fisch- und Walfelder; fischende Schiffe bekommen mit 33 % Chance 2 statt 1. Ohne Fisch auf der Karte: 33 % Chance auf 1 Getreide extra.',mil:'Yari-Ashigaru statt Speerknechte. Samurai statt Fussknechte: 25 % mehr Rüstung, +10 Angriff, +10 Verteidigung, kosten 1 Getreide mehr.',mal:'Abschottung: Pro Zug nur ein Handel mit Mitspielern.',mark:'Bei jeder 2 und 12 gibt es 2 Gold.'},
+ japan:{eco:'Inselreich: nur im Modus «Küsten und Kompasse» wählbar. Küstenfischerei: Städte ernten angrenzende Fisch- und Walfelder; fischende Schiffe bekommen mit 33 % Chance 2 statt 1. Ohne Fisch auf der Karte: 33 % Chance auf 1 Getreide extra.',mil:'Yari-Ashigaru statt Speerknechte. Samurai statt Fussknechte: 25 % mehr Rüstung, +10 Angriff, +10 Verteidigung, kosten 1 Getreide mehr.',mal:'Abschottung: Pro Zug nur ein Handel mit Mitspielern.',mark:'Bei jeder 2 und 12 gibt es 2 Gold.'},
  china:{eco:'Liefert ein Getreidefeld, gibt es mit 33 % Chance 1 Getreide extra.',mil:'—',mal:'Grosse Bevölkerung: 2 Städte mehr, dafür 2 Siedlungen weniger.',mark:'Alle Einheiten in chinesischen Städten verteidigen mit 25 % mehr.'}};
 function cultureInfoHTML(cul){const I=CULT_INFO[cul];return '<dl class="unit-values cult-info"><dt>Wirtschaft</dt><dd>'+I.eco+'</dd><dt>Militär</dt><dd>'+I.mil+'</dd><dt>Malus</dt><dd>'+I.mal+'</dd><dt>Wahrzeichen · '+MARK_NAME[cul]+'</dt><dd>'+I.mark+'</dd></dl><p class="section-help">Ein Wahrzeichen kostet 2 Holz, 2 Lehm, 2 Wolle und 2 Eisen, macht eine eigene Stadt zum Wahrzeichen (3 Siegpunkte) und liefert wie eine Stadt. Höchstens eines pro Spieler. Wird es besetzt, ruht seine Fähigkeit und der Besetzer erhält 2 Siegpunkte.</p>'}
 function cultureDialog(cul){dialog(CULTURE_NAME[cul],cultureInfoHTML(cul))}
@@ -3618,7 +3620,7 @@ function updateClock(){const c=el('clockChip');if(!c)return;if(!s||!s.cfg?.turnT
 setInterval(clockTick,500);
 // ---------- Revanche: gleiche Spieler und Einstellungen, neue Insel ----------
 function rematch(){if(!s||s.phase!=='won'||(net&&!net.host))return;const cfg=JSON.parse(JSON.stringify(s.cfg));
- const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map((x,i)=>x.ai?null:(x.pk??i)));cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});const game=fresh(cfg);game.started=true;closeDialog();loadMatch(game);
+ const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map((x,i)=>x.ai?null:(x.pk??i)),cfg.mode);cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});const game=fresh(cfg);game.started=true;closeDialog();loadMatch(game);
  if(net?.host){broadcast();saveHost()}else{try{localStorage.setItem(STORE,JSON.stringify(game))}catch{}}notice='Revanche! Neue Insel, gleiche Runde.';panel()}
 let winShown=null;function winStats(){if(s?.phase!=='won'||winShown===s.id)return;winShown=s.id;statTab='over';setTimeout(()=>{if(s?.phase==='won'&&!menuOpen)statsDialog('over')},1400)}
 // Kartenzahl: online sieht ein Gast die Karten der anderen nicht, bekommt aber ihre Anzahl mitgeschickt.
@@ -3802,24 +3804,24 @@ function admit(cur,conn){let seat=null;
  conn.on('error',()=>{});
 }
 // Kultur am Online-Tisch: jeder Mensch wählt selbst, doppelt geht nicht. KI-Plätze bekommen ihre Kultur erst beim Start.
-function claimPack(cur,p,pk){pk=Number(pk);if(!Number.isInteger(pk)||pk<0||pk>=PACKS.length)return false;
+function claimPack(cur,p,pk){pk=Number(pk);if(!Number.isInteger(pk)||pk<0||pk>=PACKS.length||!packOk(pk,cur.cfg.mode))return false;
  if(cur.cfg.seats.some((h,q)=>q!==p&&!h.ai&&(q===0||linkOpen(q))&&h.pk===pk))return false;cur.cfg.seats[p].pk=pk;return true}
-function ensurePack(cur,p){const busy=new Set(cur.cfg.seats.filter((h,q)=>q!==p&&!h.ai&&(q===0||linkOpen(q))).map(h=>h.pk));if(!busy.has(cur.cfg.seats[p].pk))return;cur.cfg.seats[p].pk=[...PACKS.keys()].find(k=>!busy.has(k))}
+function ensurePack(cur,p){const busy=new Set(cur.cfg.seats.filter((h,q)=>q!==p&&!h.ai&&(q===0||linkOpen(q))).map(h=>h.pk));if(!busy.has(cur.cfg.seats[p].pk)&&packOk(cur.cfg.seats[p].pk,cur.cfg.mode))return;cur.cfg.seats[p].pk=[...PACKS.keys()].find(k=>!busy.has(k)&&packOk(k,cur.cfg.mode))}
 function lobbyBack(){if(net?.active){closeDialog();return}shutdownNet();mainMenu()}
 // Herzschlag: Der Spielleiter meldet sich alle 3 s. Hört ein Gast 10 s nichts, verbindet er sich selbst neu.
 setInterval(()=>{if(!net)return;if(net.host){for(const l of net.links.values())if(l.conn)sendTo(l.conn,{type:'ping'})}
  else if(net.active&&net.conn&&net.links.has(0)&&Date.now()-(net.lastMsg||Date.now())>10000){const c=net.conn;net.conn=null;try{c.close()}catch{}guestLost(net)}},3000);
-function sendLobby(){if(!net?.host||net.active)return;const seats=net.cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,pk:h.pk,here:p===0||linkOpen(p)}));for(const [p,l] of net.links)if(l.conn)sendTo(l.conn,{type:'lobby',seats,you:p})}
-function seatList(seats,you,pick){const taken=new Set(seats.filter((h,q)=>!h.ai&&h.here&&q!==you).map(h=>h.pk)),P=h=>PACKS[h.pk]||PACKS[0];
+function sendLobby(){if(!net?.host||net.active)return;const seats=net.cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,pk:h.pk,here:p===0||linkOpen(p)}));for(const [p,l] of net.links)if(l.conn)sendTo(l.conn,{type:'lobby',seats,you:p,mode:net.cfg.mode})}
+function seatList(seats,you,pick,mode){const taken=new Set(seats.filter((h,q)=>!h.ai&&h.here&&q!==you).map(h=>h.pk)),P=h=>PACKS[h.pk]||PACKS[0];
  return '<div class="cardlist">'+seats.map((h,p)=>'<div class="cardrow"><span><i class="flag" style="--flag:'+(h.ai?'#9a9488':h.pk!=null?P(h).colour:colours[p])+'"></i><b>'+esc(h.name)+'</b>'+(p===you?' · du':'')+'</span>'
-  +(h.ai?'<small>KI · Kultur beim Start</small>':pick&&p===you?'<span class="seat-pick"><select id="myPack" aria-label="Deine Kultur">'+PACKS.map((x,k)=>'<option value="'+k+'"'+(k===h.pk?' selected':'')+(taken.has(k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select><button type="button" class="minor cult-i" id="myCultInfo" aria-label="Eigenheiten">ⓘ</button></span>':'<small>'+(h.pk!=null?CULTURE_NAME[P(h).cul]+' · ':'')+(p===0?'Spielleiter':h.here?'<span style="color:#2f6b3f">verbunden ✓</span>':'wartet auf Beitritt')+'</small>')+'</div>').join('')+'</div>'}
+  +(h.ai?'<small>KI · Kultur beim Start</small>':pick&&p===you?'<span class="seat-pick"><select id="myPack" aria-label="Deine Kultur">'+PACKS.map((x,k)=>mode&&!packOk(k,mode)?'':'<option value="'+k+'"'+(k===h.pk?' selected':'')+(taken.has(k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select><button type="button" class="minor cult-i" id="myCultInfo" aria-label="Eigenheiten">ⓘ</button></span>':'<small>'+(h.pk!=null?CULTURE_NAME[P(h).cul]+' · ':'')+(p===0?'Spielleiter':h.here?'<span style="color:#2f6b3f">verbunden ✓</span>':'wartet auf Beitritt')+'</small>')+'</div>').join('')+'</div>'}
 function bindPick(seats,you,onPick,back){const sel=el('myPack');if(!sel)return;sel.onchange=()=>{const k=+sel.value;store.set('siedlerreiche.pack',String(k));onPick(k)};
  if(el('myCultInfo'))el('myCultInfo').onclick=()=>{const cul=PACKS[+sel.value].cul;dialog(CULTURE_NAME[cul],cultureInfoHTML(cul)+'<div class="links" style="margin-top:12px"><button class="primary" id="pickBack">Zurück zum Tisch</button></div>',true);el('pickBack').onclick=back}}
 function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(cfg),ready=guests.filter(linkOpen).length;
  const seats=cfg.seats.map((h,p)=>({name:h.name,ai:h.ai,pk:h.pk,here:p===0||linkOpen(p)}));
  dialog('Online-Tisch',(net.code?'<p class="section-help" style="margin-bottom:4px">Spielcode für deine Mitspieler</p><div class="roomcode">'+net.code+'</div><div class="links" style="margin:8px 0 4px"><button class="minor" id="copyCode">Code kopieren</button><button class="minor" id="shareCode">Einladung kopieren</button></div><p class="section-help">Deine Mitspieler öffnen dieselbe HTML-Datei, wählen «Mehrspieler · online» und «Mit Spielcode beitreten». <b>Wichtig am Handy:</b> Bleib im Spiel, bis alle verbunden sind. Wechselst du in eine andere App (etwa um den Code zu verschicken), kann in der Zeit niemand beitreten.</p>'
  :'<p>'+esc(net.status||'')+'</p>'+(net.status&&!/erstellt/.test(net.status)?'<button class="minor" id="retryHost">Erneut versuchen</button>':''))
- +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0,!net.active)
+ +(net.code&&net.status?'<p class="toast">'+esc(net.status)+'</p>':'')+seatList(seats,0,!net.active,cfg.mode)
  +(!net.active?'<p class="section-help" style="margin-top:8px">'+(ready?ready+' von '+(cfg.seats.length-1)+' Mitspielern verbunden.':'Noch niemand verbunden.')+' Plätze, die beim Start leer sind, übernimmt die KI. Kommt jemand dazu, während alle Plätze vergeben sind, ersetzt er eine KI.</p>':'')
  +'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">'+(net.active?'Zur Karte':'Zurück')+'</button>'+(!net.active?'<button class="action" id="startNet" '+(ready?'':'disabled')+'>Gründung beginnen'+(ready<guests.length?' (Rest KI)':'')+'</button>':'')+'</div>'
  +'<details style="margin-top:12px"><summary>Ersatzweg ohne Vermittler</summary><p class="section-help">Falls der Vermittlungsdienst nicht erreichbar ist: pro Gast einen langen Einladungscode austauschen.</p>'+guests.map(p=>'<div class="cardrow"><span>'+esc(cfg.seats[p].name)+'</span><button class="minor" data-invite="'+p+'">Einladung</button></div>').join('')+relayFields()+'</details>',true,'host');
@@ -3827,7 +3829,7 @@ function hostScreen(){if(!net?.host)return;const cfg=net.cfg,guests=guestSeats(c
  const copy=(id,text,done)=>{if(el(id))el(id).onclick=async()=>{try{await navigator.clipboard.writeText(text);el(id).textContent=done}catch{el(id).textContent='Bitte von Hand kopieren'}}};
  if(net.code){copy('copyCode',net.code,'Kopiert ✓');copy('shareCode','Komm an meinen Fünfmark-Tisch! Öffne die Spieldatei, wähle «Mehrspieler · online» → «Mit Spielcode beitreten» und gib ein: '+net.code,'Einladung kopiert ✓')}
  if(el('retryHost'))el('retryHost').onclick=()=>{const cur=net;cur.status='Spielcode wird erstellt …';hostScreen();loadPeer().then(()=>{if(net===cur){try{cur.peer?.destroy()}catch{}openHostPeer(cur)}},e=>{if(net===cur){cur.status=e.message;hostScreen()}})};
- const begin=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;delete net.tokens[p]}const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map(x=>x.ai?null:x.pk));cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});applyPacks(cfg.seats);const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
+ const begin=()=>{for(const p of guests)if(!linkOpen(p)){cfg.seats[p].ai=true;delete net.tokens[p]}const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map(x=>x.ai?null:x.pk),cfg.mode);cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});applyPacks(cfg.seats);const game=fresh(cfg);game.started=true;net.active=true;loadMatch(game);broadcast();saveHost()};
  if(el('startNet'))el('startNet').onclick=begin;
  bindPick(seats,0,k=>{if(claimPack(net,0,k))hostScreen()},hostScreen);
  sendLobby()
@@ -3884,7 +3886,7 @@ function guestMessage(cur,conn,raw){if(net!==cur||cur.conn!==conn)return;const m
  if(m.type==='lobby'&&!cur.active){cur.lobby=m;waitScreen(cur);return}
  if(m.type==='state'&&m.game?.version===3&&Array.isArray(m.game.map?.ports)&&Number.isInteger(m.seat)&&m.seat>0&&m.seat<m.game.count&&[2,3,4].includes(m.game.cfg?.radius)){
  cur.seat=m.seat;if(!cur.active){cur.active=true;loadMatch(m.game)}else if(m.game.id!==s.id){loadMatch(m.game)}else if(m.game.rev>=s.rev){s=m.game;mode=null;refresh()}}}
-function waitScreen(cur){dialog('Am Online-Tisch','<div class="roomcode small">'+cur.code+'</div><p>Du bist dabei. Wähle unten deine Kultur. Sobald der Spielleiter die Gründung beginnt, startet die Partie automatisch.</p>'+(cur.lobby?seatList(cur.lobby.seats,cur.lobby.you,true):'')+'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">Tisch verlassen</button></div>',true,'join');el('backLobby').onclick=lobbyBack;
+function waitScreen(cur){dialog('Am Online-Tisch','<div class="roomcode small">'+cur.code+'</div><p>Du bist dabei. Wähle unten deine Kultur. Sobald der Spielleiter die Gründung beginnt, startet die Partie automatisch.</p>'+(cur.lobby?seatList(cur.lobby.seats,cur.lobby.you,true,cur.lobby.mode):'')+'<div class="links" style="margin-top:12px"><button class="minor" id="backLobby">Tisch verlassen</button></div>',true,'join');el('backLobby').onclick=lobbyBack;
  if(cur.lobby)bindPick(cur.lobby.seats,cur.lobby.you,k=>{sendTo(cur.conn,{type:'pick',pk:k});cur.lobby.seats[cur.lobby.you].pk=k;waitScreen(cur)},()=>waitScreen(cur))}
 // Verbindung weg: automatisch neu verbinden; derselbe Browser bekommt seinen Platz zurück.
 function guestLost(cur){cur.links.delete(0);if(!cur.active){joinStatus('Die Verbindung zum Spielleiter wurde getrennt.',true);return}
@@ -3929,11 +3931,12 @@ function menuPlay(){
  el('mBack').onclick=()=>mainMenu();
  function seatNames(){const humans=Array.from({length:setup.count},(_,i)=>i<setup.humans);
   // Menschen: gewählte Pakete (doppelte vermeiden), KI: zufällig aus den übrigen
-  for(let i=0;i<setup.humans;i++){const used=setup.hpk.slice(0,i);if(setup.hpk[i]==null||used.includes(setup.hpk[i]))setup.hpk[i]=[...PACKS.keys()].find(k=>!used.includes(k))}
-  if(setup.pk.length!==setup.count||setup.pk.some((k,i)=>i<setup.humans?k!==setup.hpk[i]:setup.hpk.slice(0,setup.humans).includes(k)))setup.pk=dealPacks(humans.map(h=>!h),setup.hpk.slice(0,setup.humans));
+  {const pref=Number(store.get('siedlerreiche.pack'));if(Number.isInteger(pref)&&packOk(pref,setup.mode))setup.hpk[0]=pref}
+  for(let i=0;i<setup.humans;i++){const used=setup.hpk.slice(0,i);if(setup.hpk[i]==null||used.includes(setup.hpk[i])||!packOk(setup.hpk[i],setup.mode))setup.hpk[i]=[...PACKS.keys()].find(k=>!used.includes(k)&&packOk(k,setup.mode))}
+  if(setup.pk.length!==setup.count||setup.pk.some((k,i)=>i<setup.humans?k!==setup.hpk[i]:setup.hpk.slice(0,setup.humans).includes(k)))setup.pk=dealPacks(humans.map(h=>!h),setup.hpk.slice(0,setup.humans),setup.mode);
   el('seatNames').innerHTML=Array.from({length:setup.count},(_,i)=>{const P=PACKS[setup.pk[i]],ai=i>=setup.humans,remote=setup.kind==='online'&&i>0&&!ai;
    return '<label class="seat"><i class="flag" style="--flag:'+P.colour+'"></i>'+(ai?'<input readonly class="ruler" aria-label="KI-Herrscher" value="'+esc(P.ruler)+'">':'<input maxlength="24" aria-label="Name Spieler '+(i+1)+'" data-seat="'+i+'" value="'+esc(setup.names[i])+'"'+(remote?' placeholder="Name kommt vom Gast"':'')+'>')
-    +(ai?'<small>KI · '+CULTURE_NAME[P.cul]+'</small>':'<select class="packsel" data-pk="'+i+'" aria-label="Kultur und Farbe">'+PACKS.map((x,k)=>'<option value="'+k+'" '+(k===setup.pk[i]?'selected':'')+(setup.hpk.slice(0,setup.humans).some((h,j)=>j!==i&&h===k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select>')+'<button type="button" class="minor cult-i" data-cinfo="'+P.cul+'" aria-label="Eigenheiten der '+CULTURE_NAME[P.cul]+'">ⓘ</button></label>'}).join('');
+    +(ai?'<small>KI · '+CULTURE_NAME[P.cul]+'</small>':'<select class="packsel" data-pk="'+i+'" aria-label="Kultur und Farbe">'+PACKS.map((x,k)=>!packOk(k,setup.mode)?'':'<option value="'+k+'" '+(k===setup.pk[i]?'selected':'')+(setup.hpk.slice(0,setup.humans).some((h,j)=>j!==i&&h===k)?' disabled':'')+'>'+CULTURE_NAME[x.cul]+'</option>').join('')+'</select>')+'<button type="button" class="minor cult-i" data-cinfo="'+P.cul+'" aria-label="Eigenheiten der '+CULTURE_NAME[P.cul]+'">ⓘ</button></label>'}).join('');
   el('seatNames').querySelectorAll('[data-cinfo]').forEach(n=>n.onclick=e=>{e.preventDefault();cultureDialog(n.dataset.cinfo)});
   el('seatNames').querySelectorAll('.packsel').forEach(n=>n.onchange=()=>{const i=+n.dataset.pk;setup.hpk[i]=+n.value;if(i===0)store.set('siedlerreiche.pack',n.value);setup.pk=[];seatNames()});
   el('seatNames').querySelectorAll('input[data-seat]').forEach(n=>n.oninput=()=>{setup.names[+n.dataset.seat]=n.value})}
