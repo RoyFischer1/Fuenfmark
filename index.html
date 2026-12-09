@@ -2644,7 +2644,7 @@ function priceIcons(cost){
   +cost.map((n,i)=>n?'<span>'+mini('res'+i)+n+'</span>':'').join('')+'</span>';
 }
 const seatAI=p=>s.cfg.seats[p]?.ai;
-function viewer(){if(net)return net.host?0:net.seat;return s.cfg.kind==='solo'?0:(front??decision())}
+function viewer(){if(net)return net.host?0:net.seat;return s.cfg.kind==='solo'?(s.cfg.seats[0]?.ai?decision():0):(front??decision())}
 function canAct(){return !menuOpen&&!seatAI(decision())&&viewer()===decision()}
 function changed(){mode=null;notice='';s.rev++;checkVictory();if(!net){try{localStorage.setItem(STORE,JSON.stringify(s));saveWarning=''}catch{saveWarning='Speichern im Browser ist blockiert.'}}else{broadcast();if(net.host)saveHost()}refresh()}
 // Der Spielleiter speichert die Online-Partie laufend; nach einem Neuladen geht es mit demselben Spielcode weiter.
@@ -3940,7 +3940,7 @@ function menuPlay(){
   el('seatNames').querySelectorAll('[data-cinfo]').forEach(n=>n.onclick=e=>{e.preventDefault();cultureDialog(n.dataset.cinfo)});
   el('seatNames').querySelectorAll('.packsel').forEach(n=>n.onchange=()=>{const i=+n.dataset.pk;setup.hpk[i]=+n.value;if(i===0)store.set('siedlerreiche.pack',n.value);setup.pk=[];seatNames()});
   el('seatNames').querySelectorAll('input[data-seat]').forEach(n=>n.oninput=()=>{setup.names[+n.dataset.seat]=n.value})}
- function counts(){const min=setup.kind==='solo'?1:2,max=setup.kind==='solo'?1:setup.count;if(setup.kind==='online'&&!setup.humansSet)setup.humans=max;setup.humans=Math.max(min,Math.min(max,setup.humans));el('nHumans').innerHTML=Array.from({length:max-min+1},(_,i)=>'<option '+(min+i===setup.humans?'selected':'')+'>'+(min+i)+'</option>').join('');el('nHumans').disabled=max===min;seatNames()}
+ function counts(){const min=setup.kind==='solo'?0:2,max=setup.kind==='solo'?1:setup.count;if(setup.kind==='online'&&!setup.humansSet)setup.humans=max;setup.humans=Math.max(min,Math.min(max,setup.humans));el('nHumans').innerHTML=Array.from({length:max-min+1},(_,i)=>'<option value="'+(min+i)+'" '+(min+i===setup.humans?'selected':'')+'>'+(min+i===0?'0 · nur KI zuschauen':min+i)+'</option>').join('');el('nHumans').disabled=max===min;seatNames()}
  counts();el('nPlayers').onchange=e=>{setup.count=+e.target.value;counts()};el('nHumans').onchange=e=>{setup.humans=+e.target.value;setup.humansSet=true;seatNames()};el('mapSize').onchange=e=>{setup.radius=e.target.value==='rect'?'rect':+e.target.value;menuPlay()};
  el('variant').onchange=e=>{const old=setup.guild?9:10;setup.guild=e.target.value==='1';if(setup.target===old){setup.target=setup.guild?9:10;el('target').value=String(setup.target)}};el('target').onchange=e=>setup.target=+e.target.value;if(setup.radius>=3)el('target').onchange=null;
  document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setup.kind=b.dataset.mode;menuPlay()});
