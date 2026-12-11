@@ -517,10 +517,19 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
  <path d="M3.3 6.9 7.85-12.65" stroke="#bc895d" stroke-width=".94"/>
  <path d="M6.65-12.55q2.5.5 5.4-2.15 1.05 5.3-2.15 8.7-1.75-2.35-4.2-3.5z" fill="#cdd9dd" stroke="#4a555d" stroke-width=".63" stroke-linejoin="round"/>
  <path d="M11.45-13.5q.3 3.3-1.53 6.22" fill="none" stroke="#f2ece0" stroke-width=".75"/>
-</g><g id="figure-byzantine-varangian">
- <use href="#figure-norse-huscarl"/>
- <path d="M-4.9-.55-2.75-1.1-1 4.65l-3.4 1.25zm9.8 0-2.15-.55L1 4.65l3.4 1.25z" fill="var(--formation-trim)" stroke="#604046" stroke-width=".68"/>
- <path d="m-3.9 1.15.85 3.1m7-3.1-.85 3.1" stroke="#f0c88c" stroke-width=".71"/>
+</g><g id="figure-byzantine-varangian" stroke-linejoin="round">
+ <use href="#figure-foot"/>
+ <path d="M-4.6-1.6Q-5.6 2-4.8 5.4L-3.4 5-3.6-1ZM4.6-1.6Q5.6 2 4.8 5.4L3.4 5 3.6-1Z" fill="var(--formation-trim)" stroke="#3a1c20" stroke-width=".55"/>
+ <path d="M-3.8-1.4h7.6l.5 6.2Q0 6.1-4.3 4.8Z" fill="#8d9698" stroke="#2f3a3c" stroke-width=".7"/>
+ <path d="M-3.4.8h6.8M-3.6 3h7.2" stroke="#cfd6d4" stroke-width=".5" stroke-dasharray=".7 .5"/>
+ <path d="M-3.7 1.9h7.4" stroke="currentColor" stroke-width="1.1"/>
+ <path d="M-3.05-3.4Q-2.9-6.2 0-8.1 2.9-6.2 3.05-3.4Z" fill="#a9b3b3" stroke="#2f3a3c" stroke-width=".65"/>
+ <path d="M0-3.6v2.1" stroke="#a9b3b3" stroke-width=".9" stroke-linecap="round"/>
+</g><g id="weapon-varangian-daneaxe" stroke-linejoin="round">
+ <path d="M1.4 6.6 8.2-14.2" stroke="#4d3526" stroke-width="1.55" stroke-linecap="round"/>
+ <path d="M1.8 5.8 8-13.6" stroke="#b9895a" stroke-width=".7"/>
+ <path d="M7.2-12.2Q9.6-12.4 12.2-15.4 13.4-10.2 10.4-6.4 9.1-8.6 6.2-9.7Z" fill="#d3dcdc" stroke="#465257" stroke-width=".6"/>
+ <path d="M12.1-15Q13-10.6 10.5-6.8" fill="none" stroke="#f4f1e6" stroke-width=".6"/>
 </g><g id="figure-norse-huscarl">
  <use href="#figure-norse-leidang"/>
  <path d="M-3.8-.8h7.6l-.6 5.5-3.2 1.4-3.2-1.4z" fill="#858e91" stroke="#454d4c" stroke-width=".74"/>
@@ -1829,6 +1838,23 @@ function bDuomo(x,y,r,c){const ry=r*.32;let m=path('M'+(x-r)+' '+y+'Q'+(x-r)+' '
  return m}
 const bFlag=(x,y,c)=>'<g transform="translate('+x+' '+y+')"><path d="M0 2v-14" stroke="#544934" stroke-width="1.3"/><path d="M0-12h10l-2 3 2 2H0z" fill="'+c+'" stroke="#f3e6c1" stroke-width=".65"/></g>';
 const bWrap=(x,y,k,m)=>'<g transform="translate('+x+' '+y+') scale('+k+')">'+m+'</g>';
+// Wikingerposten: Palisade aus zugespitzten Stämmen rund um die Stadt, vorne mit Tor; Wachturm auf Pfählen
+function bStockade(rx,ry,ht,side){const st=[],n=34;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,x=rx*Math.cos(a),y=3+ry*Math.sin(a),back=Math.sin(a)<0;if(back!==(side==='back'))continue;if(!back&&Math.abs(x)<4.2&&y>8)continue;st.push([x,y,i])}
+ st.sort((p,q)=>p[1]-q[1]);let m='';
+ for(const [x,y,i] of st){const hh=ht+(i%3===0?.9:i%3===1?-.4:0),w=1.25;m+='<path d="M'+(x-w).toFixed(2)+' '+y.toFixed(2)+'v'+(-hh).toFixed(2)+'l'+w+' -1.7l'+w+' 1.7v'+hh.toFixed(2)+'Z" fill="'+(i%2?'#8a6440':'#76532f')+'" stroke="#3e2c1e" stroke-width=".45"/>'}
+ if(side==='back')m+='<path d="M'+(-rx)+' 3Q0 '+(3-ry*1.9)+' '+rx+' 3" fill="none" stroke="#4f3822" stroke-width=".6" opacity="0"/>';
+ else{const y=3+ry,o='stroke="#3e2c1e" stroke-width=".5"';m+='<path d="M-3.4 '+y+'v-'+(ht+1)+'h6.8v'+(ht+1)+'Z" fill="#2c2119"/>'
+  +'<path d="M-3.2 '+y+'v-'+(ht-1)+'h6.4v'+(ht-1)+'Z" fill="#6a4a2b" '+o+'/><path d="M0 '+y+'v-'+(ht-1)+'M-3.2 '+(y-2)+'h6.4M-3.2 '+(y-ht+2.6)+'h6.4" stroke="#3e2c1e" stroke-width=".5"/>'
+  +'<path d="M-5.2 '+y+'v-'+(ht+4)+'h2v'+(ht+4)+'ZM3.2 '+y+'v-'+(ht+4)+'h2v'+(ht+4)+'Z" fill="#7a5534" '+o+'/>'
+  +'<path d="M-6.2 '+(y-ht-3.6)+'h12.4v1.8H-6.2Z" fill="#5f4128" '+o+'/>'
+  +'<path d="M-6-'+(ht+5.4-y)+'q-1.6-2.6.2-3.6M6-'+(ht+5.4-y)+'q1.6-2.6-.2-3.6" fill="none" stroke="#4a3320" stroke-width="1" stroke-linecap="round"/>'}
+ return m}
+function bWatch(x,y,c,k=1){const o='stroke="#3e2c1e" stroke-width=".5"';return '<g transform="translate('+x+' '+y+') scale('+k+')">'
+ +'<path d="M-4 0V-15M4 0V-15M-1.6 2V-14M1.6-2V-16" stroke="#5f4128" stroke-width="1.3"/><path d="M-4-4 4-11M4-4-4-11" stroke="#6e4c2c" stroke-width=".7"/>'
+ +'<path d="M-5.4-15 0-17.4 5.4-15 0-12.6Z" fill="#8a6440" '+o+'/><path d="M-5.4-15V-12.8L0-10.4V-12.6ZM5.4-15V-12.8L0-10.4V-12.6Z" fill="#6a4a2b" '+o+'/>'
+ +'<path d="M-4.8-15.2V-18M4.8-15.2V-18M0-17.4V-20" stroke="#5f4128" stroke-width=".8"/>'
+ +'<path d="M-6-17.6 0-25.6 6-17.6 0-15.2Z" fill="'+c+'" '+o+'/><path d="M0-25.6V-15.2" stroke="#3e2c1e" stroke-width=".4" opacity=".6"/>'
+ +'<path d="M0-25.4Q1.8-27.8.8-29" fill="none" stroke="#4a3320" stroke-width=".9" stroke-linecap="round"/></g>'}
 const BUILD_ART={
  french:{village:c=>bFlag(-11,-9,c)+bHouse(2,7,13,8,7.5,5.5,{wall:'#e3d3ac',wall2:'#c9b68b',roof:c,roof2:c,beams:1,door:1,win:[.3,.75],shingle:1,chimney:.22})+bWrap(10,10,.55,bHouse(0,0,9,7,6,5,{wall:'#e3d3ac',wall2:'#c9b68b',roof:c,beams:1})),
   city:c=>bWrap(-12,4,.72,bHouse(0,0,12,8,6,6,{wall:'#e3d3ac',wall2:'#c9b68b',roof:c,beams:1,win:[.5],shingle:1}))
@@ -1854,9 +1880,11 @@ const BUILD_ART={
    +bHouse(1,11,16,10,11,10.8,{wall:'#f4e3c4',wall2:'#ddba8d',roof:'#925746',beams:1,truss:1,door:1.1,doorArch:'point',win:[.21,.49,.78],frame:'#d2ad82',tiles:1,rows:6,plinth:2.2})
  },
  norse:{village:c=>bFlag(-13,-9,c)+bHouse(5,6,19,8,4.2,7.5,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:3,door:1,horns:1,shingle:1})+bWrap(-9,9,.5,bHouse(0,0,10,7,4,6,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:2})),
-  city:c=>bFlag(-19,-6,c)+bWrap(-13,5,.7,bHouse(0,0,17,8,4,7,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:3,horns:1}))
-   +bHouse(8,9,22,10,5.5,10,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:3,door:1.3,horns:1,shingle:1})
-   +bWrap(16,10,.5,bHouse(0,0,12,7,4,6.5,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:2,door:1}))},
+  city:c=>bStockade(21,9.5,7,'back')
+   +bWatch(-11,-1,c)+bWrap(13,-3,.5,bHouse(0,0,11,7,4,6,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:2}))
+   +bHouse(7,5,18,8,4.6,8.5,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:3,door:1.2,horns:1,shingle:1})
+   +bWrap(-11,8,.5,bHouse(0,0,11,7,4,6,{wall:'#7a5534',wall2:'#5f4128',roof:c,logs:2}))
+   +bStockade(21,9.5,5.2,'front')},
  persia:{village:c=>bFlag(-12,-9,c)+bFlat(3,7,12,9,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',arch:2.6,awning:c})+bWrap(11,10,.55,bFlat(0,0,10,8,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',awning:c}))
    +bFlat(-3.2,-7.4,2.6,2.6,6.8,{wall:'#ead2a2',wall2:'#cba977',top:'#f1dfb7',vent:1}),
   city:c=>bFlag(-16,-12,c)+bWrap(-13,4,.7,bFlat(0,0,11,8,9,{wall:'#e8cf9f',wall2:'#caa671',top:'#f1dfb7',awning:c}))
@@ -2878,7 +2906,7 @@ const LOOKS={
  china:{spear:{fig:'chinese-spearman',wp:'chinese-qiang',sh:null,tr:'#4f6d8a'},foot:{fig:'chinese-swordsman',wp:'chinese-dao',sh:'chinese-rattan',tr:'#a2382f'},bow:{fig:'chinese-archer',wp:'eastern-bow',sh:null,tr:'#5c7d63'},knight:{tr:'#c99a3a'}},
  english:{spear:{fig:'english-guard',wp:'western-spear',sh:'english-kite',tr:'#bf8d6c'},foot:{fig:'english-foot',wp:'western-sword',sh:'english-kite',tr:'#a66649'},bow:{fig:'english-archer',wp:'english-longbow',tr:'#8b7053'},knight:{tr:'#a66649'}},
  german:{spear:{fig:'german-spearman',wp:'german-pike',sh:null,tr:'#e9c64a'},foot:{fig:'german-guard',wp:'german-flamberge',sh:null,tr:'#f1ece0'},bow:{fig:'german-archer',wp:'common-bow',tr:'#92704b'},knight:{tr:'#c6a355'}},
- "french":{"spear":{"fig":"western-spearman","wp":"western-spear","sh":"western-heater","tr":"#699291"},"foot":{"fig":"western-foot","wp":"western-sword","sh":"western-round","tr":"#af825b"},"bow":{"fig":"levy-archer","wp":"common-bow","sh":null,"tr":"#9a865d"},"knight":{"fig":"western-knight","wp":"western-lance","sh":null,"tr":"#8c9fa3"}},"norse":{"spear":{"fig":"norse-bondi","wp":"norse-spear","sh":"norse-quartered","tr":"#9b9e72"},"foot":{"fig":"norse-huscarl","wp":"norse-axe","sh":"norse-knot","tr":"#bb6e56"},"bow":{"fig":"norse-hunter","wp":"norse-shortbow","sh":null,"tr":"#786f50"},"knight":{"fig":"norse-ridder","wp":"regional-light-lance","sh":"norse-rider-raven","tr":"#677e80"}},"persia":{"spear":{"fig":"persian-spearman","wp":"western-spear","sh":"persian-diamond","tr":"#67927f"},"foot":{"fig":"persian-swordsman","wp":"western-sword","sh":"persian-round","tr":"#477c78"},"bow":{"fig":"persian-archer","wp":"eastern-bow","sh":null,"tr":"#648971"},"knight":{"fig":"persian-cataphract","wp":"cavalry-lance","sh":null,"tr":"#70968a"}},"byz":{"spear":{"fig":"byzantine-lamellar","wp":"western-spear","sh":"byzantine-kite","tr":"#9e4e66"},"foot":{"fig":"byzantine-varangian","wp":"norse-broadaxe","sh":"byzantine-raven","tr":"#a76854"},"bow":{"fig":"byzantine-archer","wp":"eastern-bow","sh":null,"tr":"#a36c7f"},"knight":{"fig":"byzantine-cataphract","wp":"western-lance","sh":null,"tr":"#b68552"}},"rus":{"spear":{"fig":"moscow-levy","wp":"western-spear","sh":null,"tr":"#7b8f80"},"foot":{"fig":"moscow-druzhina","wp":"western-sword","sh":"moscow-kite","tr":"#5f7e8e"},"bow":{"fig":"moscow-archer","wp":"eastern-bow","sh":null,"tr":"#76916b"},"knight":{"fig":"moscow-boyar","wp":"western-lance","sh":null,"tr":"#a44d62"}},"steppe":{"spear":{"fig":"mongol-spear-levy","wp":"mongol-foot-spear","sh":null,"tr":"#927757"},"foot":{"fig":"mongol-armoured-foot","wp":"mongol-foot-sabre","sh":"mongol-wicker","tr":"#9e6653"},"bow":{"fig":"mongol-foot-archer","wp":"mongol-foot-recurve","sh":null,"tr":"#638a80"},"knight":{"fig":"mongol-lancer","wp":"cavalry-lance","sh":null,"tr":"#c9a77a"}}};
+ "french":{"spear":{"fig":"western-spearman","wp":"western-spear","sh":"western-heater","tr":"#699291"},"foot":{"fig":"western-foot","wp":"western-sword","sh":"western-round","tr":"#af825b"},"bow":{"fig":"levy-archer","wp":"common-bow","sh":null,"tr":"#9a865d"},"knight":{"fig":"western-knight","wp":"western-lance","sh":null,"tr":"#8c9fa3"}},"norse":{"spear":{"fig":"norse-bondi","wp":"norse-spear","sh":"norse-quartered","tr":"#9b9e72"},"foot":{"fig":"norse-huscarl","wp":"norse-axe","sh":"norse-knot","tr":"#bb6e56"},"bow":{"fig":"norse-hunter","wp":"norse-shortbow","sh":null,"tr":"#786f50"},"knight":{"fig":"norse-ridder","wp":"regional-light-lance","sh":"norse-rider-raven","tr":"#677e80"}},"persia":{"spear":{"fig":"persian-spearman","wp":"western-spear","sh":"persian-diamond","tr":"#67927f"},"foot":{"fig":"persian-swordsman","wp":"western-sword","sh":"persian-round","tr":"#477c78"},"bow":{"fig":"persian-archer","wp":"eastern-bow","sh":null,"tr":"#648971"},"knight":{"fig":"persian-cataphract","wp":"cavalry-lance","sh":null,"tr":"#70968a"}},"byz":{"spear":{"fig":"byzantine-lamellar","wp":"western-spear","sh":"byzantine-kite","tr":"#9e4e66"},"foot":{"fig":"byzantine-varangian","wp":"varangian-daneaxe","sh":"byzantine-kite","tr":"#8f2032"},"bow":{"fig":"byzantine-archer","wp":"eastern-bow","sh":null,"tr":"#a36c7f"},"knight":{"fig":"byzantine-cataphract","wp":"western-lance","sh":null,"tr":"#b68552"}},"rus":{"spear":{"fig":"moscow-levy","wp":"western-spear","sh":null,"tr":"#7b8f80"},"foot":{"fig":"moscow-druzhina","wp":"western-sword","sh":"moscow-kite","tr":"#5f7e8e"},"bow":{"fig":"moscow-archer","wp":"eastern-bow","sh":null,"tr":"#76916b"},"knight":{"fig":"moscow-boyar","wp":"western-lance","sh":null,"tr":"#a44d62"}},"steppe":{"spear":{"fig":"mongol-spear-levy","wp":"mongol-foot-spear","sh":null,"tr":"#927757"},"foot":{"fig":"mongol-armoured-foot","wp":"mongol-foot-sabre","sh":"mongol-wicker","tr":"#9e6653"},"bow":{"fig":"mongol-foot-archer","wp":"mongol-foot-recurve","sh":null,"tr":"#638a80"},"knight":{"fig":"mongol-lancer","wp":"cavalry-lance","sh":null,"tr":"#c9a77a"}}};
 const war=()=>militaryMode(s?.cfg?.mode);
 const hpMax=t=>UNIT[t].hp;
 const newUnit=(t,mv=-1,militia=false)=>({t,hp:hpMax(t),mv,...(militia?{m:1}:{})});
