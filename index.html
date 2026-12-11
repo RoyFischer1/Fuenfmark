@@ -2766,14 +2766,18 @@ function reachSpots(p,start,maxD=3){const seen=new Map([[start,0]]),queue=[start
 function aiBuild(k){const list=candidates(k);if(!list.length)return null;const p=s.p;let choice;
  if(k==='road'){
  // Strasse in Richtung des besten erreichbaren Bauplatzes; kleiner Bonus für die längste Handelsstrasse.
- const RR=roadReach(p);choice=best(list,e=>{const ends=[e.a,e.b],far=ends.find(v=>!RR.has(v))??(s.phase==='road'?ends.find(v=>v!==s.anchor):e.b);let val=0;
+ const RR=roadReach(p),toFoe=s.phase!=='road'&&warPeople(p)&&unitCount(p)>=4&&cutOff(p)?enemyDistance(p):null;choice=best(list,e=>{const ends=[e.a,e.b],far=ends.find(v=>!RR.has(v))??(s.phase==='road'?ends.find(v=>v!==s.anchor):e.b);if(toFoe)return -(toFoe[far]??99)+Math.random()*.3;let val=0;
  for(const [v,d] of reachSpots(p,far,2))val=Math.max(val,spotValue(v,p)/(1+d*.9));return val+Math.random()*.2})}
  else if(k==='city'){const sc=scarcity(),prof=aiCult(p);choice=best(list,v=>v.ts.reduce((n,id)=>{const t=tiles[id],i=landResource(t);return i==null||id===s.bandit?n:n+PIPS(t.n)*(i===GOLD?1.2:.75+.4*sc[i])*(prof.res?.[i]??1)*(i===3||i===4?1.1:1)},0)+(isCul(p,'persia')&&v.ts.some(id=>tiles[id].b===5)?5:0)+(seafaring()&&v.ts.some(id=>waterTile(tiles[id]))?3:0)+Math.random()*.1)}
  else choice=best(list,v=>spotValue(v.id,p)+(seafaring()&&v.ts.some(id=>waterTile(tiles[id]))?1.4:0)+Math.random()*.1);
  return {type:'build',k,id:choice.id}}
 const missing=(hand,need)=>need.reduce((n,x,i)=>n+Math.max(0,x-hand[i]),0);
 // Was will die KI als Nächstes bauen? Stadt vor Siedlung vor Karte vor Strasse, je nachdem, was am nächsten liegt.
+// Kriegsvölker (Nordmänner, Mongolen): Ist kein Gegner über Strassen erreichbar, hat der Strassenbau Richtung Gegner Vorrang.
+const warPeople=p=>war()&&cultOn()&&(isCul(p,'norse')||isCul(p,'steppe'));
+function cutOff(p){return !Object.keys(s.homes).some(v=>controls(+v,p)&&pathStep(p,+v,w=>!!s.homes[w]&&!controls(w,p),9))}
 function aiGoal(p){const hand=s.bags[p],opts=[],prof=aiCult(p),vil=Object.values(s.homes).filter(h=>h.p===p&&h.level===1).length;
+ if(warPeople(p)&&unitCount(p)>=4&&used('road',p)<limits.road&&cutOff(p))opts.push(['road',1.1]);
  if(used('city',p)<limitFor('city',p)&&canCity(p)&&vil>0)opts.push(['city',(prof.city||1)*AIW.city]);
  const villageSpots=used('village',p)<limitFor('village',p)&&vertices.some(v=>!s.homes[v.id]&&v.es.every(i=>!s.homes[other(edges[i],v.id)])&&v.es.some(i=>s.roads[i]===p));
  if(villageSpots)opts.push(['village',prof.village&&!canCity(p)?1:.8]);
@@ -3059,15 +3063,17 @@ function warLeader(p){let L=-1,lp=-1;for(let q=0;q<s.count;q++){if(q===p)continu
 // Kriegsstil je Kultur (ohne Eintrag: Standardverhalten). Getestet in 40 000 + 16 000 Partien: nur bei den Mongolen bringt ein anderer Stil klar mehr.
 // pacifist: nur Verteidigung · frugal: kleine Armee · attack: normale Armee, greift schon bei geringerer Überlegenheit an · raid: Plünderzug.
 const WAR_STYLE={pacifist:{cap:0,rt:99,rt2:99,min:0,aggr:1,stop:false},frugal:{cap:6,rt:9,rt2:9,min:2,aggr:1,stop:true},
- attack:{cap:14,rt:6,rt2:7,min:4,aggr:1.6,stop:true},raid:{cap:14,rt:6,rt2:7,min:4,aggr:1.45,stop:false,raid:true}};
+ attack:{cap:18,rt:5,rt2:6,min:6,aggr:1.6,stop:true},raid:{cap:14,rt:6,rt2:7,min:4,aggr:1.45,stop:false,raid:true}};
 const CULT_WAR={steppe:'attack'};
 const warStyle=p=>cultOn()?WAR_STYLE[CULT_WAR[cultureOf(p)]]||null:null;
 function warIntent(p){const W=warStyle(p);if(W){const L=W.stop?warLeader(p):-1;if(L>=0)return {k:'stop',foe:L,aggr:1.25*W.aggr,cap:Math.max(W.cap,16)};return {k:W.raid?'raid':'normal',foe:-1,aggr:W.aggr,cap:W.cap}}
- if(cultOn()&&(isCul(p,'norse')||isCul(p,'steppe')))return {k:'raid',foe:-1,aggr:1.45,cap:14};
+ if(cultOn()&&(isCul(p,'norse')||isCul(p,'steppe')))return {k:'raid',foe:-1,aggr:1.6,cap:18};
  const L=warLeader(p);if(L>=0)return {k:'stop',foe:L,aggr:1.25,cap:16};return {k:'normal',foe:-1,aggr:aiCult(p).aggr||1,cap:14}}
 function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p],mine=Object.entries(s.armies).filter(([,a])=>a.p===p),I=warIntent(p);
  const isTarget=w=>{const h=s.homes[w];return h&&h.p!==p&&occupier(w)!==p&&(I.k!=='stop'||h.p===I.foe)};
- const prio=w=>{const h=s.homes[w];return (h?.p===I.foe?6:0)+(h?.level===2?2:h?1:0)+(h?.mark?1:0)};
+ const rich=w=>{const h=s.homes[w];if(!h)return 0;return vertices[w].ts.reduce((n,id)=>n+(landResource(tiles[id])!=null&&id!==s.bandit?PIPS(tiles[id].n):0),0)*h.level};
+ const greedy=I.k==='raid'||warStyle(p)===WAR_STYLE.attack;
+ const prio=w=>{const h=s.homes[w];return (h?.p===I.foe?6:0)+(h?.level===2?2:h?1:0)+(h?.mark?1:0)+(greedy?rich(w)/4:0)};
  // 1) Bedrohte eigene Häuser verteidigen
  for(const [v,h] of Object.entries(s.homes)){if(h.p!==p||occupier(v)!=null)continue;const threat=roadNeighbours(+v).reduce((n,w)=>n+(foreignArmy(w,p)?armyPower(s.armies[w].units):0),0);
  if(threat>defenceAt(+v,-1)*.8){for(const k of ['foot','spear','bow'])if(enough(hand,unitCost(k,p))&&unitCount(p)+2<=UNIT_CAP&&recruitSpots(p).some(x=>x.id===+v))return {type:'recruit',k,id:+v}}}
@@ -3075,10 +3081,15 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(!ready.length)continue;const pow=attackPower(ready);
   const opts=roadNeighbours(+v).filter(w=>foreignArmy(w,p)||(s.homes[w]&&s.homes[w].p!==p&&occupier(w)!==p)).sort((x,y)=>prio(y)-prio(x));
   for(const w of opts){const k=s.homes[w]?.p===I.foe||I.k==='raid'?I.aggr:(warStyle(p)?.aggr??aiCult(p).aggr??1);if(pow>defenceAt(w,p)*1.05/k)return {type:'march',from:+v,to:w,sel:countBy(ready)}}}
+ // 2b) Kriegsvölker: verstreute Trupps zuerst zur Hauptarmee sammeln, statt einzeln zu schwach vorzurücken
+ if(greedy&&mine.length>1){const main=best(mine,([v,a])=>armyPower(a.units));
+  for(const [v,a] of mine){if(v===main[0])continue;const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(!ready.length)continue;
+   const st=pathStep(p,+v,w=>w===+main[0],10);if(!st||foreignArmy(st.step,p)||(s.homes[st.step]&&s.homes[st.step].p!==p))continue;
+   return {type:'march',from:+v,to:st.step,sel:countBy(ready)}}}
  // 3) Vorrücken Richtung Ziel; bei «stop» und «raid» auch dann, wenn erst gesammelt werden muss
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(ready.length<(I.k==='normal'?3:2))continue;
   const strong=w=>attackPower(ready)>defenceAt(w,p)*.85/I.aggr;
-  const st=pathStep(p,+v,w=>isTarget(w)&&strong(w))||(I.k!=='normal'&&ready.length>=4?pathStep(p,+v,w=>isTarget(w)&&attackPower(ready)>defenceAt(w,p)*.6,9):null);
+  const st=(greedy?pathStep(p,+v,w=>isTarget(w)&&strong(w)&&rich(w)>=9,9):null)||pathStep(p,+v,w=>isTarget(w)&&strong(w))||(I.k!=='normal'&&ready.length>=4?pathStep(p,+v,w=>isTarget(w)&&attackPower(ready)>defenceAt(w,p)*.6,9):null);
   if(st&&!foreignArmy(st.step,p)&&!(s.homes[st.step]&&s.homes[st.step].p!==p))return {type:'march',from:+v,to:st.step,sel:countBy(ready)}}
  // 3a) Mongolen: Tribut erneut holen – eine besetzte Siedlung räumen, um sie im nächsten Zug wieder zu erobern
  if(I.k==='raid'&&isCul(p,'steppe'))for(const [v,a] of mine){const h=s.homes[v];if(!h||h.p===p||occupier(v)!==p||h.level!==1)continue;
@@ -3090,7 +3101,7 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
    const st=pathStep(p,+v,w=>w===+main[0],8);if(!st||foreignArmy(st.step,p)||(s.homes[st.step]&&s.homes[st.step].p!==p))continue;
    const sel=countBy(ready);if(Object.values(sel).some(x=>x>0))return {type:'march',from:+v,to:st.step,sel}}}
  // 4) Keine Strasse zum Gegner? Mit wartenden Truppen gezielt eine bauen.
- const idle=mine.some(([v,a])=>a.units.filter(u=>u.mv!==s.turn).length>=3&&!pathStep(p,+v,w=>s.homes[w]&&s.homes[w].p!==p,9));
+ const idle=mine.some(([v,a])=>a.units.filter(u=>u.mv!==s.turn).length>=(greedy?2:3)&&!pathStep(p,+v,w=>s.homes[w]&&s.homes[w].p!==p,9));
  if(idle&&enough(hand,recipes.road)&&candidates('road').length){const dist=enemyDistance(p);const e=best(candidates('road'),e=>-Math.min(dist[e.a]??99,dist[e.b]??99)+Math.random()*.1);if(e)return {type:'build',k:'road',id:e.id}}
  // 5) Rekrutieren: normal nur mit Überschuss; beim Plündern oder gegen den Spitzenreiter gezielt
  const total0=total(hand),need=(()=>{const g=aiGoal(p);return g?goalCost(g,p):bag()})(),uc0=unitCount(p);
