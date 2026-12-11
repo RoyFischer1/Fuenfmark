@@ -1097,7 +1097,7 @@ const CULT_INFO={
  byz:{eco:'Waräger (Werte der Huskarle) gibt es für 1 Gold. Goldadern liefern immer 1 Gold extra.',mil:'Skoutatoi statt Speerknechte: Angriff 85, Rüstung 60, auch als Miliz.',mal:'Keine gewöhnlichen Fussknechte. Justinianische Pest: Muss Byzanz bei einer 7 abwerfen, sind es mit 33 % Chance alle Karten.',mark:'Die Wahrzeichen-Stadt liefert 3 statt 2 Rohstoffe.'},
  rus:{eco:'Weites Land: Strassen kauft Russland paarweise für 2 Holz und 1 Lehm. Eine wird sofort gebaut, die zweite liegt auf Lager und kann jederzeit später gebaut werden. Die Karte Strassenbau bringt 3 Strassen.',mil:'Winterkrieg: Truppen in eigenen Siedlungen und Städten +10 Verteidigung.',mal:'Ländliche Besiedlung: Eine Stadt baut Russland nur, wenn es mindestens 3 Siedlungen hat.',mark:'Jede Runde mit 33 % Chance ein Fussknecht und mit 33 % Chance ein Speerknecht im Kreml.'},
  steppe:{eco:'Tribut: Für jede eroberte Siedlung oder Stadt gibt es 1 zufälligen Rohstoff aus der Hand des Verlierers.',mil:'Lanzenreiter und Bogenreiter statt Fussknechte und Bogenschützen (gleiche Werte); sie und die Keshig ziehen 2 Kanten pro Zug.',mal:'Keshig mit 10 % weniger Rüstung und Schaden. Fremde Speerknechte haben ihren Bonus gegen alle mongolischen Reiter.',mark:'Nach jeder gewonnenen Schlacht gibt es einen zufälligen Rohstoff des Verlierers.'},
- italy:{eco:'Venezianische Sammelfracht: Beim Banktausch 4 : 1 oder 3 : 1 darf die letzte abgegebene Ware eine andere Sorte sein (z. B. 3 Holz + 1 Erz). 2 : 1 bleibt unverändert.',mil:'Genueser Armbrust: Fernkampf 8 + 8 durchdringend, Rüstung 25, +15 Verteidigung. Pavese-Speerträger mit Rüstung 50. Condottieri statt Ritter: +5 Verteidigung, +5 Rüstung.',mal:'Söldnerheer: Jeder Truppenkauf kostet 1 Eisen mehr, einen Ritter aus einer Ritterkarte aufzustellen kostet 1 Eisen.',mark:'Kirchenzehnt: Baut ein Mitspieler eine Stadt, muss er Italien 1 zufälligen Rohstoff abgeben.'},
+ italy:{eco:'Venezianische Sammelfracht: Beim Banktausch 4 : 1 oder 3 : 1 darf die letzte abgegebene Ware eine andere Sorte sein (z. B. 3 Holz + 1 Erz). 2 : 1 bleibt unverändert.',mil:'Genueser Armbrust: Fernkampf 8 + 8 durchdringend, Rüstung 25, +15 Verteidigung. Pavese-Speerträger mit Rüstung 50. Condottieri statt Ritter: +5 Verteidigung, +5 Rüstung. Alle Einheiten +3 Angriff und +3 Verteidigung.',mal:'Söldnerheer: Jeder Truppenkauf kostet 1 Eisen mehr, einen Ritter aus einer Ritterkarte aufzustellen kostet 1 Eisen.',mark:'Kirchenzehnt: Baut ein Mitspieler eine Stadt, muss er Italien 1 zufälligen Rohstoff abgeben.'},
  japan:{eco:'Inselreich: nur im Modus «Küsten und Kompasse» wählbar. Küstenfischerei: Städte ernten angrenzende Fisch- und Walfelder; fischende Schiffe bekommen mit 33 % Chance 2 statt 1. Ohne Fisch auf der Karte: 33 % Chance auf 1 Getreide extra.',mil:'Yari-Ashigaru statt Speerknechte. Samurai statt Fussknechte: 25 % mehr Rüstung, +10 Angriff, +10 Verteidigung, kosten 1 Getreide mehr.',mal:'Abschottung: Pro Zug nur ein Handel mit Mitspielern.',mark:'Bei jeder 2 und 12 gibt es 2 Gold.'},
  china:{eco:'Mandat des Himmels: Bei der eigenen 7 muss China erst ab 10 Karten abwerfen; hat es weniger als 5 Karten, erhält es 1 zufälligen Rohstoff. Banditen versetzen und stehlen wie gewohnt.',mil:'—',mal:'Grosse Bevölkerung: 2 Städte mehr, dafür 2 Siedlungen weniger.',mark:'Alle Einheiten in chinesischen Städten verteidigen mit 25 % mehr.'}};
 function cultureInfoHTML(cul){const I=CULT_INFO[cul];return '<dl class="unit-values cult-info"><dt>Wirtschaft</dt><dd>'+I.eco+'</dd><dt>Militär</dt><dd>'+I.mil+'</dd><dt>Malus</dt><dd>'+I.mal+'</dd><dt>Wahrzeichen · '+MARK_NAME[cul]+'</dt><dd>'+I.mark+'</dd></dl><p class="section-help">Ein Wahrzeichen kostet 2 Holz, 2 Lehm, 2 Wolle und 2 Eisen, macht eine eigene Stadt zum Wahrzeichen (3 Siegpunkte) und liefert wie eine Stadt. Höchstens eines pro Spieler. Wird es besetzt, ruht seine Fähigkeit und der Besetzer erhält 2 Siegpunkte.</p>'}
@@ -2946,7 +2946,7 @@ function ustat(t,p,defHome){const B=UNIT[t];if(!cultOn())return B;const o={...B}
   case 'byz':if(t==='spear'){o.attack=85;o.armor=60}if(t==='foot'){mul('armor',1.15);o.damage=[o.damage[0]-1,o.damage[1]+1];o.attack+=10}break;
   case 'rus':if(defHome&&defHome.p===p)o.defense+=10;break;
   case 'steppe':if(t==='knight'){mul('armor',.9);dmg(.9)}if(t==='foot'||t==='bow')o.large=true;break;
-  case 'italy':if(t==='bow'){o.shot=[8,8];o.armor=25;o.defense+=15}if(t==='spear')o.armor=50;if(t==='knight'){o.defense+=5;o.armor+=5}break;
+  case 'italy':o.attack+=3;o.defense+=3;if(t==='bow'){o.shot=[8,8];o.armor=25;o.defense+=15}if(t==='spear')o.armor=50;if(t==='knight'){o.defense+=5;o.armor+=5}break;
   case 'japan':if(t==='foot'){mul('armor',1.25);o.attack+=10;o.defense+=10}break;
   case 'china':if(defHome&&defHome.p===p&&defHome.level===2&&markOn(p,'china'))o.defense*=1.25;break}
  return o}
@@ -3056,7 +3056,14 @@ function leaveGarrison(v,p,a,ready){const stay=a.units.length-ready.length,need=
 function warLeader(p){let L=-1,lp=-1;for(let q=0;q<s.count;q++){if(q===p)continue;const pt=points(q,false);if(pt>lp){lp=pt;L=q}}
  const others=Math.max(...Array.from({length:s.count},(_,q)=>q===L?0:points(q,false))),goal=s.cfg.radius<=2?(s.cfg.target||10):99;
  return L>=0&&(lp>=goal-3||lp>=8&&lp>=others+2)?L:-1}
-function warIntent(p){if(cultOn()&&(isCul(p,'norse')||isCul(p,'steppe')))return {k:'raid',foe:-1,aggr:1.45,cap:14};
+// Kriegsstil je Kultur (ohne Eintrag: Standardverhalten). Getestet in 40 000 + 16 000 Partien: nur bei den Mongolen bringt ein anderer Stil klar mehr.
+// pacifist: nur Verteidigung · frugal: kleine Armee · attack: normale Armee, greift schon bei geringerer Überlegenheit an · raid: Plünderzug.
+const WAR_STYLE={pacifist:{cap:0,rt:99,rt2:99,min:0,aggr:1,stop:false},frugal:{cap:6,rt:9,rt2:9,min:2,aggr:1,stop:true},
+ attack:{cap:14,rt:6,rt2:7,min:4,aggr:1.6,stop:true},raid:{cap:14,rt:6,rt2:7,min:4,aggr:1.45,stop:false,raid:true}};
+const CULT_WAR={steppe:'attack'};
+const warStyle=p=>cultOn()?WAR_STYLE[CULT_WAR[cultureOf(p)]]||null:null;
+function warIntent(p){const W=warStyle(p);if(W){const L=W.stop?warLeader(p):-1;if(L>=0)return {k:'stop',foe:L,aggr:1.25*W.aggr,cap:Math.max(W.cap,16)};return {k:W.raid?'raid':'normal',foe:-1,aggr:W.aggr,cap:W.cap}}
+ if(cultOn()&&(isCul(p,'norse')||isCul(p,'steppe')))return {k:'raid',foe:-1,aggr:1.45,cap:14};
  const L=warLeader(p);if(L>=0)return {k:'stop',foe:L,aggr:1.25,cap:16};return {k:'normal',foe:-1,aggr:aiCult(p).aggr||1,cap:14}}
 function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p],mine=Object.entries(s.armies).filter(([,a])=>a.p===p),I=warIntent(p);
  const isTarget=w=>{const h=s.homes[w];return h&&h.p!==p&&occupier(w)!==p&&(I.k!=='stop'||h.p===I.foe)};
@@ -3067,7 +3074,7 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  // 2) Angreifen, wenn überlegen – lohnendste Ziele zuerst (Spitzenreiter, Städte, Wahrzeichen)
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(!ready.length)continue;const pow=attackPower(ready);
   const opts=roadNeighbours(+v).filter(w=>foreignArmy(w,p)||(s.homes[w]&&s.homes[w].p!==p&&occupier(w)!==p)).sort((x,y)=>prio(y)-prio(x));
-  for(const w of opts){const k=s.homes[w]?.p===I.foe||I.k==='raid'?I.aggr:(aiCult(p).aggr||1);if(pow>defenceAt(w,p)*1.05/k)return {type:'march',from:+v,to:w,sel:countBy(ready)}}}
+  for(const w of opts){const k=s.homes[w]?.p===I.foe||I.k==='raid'?I.aggr:(warStyle(p)?.aggr??aiCult(p).aggr??1);if(pow>defenceAt(w,p)*1.05/k)return {type:'march',from:+v,to:w,sel:countBy(ready)}}}
  // 3) Vorrücken Richtung Ziel; bei «stop» und «raid» auch dann, wenn erst gesammelt werden muss
  for(const [v,a] of mine){const ready=leaveGarrison(v,p,a,a.units.filter(u=>u.mv!==s.turn));if(ready.length<(I.k==='normal'?3:2))continue;
   const strong=w=>attackPower(ready)>defenceAt(w,p)*.85/I.aggr;
@@ -3087,12 +3094,12 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  if(idle&&enough(hand,recipes.road)&&candidates('road').length){const dist=enemyDistance(p);const e=best(candidates('road'),e=>-Math.min(dist[e.a]??99,dist[e.b]??99)+Math.random()*.1);if(e)return {type:'build',k:'road',id:e.id}}
  // 5) Rekrutieren: normal nur mit Überschuss; beim Plündern oder gegen den Spitzenreiter gezielt
  const total0=total(hand),need=(()=>{const g=aiGoal(p);return g?goalCost(g,p):bag()})(),uc0=unitCount(p);
- const want=I.k==='normal'?(uc0<I.cap&&total0>=6||uc0<4&&Math.random()<.35):uc0<I.cap&&(I.k==='stop'||total0>=4||uc0<6);
+ const SX=warStyle(p)||{};const want=I.k==='normal'?(uc0<I.cap&&total0>=(SX.rt??6)||uc0<(SX.min??4)&&Math.random()<.35):uc0<I.cap&&(I.k==='stop'||total0>=4||uc0<6);
  if(uc0+2<=UNIT_CAP&&want){const spots=recruitSpots(p);if(spots.length){
   const front=best(spots,v=>{const d=pathStep(p,v.id,w=>isTarget(w),8);return (s.homes[v.id]?.p===p?2:0)+(d?3:0)+Math.random()});
   const ar=Object.values(s.armies).filter(x=>x.p===p),fe=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='foot').length,0),bw=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='bow').length,0),order=uc0<4?['spear','foot','bow']:bw<uc0/4?['bow','foot','spear']:fe<uc0/2?['foot','spear','bow']:['foot','spear','bow'].sort(()=>Math.random()-.5);
   for(const k of order){const c=unitCost(k,p),after=hand.map((x,i)=>x-(c[i]||0));if(!after.every(x=>x>=0))continue;
-   if(I.k==='stop'||I.k==='raid'&&uc0<6||total0>=7||missing(after,need)<=missing(hand,need))return {type:'recruit',k,id:front.id}}}}
+   if(I.k==='stop'||I.k==='raid'&&uc0<6||total0>=(SX.rt2??7)||missing(after,need)<=missing(hand,need))return {type:'recruit',k,id:front.id}}}}
  return null}
 // Abstand jeder Ecke zum nächsten fremden Haus (über alle Kanten, für den Strassenbau Richtung Gegner).
 function enemyDistance(p){const d=[],q=[];for(const [v,h] of Object.entries(s.homes))if(h.p!==p){d[+v]=0;q.push(+v)}
