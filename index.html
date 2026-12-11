@@ -241,7 +241,7 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .troop-info{min-height:29px;padding:2px 4px;font-weight:650;font-size:11px}
 .unit-values{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0}
 .unit-values dd{margin:0;font-weight:650;text-align:right}
-.seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.deckleft{font-weight:500;opacity:.75;margin-left:4px}.armyrow .cname{flex:1}.armyrow .cult-i{min-width:30px;padding:3px 7px;margin:0 8px 0 auto}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
+.seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.pick-cards button{flex:1;min-width:150px;white-space:normal;text-align:left}.deckleft{font-weight:500;opacity:.75;margin-left:4px}.armyrow .cname{flex:1}.armyrow .cult-i{min-width:30px;padding:3px 7px;margin:0 8px 0 auto}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
 </style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
@@ -818,7 +818,10 @@ const packOk=(k,mode)=>PACKS[k]&&(PACKS[k].cul!=='japan'||mode==='sea');
 function dealPacks(seats,humanPk,mode){const taken=new Set(humanPk.filter(x=>x!=null)),free=shuffle([...PACKS.keys()].filter(k=>!taken.has(k)&&packOk(k,mode)));return seats.map((ai,i)=>ai?free.shift():humanPk[i])}
 
 const labels={road:'Strasse',village:'Siedlung',city:'Stadt'};
-const recipes={road:[1,1,0,0,0],village:[1,1,1,1,0],get city(){return typeof s!=='undefined'&&s?cityCost(s.p):[0,0,0,2,3]},card:[0,0,1,1,1],landmark:[2,2,2,0,2]};
+// Russland «Weites Land»: Strassen paarweise für 2 Holz + 1 Lehm; die zweite liegt auf Lager.
+const rusRoads=p=>cultOn()&&isCul(p,'rus'),roadStock=p=>s?.rstock?.[p]||0;
+function roadCost(p){if(typeof s==='undefined'||!s||!rusRoads(p))return [1,1,0,0,0];if(roadStock(p)>0)return [0,0,0,0,0];return limits.road-used('road',p)>=2?[2,1,0,0,0]:[1,1,0,0,0]}
+const recipes={get road(){return roadCost(typeof s!=='undefined'&&s?s.p:0)},village:[1,1,1,1,0],get city(){return typeof s!=='undefined'&&s?cityCost(s.p):[0,0,0,2,3]},card:[0,0,1,1,1],landmark:[2,2,2,0,2]};
 const SHIP_COST=[1,0,1,0,1], SHIP_LIMIT=2;
 // Seekrieg: Ein Schiff kämpft als eine grosse Einheit; an Bord haben höchstens 3 Einheiten Platz.
 const SHIP_HP=120,SHIP_CARGO=3,SHIP_STAT={armor:60,attack:90,defense:85,damage:[22,8]};
@@ -1054,17 +1057,17 @@ const markOn=(p,c)=>{if(!isCul(p,c))return false;const v=markOf(p);return v!=nul
 const MARK_NAME={french:'Notre-Dame',english:'Tower von London',german:'Hansekontor',norse:'Tempel von Uppsala',persia:'Persepolis',byz:'Hagia Sophia',rus:'Kreml',steppe:'Karakorum',italy:'Petersdom',japan:'Itsukushima-Schrein',china:'Grosse Mauer'};
 const MARK_COST=[2,2,2,0,2];
 const CULT_INFO={
- french:{eco:'Jede gespielte Ritterkarte bringt zusätzlich 1 zufälligen Rohstoff (Holz, Lehm, Wolle, Getreide oder Eisen).',mil:'Ritter: 10 % mehr Rüstung und Schaden.',mal:'Fussknechte, Speerknechte und Bogenschützen machen 10 % weniger Schaden.',mark:'Nur in dieser Stadt kann Frankreich Ritter direkt aufstellen, zum Preis einer Ritterkarte (Wolle, Getreide, Eisen).'},
- english:{eco:'Liefert ein Getreidefeld, gibt es mit 33 % Chance 1 Getreide extra.',mil:'Langbogenschützen mit 20 % mehr Schaden. Speerknechte und Fussknechte mit 10 % mehr Rüstung. Städte stellen als Miliz 2 Langbogenschützen.',mal:'Dünn bewaldet: Ein Holzfeld liefert England mit 33 % Chance gar nichts.',mark:'In der Tower-Stadt verteidigen zusätzlich 2 Speerknechte und 1 Langbogenschütze; alle anderen englischen Städte bekommen 2 Speerknechte mehr als Miliz.'},
- german:{eco:'Bergbau: Liefert ein Eisenfeld, gibt es mit 33 % Chance 1 Eisen extra.',mil:'Landsknechte statt Speerknechte (+10 Verteidigung, +5 Angriff, +5 Rüstung). Doppelsöldner statt Fussknechte (+4 durchdringender Schaden, +5 Rüstung, Angriff 115).',mal:'Kleinstaaterei: Ohne Hafen tauscht Deutschland mit der Bank 5:1.',mark:'Eine beim Bau gewählte Ware tauscht Deutschland 2:1, alle anderen 3:1, für den Rest der Partie.'},
- norse:{eco:'Sklavenwirtschaft: Besetzte Siedlungen liefern mit 33 % Chance 1 Rohstoff, besetzte Städte mit 33 % Chance 2 statt 1. Beim Raub mit den Banditen gibt es mit 33 % Chance eine zweite Karte.',mil:'Huskarle statt Fussknechte: 15 % mehr Rüstung und Schaden, Angriff 115.',mal:'Ritter mit 10 % weniger Rüstung und Schaden, Bogenschützen mit 10 % weniger Schaden.',mark:'Bei einer 7 versetzen mit etwas Glück die Nordmänner die Banditen (2 Spieler 75 %, 3 Spieler 50 %, 4 Spieler 40 %, ab 5 Spielern 33 %). Huskarle und Speerknechte +5 Angriff.'},
- persia:{eco:'Karawane: Die erste Siedlung an einer Wüste schaltet den allgemeinen 3:1-Tausch frei. Stehen mindestens eine Stadt und eine weitere Siedlung oder Stadt an einer Wüste, tauscht Persien alles 2:1.',mil:'Kataphrakten statt Ritter (+5 % Rüstung und Schaden, +5 Angriff), Bogenschützen +5 % Rüstung und Schaden. Städte stellen einen Kataphrakten statt eines Fussknechts als Miliz.',mal:'Prachtbauten: Eine Stadt kostet je 1 Holz, Lehm, Wolle, Getreide und Eisen.',mark:'Die Wahrzeichen-Stadt stellt einen zusätzlichen Kataphrakten als Miliz.'},
+ french:{eco:'Lehnseid: Gründet Frankreich im laufenden Spiel eine neue Siedlung, liefert ein zufälliges angrenzendes Feld sofort 1 Rohstoff.',mil:'Ritter: 10 % mehr Rüstung und Schaden.',mal:'Fussknechte, Speerknechte und Bogenschützen machen 10 % weniger Schaden.',mark:'Nur in dieser Stadt kann Frankreich Ritter direkt aufstellen, zum Preis einer Ritterkarte (Wolle, Getreide, Eisen).'},
+ english:{eco:'Robin Hood: Stiehlt England mit den Banditen, muss mit 50 % Chance auch der Spieler mit den meisten Punkten 1 Rohstoff an England abgeben, selbst wenn er gerade schon beraubt wurde. Bei Gleichstand trifft es einen zufällig.',mil:'Langbogenschützen mit 20 % mehr Schaden. Speerknechte und Fussknechte mit 10 % mehr Rüstung. Städte stellen als Miliz 2 Langbogenschützen.',mal:'Dünn bewaldet: Ein Holzfeld liefert England mit 33 % Chance gar nichts.',mark:'In der Tower-Stadt verteidigen zusätzlich 2 Speerknechte und 1 Langbogenschütze; alle anderen englischen Städte bekommen 2 Speerknechte mehr als Miliz.'},
+ german:{eco:'Buchdruck: Beim Kartenkauf zieht Deutschland 2 Karten, behält eine und mischt die andere zurück in den Stapel.',mil:'Landsknechte statt Speerknechte (+10 Verteidigung, +5 Angriff, +5 Rüstung). Doppelsöldner statt Fussknechte (+4 durchdringender Schaden, +5 Rüstung, Angriff 115).',mal:'Kleinstaaterei: Ohne Hafen tauscht Deutschland mit der Bank 5:1.',mark:'Eine beim Bau gewählte Ware tauscht Deutschland 2:1, alle anderen 3:1, für den Rest der Partie.'},
+ norse:{eco:'Sklavenwirtschaft: Besetzte Siedlungen liefern mit 50 % Chance 1 Rohstoff, besetzte Städte mit 50 % Chance 2 statt 1. Beim Raub mit den Banditen gibt es mit 33 % Chance eine zweite Karte.',mil:'Huskarle statt Fussknechte: 15 % mehr Rüstung, Angriff 115, Schaden verlagert (1 weniger normal, 1 mehr durch die Rüstung).',mal:'Ritter mit 10 % weniger Rüstung und Schaden, Bogenschützen mit 10 % weniger Schaden.',mark:'Bei einer 7 versetzen mit etwas Glück die Nordmänner die Banditen (2 Spieler 75 %, 3 Spieler 50 %, 4 Spieler 40 %, ab 5 Spielern 33 %). Huskarle und Speerknechte +5 Angriff.'},
+ persia:{eco:'Karawane: Die erste Siedlung an einer Wüste schaltet den allgemeinen 3:1-Tausch frei. Stehen mindestens eine Stadt und eine weitere Siedlung oder Stadt an einer Wüste, tauscht Persien alles 2:1.',mil:'Kataphrakten statt Ritter (+5 % Rüstung und Schaden, +5 Angriff), Bogenschützen +5 % Rüstung und Schaden.',mal:'Prachtbauten: Eine Stadt kostet je 1 Holz, Lehm, Wolle, Getreide und Eisen.',mark:'Solange Persepolis steht, verteidigen alle persischen Städte mit einem Kataphrakten statt eines Fussknechts; Persepolis selbst mit einem zusätzlichen Kataphrakten.'},
  byz:{eco:'Waräger (Werte der Huskarle) gibt es für 1 Gold. Goldadern liefern immer 1 Gold extra.',mil:'Skoutatoi statt Speerknechte: Angriff 85, Rüstung 60, auch als Miliz.',mal:'Keine gewöhnlichen Fussknechte. Justinianische Pest: Muss Byzanz bei einer 7 abwerfen, sind es mit 33 % Chance alle Karten.',mark:'Die Wahrzeichen-Stadt liefert 3 statt 2 Rohstoffe.'},
- rus:{eco:'Liefert ein Waldfeld, gibt es mit 33 % Chance 1 Holz extra.',mil:'Winterkrieg: Truppen in eigenen Siedlungen und Städten +10 Verteidigung.',mal:'Ländliche Besiedlung: Eine Stadt baut Russland nur, wenn es mindestens 3 Siedlungen hat.',mark:'Jede Runde mit 33 % Chance ein Fussknecht und mit 33 % Chance ein Speerknecht im Kreml.'},
+ rus:{eco:'Weites Land: Strassen kauft Russland paarweise für 2 Holz und 1 Lehm. Eine wird sofort gebaut, die zweite liegt auf Lager und kann jederzeit später gebaut werden. Die Karte Strassenbau bringt 3 Strassen.',mil:'Winterkrieg: Truppen in eigenen Siedlungen und Städten +10 Verteidigung.',mal:'Ländliche Besiedlung: Eine Stadt baut Russland nur, wenn es mindestens 3 Siedlungen hat.',mark:'Jede Runde mit 33 % Chance ein Fussknecht und mit 33 % Chance ein Speerknecht im Kreml.'},
  steppe:{eco:'Tribut: Für jede eroberte Siedlung oder Stadt gibt es 1 zufälligen Rohstoff aus der Hand des Verlierers.',mil:'Lanzenreiter und Bogenreiter statt Fussknechte und Bogenschützen (gleiche Werte); sie und die Keshig ziehen 2 Kanten pro Zug.',mal:'Keshig mit 10 % weniger Rüstung und Schaden. Fremde Speerknechte haben ihren Bonus gegen alle mongolischen Reiter.',mark:'Nach jeder gewonnenen Schlacht gibt es einen zufälligen Rohstoff des Verlierers.'},
- italy:{eco:'Beim Tausch an einem Hafen oder einer Handelsroute gibt es mit 33 % Chance 2 statt 1.',mil:'Genueser Armbrust: Fernkampf 8 + 8 durchdringend, Rüstung 25, +15 Verteidigung. Pavese-Speerträger mit Rüstung 50.',mal:'Söldnerheer: Jeder Truppenkauf kostet 1 Eisen mehr, einen Ritter aus einer Ritterkarte aufzustellen kostet 1 Eisen.',mark:'Jede gewürfelte Zahl ausser der 7, die Italien nichts bringt, gibt 1 Gold.'},
+ italy:{eco:'Beim Tausch an einem Hafen oder einer Handelsroute gibt es mit 33 % Chance 2 statt 1.',mil:'Genueser Armbrust: Fernkampf 8 + 8 durchdringend, Rüstung 25, +15 Verteidigung. Pavese-Speerträger mit Rüstung 50.',mal:'Söldnerheer: Jeder Truppenkauf kostet 1 Eisen mehr, einen Ritter aus einer Ritterkarte aufzustellen kostet 1 Eisen.',mark:'Kirchenzehnt: Baut ein Mitspieler eine Stadt, muss er Italien 1 zufälligen Rohstoff abgeben.'},
  japan:{eco:'Inselreich: nur im Modus «Küsten und Kompasse» wählbar. Küstenfischerei: Städte ernten angrenzende Fisch- und Walfelder; fischende Schiffe bekommen mit 33 % Chance 2 statt 1. Ohne Fisch auf der Karte: 33 % Chance auf 1 Getreide extra.',mil:'Yari-Ashigaru statt Speerknechte. Samurai statt Fussknechte: 25 % mehr Rüstung, +10 Angriff, +10 Verteidigung, kosten 1 Getreide mehr.',mal:'Abschottung: Pro Zug nur ein Handel mit Mitspielern.',mark:'Bei jeder 2 und 12 gibt es 2 Gold.'},
- china:{eco:'Liefert ein Getreidefeld, gibt es mit 33 % Chance 1 Getreide extra.',mil:'—',mal:'Grosse Bevölkerung: 2 Städte mehr, dafür 2 Siedlungen weniger.',mark:'Alle Einheiten in chinesischen Städten verteidigen mit 25 % mehr.'}};
+ china:{eco:'Mandat des Himmels: Bei der eigenen 7 muss China erst ab 10 Karten abwerfen; hat es weniger als 5 Karten, erhält es 1 zufälligen Rohstoff. Banditen versetzen und stehlen wie gewohnt.',mil:'—',mal:'Grosse Bevölkerung: 2 Städte mehr, dafür 2 Siedlungen weniger.',mark:'Alle Einheiten in chinesischen Städten verteidigen mit 25 % mehr.'}};
 function cultureInfoHTML(cul){const I=CULT_INFO[cul];return '<dl class="unit-values cult-info"><dt>Wirtschaft</dt><dd>'+I.eco+'</dd><dt>Militär</dt><dd>'+I.mil+'</dd><dt>Malus</dt><dd>'+I.mal+'</dd><dt>Wahrzeichen · '+MARK_NAME[cul]+'</dt><dd>'+I.mark+'</dd></dl><p class="section-help">Ein Wahrzeichen kostet 2 Holz, 2 Lehm, 2 Wolle und 2 Eisen, macht eine eigene Stadt zum Wahrzeichen (3 Siegpunkte) und liefert wie eine Stadt. Höchstens eines pro Spieler. Wird es besetzt, ruht seine Fähigkeit und der Besetzer erhält 2 Siegpunkte.</p>'}
 function cultureDialog(cul){dialog(CULTURE_NAME[cul],cultureInfoHTML(cul))}
 // Grenzen und Kosten je Spieler
@@ -1075,7 +1078,7 @@ function unitCost(k,p){if(k==='knight')return recipes.card;let c=UNIT[k].cost.sl
  if(k==='foot'&&isCul(p,'byz'))c=[0,0,0,0,0,1];if(k==='foot'&&isCul(p,'japan'))c[3]++;if(isCul(p,'italy'))c[4]++;return c}
 // Glück und Sonderertrag nach einem Wurf
 function grantBonus(p,i,n,gain){n=Math.min(n,s.bank[i]);if(n<=0)return 0;grant(p,i,n);statGot(p,i,n,'roll');(gain[p]??=stockBag())[i]+=n;return n}
-const LUCK_RES={english:3,german:4,rus:0,china:3};
+const LUCK_RES={};
 const unitCap=p=>UNIT_CAP;
 const UNIT_NAMES={english:{bow:['Langbogenschützen','Langbogenschütze']},german:{spear:['Landsknechte','Landsknecht'],foot:['Doppelsöldner','Doppelsöldner']},norse:{foot:['Huskarle','Huskarl']},persia:{knight:['Kataphrakten','Kataphrakt']},
  byz:{spear:['Skoutatoi','Skoutatos'],foot:['Waräger','Waräger']},steppe:{foot:['Lanzenreiter','Lanzenreiter'],bow:['Bogenreiter','Bogenreiter'],knight:['Keshig','Keshig']},italy:{spear:['Pavese-Speerträger','Pavese-Speerträger'],bow:['Genueser Armbrustschützen','Genueser Armbrustschütze']},japan:{spear:['Yari-Ashigaru','Yari-Ashigaru'],foot:['Samurai','Samurai']}};
@@ -1269,8 +1272,13 @@ function checkVictory(){if(['road','village','won'].includes(s.phase))return;
 function build(k,id,fromShip=false){
  const setup=s.phase==='village'||s.phase==='road',free=s.phase==='free';
  if(!fromShip&&(!Object.hasOwn(labels,k)||(setup?k!==s.phase:free?k!=='road':s.phase!=='action'||!enough(s.bags[s.p],recipes[k]))||!candidates(k).some(v=>v.id===id)))return false;
- if(!setup&&!free){moveGoods(s.bags[s.p],s.bank,recipes[k]);addVec(ST().spent[s.p],recipes[k])}if(k!=='road')s.lastHome=s.round;ST().built[s.p][k]++;if(k==='road')s.roads[id]=s.p;else s.homes[id]={p:s.p,level:k==='city'?2:1};
+ if(!setup&&!free){const cost=recipes[k];moveGoods(s.bags[s.p],s.bank,cost);addVec(ST().spent[s.p],cost);
+  if(!fromShip&&k==='road'&&rusRoads(s.p)){s.rstock??=Array(s.count).fill(0);if(s.rstock[s.p]>0)s.rstock[s.p]--;else if(cost[0]===2)s.rstock[s.p]=1}}if(k!=='road')s.lastHome=s.round;ST().built[s.p][k]++;if(k==='road')s.roads[id]=s.p;else s.homes[id]={p:s.p,level:k==='city'?2:1};
+ // Lehnseid: Gründet Frankreich im laufenden Spiel eine Siedlung, liefert ein zufälliges angrenzendes Feld 1 Rohstoff.
+ if(k==='village'&&!setup&&cultOn()&&isCul(s.p,'french')){const opts=vertices[id].ts.map(tid=>landResource(tiles[tid])).filter(r=>r!=null&&s.bank[r]>0);
+  if(opts.length){const r=sample(opts);grant(s.p,r,1);statGot(s.p,r,1,'start');writeLog('Lehnseid: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
  writeLog(who(s.p)+(fromShip?' gründet eine Siedlung vom Schiff aus.':' baut '+({road:'eine Strasse',village:'eine Siedlung',city:'eine Stadt'})[k]+'.'));
+ if(k==='city'&&!setup&&cultOn()){const it=[...Array(s.count).keys()].find(q=>q!==s.p&&markOn(q,'italy'));if(it!=null){const r=sample(s.bags[s.p].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined)payTithe(s.p,r,it)}}
  if(setup&&k==='village'){s.anchor=id;s.phase='road';if(s.step>=s.count){let gains=stockBag();for(const tid of vertices[id].ts){const r=landResource(tiles[tid]);if(r!=null&&s.bank[r]>0){grant(s.p,r,1);gains[r]++;statGot(s.p,r,1,'start')}}writeLog('Zweite Siedlung · '+(costText(gains)||'kein Ertrag'))}}
  else if(setup){s.step++;s.anchor=null;if(s.step===s.count*2){s.p=SEQ()[0];s.phase='roll'}else{s.p=SEQ()[s.step<s.count?s.step:2*s.count-1-s.step];s.phase='village'}}
  else{if(free&&(--s.free===0||!candidates('road').length))s.phase=s.after;s.lengths=s.cfg.seats.map((_,p)=>roadLength(p));s.longest=titleHolder(s.lengths,5,s.longest)}return true;
@@ -1287,6 +1295,9 @@ function rollDice(a,b){
  const S=ST(),roll={r:s.round,p:s.p,d:[a,b],g:{}};S.rolls.push(roll);if(sum===7)S.sevens[s.p]++;
  {const bt=tiles[s.bandit];if(bt&&bt.n===sum&&sum!==7&&landResource(bt)!=null)for(const id of bt.vs){const h=s.homes[id];if(h&&occupier(id)==null)S.blocked[h.p]+=h.level}}
  if(sum===7){s.discard=s.bags.map(hand=>total(hand)>7?Math.floor(total(hand)/2):0);
+  // Mandat des Himmels: Bei der eigenen 7 wirft China erst ab 9 Karten ab; unter 5 Karten gibt es 1 zufälligen Rohstoff.
+  if(cultOn()&&isCul(s.p,'china')){const n0=total(s.bags[s.p]);s.discard[s.p]=n0>=10?Math.floor(n0/2):0;const av=[0,1,2,3,4].filter(r=>s.bank[r]>0);
+   if(n0<5&&av.length){const r=sample(av);grant(s.p,r,1);statGot(s.p,r,1,'roll');(roll.g[s.p]??=stockBag())[r]++;writeLog('Mandat des Himmels: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
   // Justinianische Pest: Wer abwerfen muss, verliert mit 33 % Chance alles.
   s.discard.forEach((n,q)=>{if(n&&isCul(q,'byz')&&lucky()){s.discard[q]=total(s.bags[q]);writeLog('Justinianische Pest: '+who(q)+' muss alle Karten abwerfen.')}});
   // Tempel von Uppsala: Mit etwas Glück lenken die Nordmänner die Banditen.
@@ -1307,7 +1318,7 @@ function rollDice(a,b){
   for(const id of t.vs){const h=s.homes[id];if(!h)continue;const o=occupier(id);
    if(o!=null){if(h.level===2)pending[r].push({t:t.id,v:id,j:0,p:o,occ:1,tile:t.id});
     // Sklavenwirtschaft der Nordmänner
-    if(isCul(o,'norse')&&lucky())pending[r].push({t:t.id,v:id,j:1,p:o,occ:1,tile:t.id})}
+    if(isCul(o,'norse')&&Math.random()<.5)pending[r].push({t:t.id,v:id,j:1,p:o,occ:1,tile:t.id})}
    else{if(r===0&&isCul(h.p,'english')){const k=t.id+':'+h.p;if(!thin.has(k)&&!thin.has('ok'+k)){if(lucky())thin.add(k);else thin.add('ok'+k)}if(thin.has(k))continue}
     const n=h.level+(h.mark&&markOn(h.p,'byz')?1:0);for(let j=0;j<n;j++)pending[r].push({t:t.id,v:id,j,p:h.p,tile:t.id})}
   }
@@ -1330,32 +1341,43 @@ function cultureYield(sum,got,gain){
   if(e.ship&&isCul(e.p,'japan')&&lucky())luck[e.p]=(luck[e.p]||0)+grantBonus(e.p,e.i,1,gain)}
  for(const [q,n] of Object.entries(luck))if(n)writeLog('Glück für '+who(+q)+': '+n+' Rohstoff'+(n>1?'e':'')+' zusätzlich.');
  for(let q=0;q<s.count;q++){
-  if(markOn(q,'italy')&&!got.some(e=>e.p===q)&&grantBonus(q,GOLD,1,gain))writeLog('Petersdom: '+who(q)+' erhält 1 Gold.');
+  
   if((sum===2||sum===12)&&markOn(q,'japan')&&grantBonus(q,GOLD,2,gain))writeLog('Itsukushima-Schrein: '+who(q)+' erhält 2 Gold.')}
 }
 function validVec(v,length=names.length){return Array.isArray(v)&&v.length===length&&v.every(n=>Number.isInteger(n)&&n>=0&&n<=99)}
 function bankTrade(i,j){if(i===j||!(validRes(i)||i===GOLD)||!validRes(j))return false;const ratio=rate(s.p,i),viaPort=i!==GOLD&&ratio<rate(s.p,i,true);if(s.bags[s.p][i]<ratio||!s.bank[j])return false;s.bags[s.p][i]-=ratio;s.bank[i]+=ratio;grant(s.p,j,1);{const S=ST();S.bankT[s.p]++;S.gave[s.p][i]+=ratio;statGot(s.p,j,1,'bank')}writeLog(who(s.p)+' tauscht '+ratio+' '+resourceNames()[i]+' gegen 1 '+names[j]+'.');if(viaPort&&isCul(s.p,'italy')&&s.bank[j]>0&&lucky()){grant(s.p,j,1);statGot(s.p,j,1,'bank');writeLog('Handelsglück: '+who(s.p)+' erhält 1 '+names[j]+' zusätzlich.')}s.deals=(s.deals||0)+1;return true}
 const tradeVec=(g,w)=>validVec(g)&&validVec(w)&&total(g)>0&&total(w)>0&&!g.some((x,i)=>x&&w[i]);
 const validRes=i=>Number.isInteger(i)&&i>=0&&i<5;
-function drawCard(){if(!s.deck.length||!enough(s.bags[s.p],recipes.card))return false;moveGoods(s.bags[s.p],s.bank,recipes.card);addVec(ST().spent[s.p],recipes.card);ST().built[s.p].card++;s.hands[s.p].push({k:s.deck.pop(),born:s.turn});writeLog(who(s.p)+' kauft eine Entwicklungskarte.');return true}
+// Deutschland «Buchdruck»: zieht 2 Karten, behält eine, die andere wird zurück in den Stapel gemischt.
+const printing=p=>cultOn()&&isCul(p,'german');
+function drawCard(){if(!s.deck.length||!enough(s.bags[s.p],recipes.card))return false;moveGoods(s.bags[s.p],s.bank,recipes.card);addVec(ST().spent[s.p],recipes.card);ST().built[s.p].card++;
+ if(printing(s.p)&&s.deck.length>=2){s.pick={p:s.p,cards:[s.deck.pop(),s.deck.pop()]};writeLog(who(s.p)+' kauft eine Entwicklungskarte (Buchdruck: wählt aus zwei).');return true}
+ s.hands[s.p].push({k:s.deck.pop(),born:s.turn});writeLog(who(s.p)+' kauft eine Entwicklungskarte.');return true}
+// Kirchenzehnt: Wer eine Stadt baut, gibt dem Petersdom 1 zufälligen Rohstoff.
+function payTithe(p,r,to){if(to==null||!(s.bags[p][r]>0))return false;s.bags[p][r]--;s.bags[to][r]++;statGot(to,r,1,'steal');writeLog('Kirchenzehnt: '+who(p)+' gibt '+who(to)+' 1 '+resourceNames()[r]+'.');return true}
+function keepCard(p,i){const P=s.pick;if(!P||P.p!==p||![0,1].includes(i))return false;s.hands[p].push({k:P.cards[i],born:s.turn});const back=P.cards[1-i];s.deck.splice(Math.floor(Math.random()*(s.deck.length+1)),0,back);s.pick=null;return true}
 function playCard(k,rs){let hand=s.hands[s.p],i=hand.findIndex(c=>c.k===k&&c.born<s.turn);if(i<0||k==='vp'||s.played)return false;
  if(k==='plenty'){if(!Array.isArray(rs)||rs.length!==2||!rs.every(validRes))return false;const v=bag();rs.forEach(i=>v[i]++);if(!enough(s.bank,v))return false;rs.forEach(i=>{grant(s.p,i,1);statGot(s.p,i,1,'card')})}
  else if(k==='monopoly'){if(!validRes(rs?.[0]))return false;const r=rs[0];s.bags.forEach((b,p)=>{if(p!==s.p){if(b[r]){statGot(s.p,r,b[r],'card');ST().gave[p][r]+=b[r]}s.bags[s.p][r]+=b[r];b[r]=0}})}
- else if(k==='knight'){if(isCul(s.p,'french')){const av=[0,1,2,3,4].filter(i=>s.bank[i]>0);rs=[av.length?av[Math.floor(Math.random()*av.length)]:0]}if(war()){if(!recruitSpots(s.p).length||unitCount(s.p)+1>unitCap(s.p)||isCul(s.p,'italy')&&s.bags[s.p][4]<1)return false;s.after=s.phase;s.phase='muster';s.muster={t:'knight'};s.knights[s.p]++}else{s.after=s.phase;s.phase='bandit';s.knights[s.p]++;s.army=titleHolder(s.knights,3,s.army)}}
+ else if(k==='knight'){if(war()){if(!recruitSpots(s.p).length||unitCount(s.p)+1>unitCap(s.p)||isCul(s.p,'italy')&&s.bags[s.p][4]<1)return false;s.after=s.phase;s.phase='muster';s.muster={t:'knight'};s.knights[s.p]++}else{s.after=s.phase;s.phase='bandit';s.knights[s.p]++;s.army=titleHolder(s.knights,3,s.army)}}
  else if(k==='bribe'){s.after=s.phase;s.phase='bandit'}
- else if(k==='roads'){if(!candidates('road').length)return false;s.after=s.phase;s.phase='free';s.free=2}else return false;
+ else if(k==='roads'){if(!candidates('road').length)return false;s.after=s.phase;s.phase='free';s.free=rusRoads(s.p)?3:2}else return false;
  hand.splice(i,1);s.played=true;{const P=ST().played[s.p];P[k]=(P[k]||0)+1}writeLog(who(s.p)+' spielt '+cardNames[k]+'.');
- if(k==='knight'&&isCul(s.p,'french')&&s.bank[rs[0]]>0){grant(s.p,rs[0],1);statGot(s.p,rs[0],1,'card');writeLog('Ritterlichkeit: '+who(s.p)+' erhält 1 '+names[rs[0]]+'.')}return true}
+ return true}
 function steal(v){if(!s.victims.includes(v))return false;const thief=decision(),hand=s.bags[v];
  for(let k=0;k<(isCul(thief,'norse')&&lucky()?2:1);k++){const r=sample(hand.flatMap((n,i)=>Array(n).fill(i)));if(r===undefined)break;hand[r]--;s.bags[thief][r]++;s.lastSteal={n:(s.lastSteal?.n||0)+1,from:v,to:thief,r,t:s.bandit};writeLog(who(thief)+' raubt '+who(v)+' 1 '+resourceNames()[r]+(k?' (Plünderer)':'')+'.');const S=ST();S.stolen[thief]++;S.robbed[v]++;S.gave[v][r]++;statGot(thief,r,1,'steal')}
+ // Robin Hood: Stiehlt England, muss mit 50 % Chance auch der Spieler mit den meisten Punkten 1 Rohstoff abgeben.
+ if(cultOn()&&isCul(thief,'english')&&Math.random()<.5){const others=[...Array(s.count).keys()].filter(q=>q!==thief),top=Math.max(...others.map(q=>points(q,false))),rich=sample(others.filter(q=>points(q,false)===top));
+  if(rich!=null)for(let k=0;k<1;k++){const h=s.bags[rich],r=sample(h.flatMap((n,i)=>Array(n).fill(i)));if(r===undefined)break;h[r]--;s.bags[thief][r]++;writeLog('Robin Hood: '+who(rich)+' gibt '+who(thief)+' 1 '+resourceNames()[r]+'.');const S=ST();S.stolen[thief]++;S.robbed[rich]++;S.gave[rich][r]++;statGot(thief,r,1,'steal')}}
  s.victims=[];s.phase=s.after;s.banditBy=null;return true}
 const sakoku=p=>isCul(p,'japan')&&s.sakoku?.[p]===s.turn;
-function decision(){if(s.phase==='discard')return s.discard.findIndex(Boolean);if((s.phase==='bandit'||s.phase==='victim')&&s.banditBy!=null)return s.banditBy;return s.p}
+function decision(){if(s.pick)return s.pick.p;if(s.phase==='discard')return s.discard.findIndex(Boolean);if((s.phase==='bandit'||s.phase==='victim')&&s.banditBy!=null)return s.banditBy;return s.p}
 // Haben alle abgelehnt (selbst, mangels Rohstoffen oder durch Zeitablauf), ist das Angebot vom Tisch.
 function tradeSettle(){const o=s.trade;if(!o)return;const others=[...Array(s.count).keys()].filter(q=>q!==o.from);if(!others.every(q=>o.res[q]?.st==='decline'))return;
  const lack=others.filter(q=>o.res[q].auto==='lack').length;s.tradeEnd={n:o.n,from:o.from,lack,all:others.length};writeLog('Niemand nimmt das Angebot von '+who(o.from)+' an'+(lack?' ('+lack+'× fehlen die Rohstoffe)':'')+'.');s.trade=null}
 function apply(p,a){
  if(!a||!Number.isInteger(p)||p<0||p>=s.count||s.phase==='won')return false;
+ if(s.pick)return a.type==='keep'&&keepCard(p,a.i);
  // Handelstisch: Mitspieler antworten (annehmen, ablehnen, Gegenangebot); nur das Haus am Zug schliesst einen Handel ab.
  if(a.type==='respond'||a.type==='counter'){const o=s.trade;if(!o||p===o.from)return false;
  if(a.type==='respond'){if(a.yes&&(!enough(s.bags[p],o.want)||sakoku(p)))return false;o.res[p]={st:a.yes?'accept':'decline'};tradeSettle();return true}
@@ -2663,11 +2685,11 @@ function production(p){const r=stockBag();for(const [v,h] of Object.entries(s.ho
 function priority(v){return vertices[v].ts.reduce((n,id)=>n+PIPS(tiles[id].n),0)}
 // Wert eines Bauplatzes für Spieler p: Würfelchancen, Seltenheit, Vielfalt, fehlende Rohstoffe und passende Häfen.
 // KI-Profil je Kultur: welche Rohstoffe besonders wertvoll sind, wie gerne Häfen, Truppenwahl und Angriffslust.
-const AI_CULT={french:{units:['foot','spear','bow'],aggr:1,cards:1.6},english:{res:{3:1.3,0:.75},units:['bow','spear','foot'],aggr:.85,mark:.85},
- german:{res:{4:1.35},units:['foot','spear','bow'],aggr:1,mark:1.5,city:1.15},norse:{res:{0:1.1},units:['foot','spear','bow'],aggr:1.45},
+const AI_CULT={french:{units:['foot','spear','bow'],aggr:1,cards:1.6},english:{res:{0:.75},units:['bow','spear','foot'],aggr:.85,mark:.85},
+ german:{units:['foot','spear','bow'],aggr:1,mark:1.5,city:1.15},norse:{res:{0:1.1},units:['foot','spear','bow'],aggr:1.45},
  persia:{res:{1:1.1,3:1.1,4:1.1},units:['bow','foot','spear'],aggr:1.05,cards:1.3,city:.7},byz:{res:{5:1.5},units:['foot','spear','bow'],aggr:1,mark:1},
  rus:{res:{0:1.3},units:['spear','foot','bow'],aggr:.85,village:1},steppe:{units:['foot','bow','spear'],aggr:1.45},
- italy:{port:1.6,units:['bow','spear','foot'],aggr:.95,mark:.95},japan:{units:['foot','spear','bow'],aggr:1.1,mark:.9},china:{res:{3:1.3},units:['spear','bow','foot'],aggr:.85,city:1.05}};
+ italy:{port:1.6,units:['bow','spear','foot'],aggr:.95,mark:.95},japan:{units:['foot','spear','bow'],aggr:1.1,mark:.9},china:{units:['spear','bow','foot'],aggr:.85,city:1.05}};
 const AIW={city:1.3};
 const aiCult=p=>cultOn()?AI_CULT[cultureOf(p)]||{}:{};
 const goalCost=(g,p)=>g==='city'?cityCost(p):recipes[g];
@@ -2763,6 +2785,7 @@ function aiNavy(p){
 }
 function aiMove(){
  const p=decision(),hand=s.bags[p];
+ if(s.pick){const rank=['vp','knight','plenty','roads','monopoly','bribe'],c=s.pick.cards,i=rank.indexOf(c[0])<=rank.indexOf(c[1])?0:1;return [p,{type:'keep',i}]}
  if(s.trade){const o=s.trade;
  const q=s.cfg.seats.findIndex((h,i)=>h.ai&&i!==o.from&&!o.res[i]);
  if(q>=0){const near=buildEnd()?homesBuilt(o.from)>=HOMES_ALL-1&&points(o.from,false)>=Math.max(...s.cfg.seats.map((_,q)=>q===o.from?0:points(q,false))):points(o.from,false)>=goal()-2;if(!near&&!sakoku(q)&&aiAccepts(q,o.give,o.want))return [q,{type:'respond',yes:true}];
@@ -2797,6 +2820,7 @@ function aiMove(){
  for(const k of ['city','village'])if(!a&&enough(hand,recipes[k]))a=aiBuild(k);
  if(!a&&hand[GOLD]>0&&g){const want=need.findIndex((n,i)=>n>hand[i]&&s.bank[i]>0);if(want>=0)a={type:'bank',i:GOLD,j:want}}
  if(!a)a=aiNavy(p);
+ if(!a&&rusRoads(p)&&roadStock(p)>0&&candidates('road').length)a=aiBuild('road');
  if(!a&&enough(hand,recipes.road)&&(g==='road'||(!candidates('village').length&&used('road',p)<limits.road&&(missing(hand,recipes.village)>2||g!=='village'))))a=aiBuild('road');
  if(!a&&s.deck.length&&enough(hand,recipes.card)&&(g==='card'||g==='road'||missing(hand,need)>((aiCult(p).cards||1)>1.2?1:2)||total(hand)>7))a={type:'buy'};
  // Bank und Häfen gezielt: Überschuss gegen das, was für das Ziel fehlt.
@@ -2817,7 +2841,7 @@ const UNIT={
  foot:{name:'Fussknechte',one:'Fussknecht',hp:40,armor:55,attack:105,defense:95,damage:[18,6],charge:[7,3],cost:[0,0,0,1,1]},
  bow:{name:'Bogenschützen',one:'Bogenschütze',hp:40,armor:5,attack:45,defense:45,damage:[7,1],charge:[1,0],shot:[8,4],cost:[1,0,1,0,0]},
  knight:{name:'Ritter',one:'Ritter',hp:40,armor:90,attack:135,defense:85,damage:[16,11],charge:[14,10],large:true,cost:null}};
-const SPEARS={guard:5,thrust:20,anti:0,antiDef:2,brace:10};
+const SPEARS={guard:5,thrust:20,anti:0,antiDef:2,brace:10,push:5,lance:1.3};
 const WALL={village:10,city:10,villageCover:.21,cityCover:.17};
 const UNIT_ORDER=['knight','foot','spear','bow'],BUY=['spear','foot','bow'],UNIT_CAP=30;
 const CULTURE_NAME={french:'Franzosen',english:'Engländer',german:'Deutsche',norse:'Nordmänner',persia:'Perser',byz:'Ost-Römer',rus:'Russen',steppe:'Mongolen',italy:'Italiener',japan:'Japaner',china:'Chinesen'};
@@ -2855,9 +2879,9 @@ function ustat(t,p,defHome){const B=UNIT[t];if(!cultOn())return B;const o={...B}
   case 'french':if(t==='knight'){mul('armor',1.1);dmg(1.1)}else dmg(.9);break;
   case 'english':if(t==='bow')dmg(1.2);if(t==='spear'||t==='foot')mul('armor',1.1);break;
   case 'german':if(t==='spear'){o.defense+=10;o.attack+=5;o.armor+=5}if(t==='foot'){o.damage=[o.damage[0],o.damage[1]+4];o.armor+=5;o.attack+=10}break;
-  case 'norse':if(t==='foot'){mul('armor',1.15);dmg(1.15);o.attack+=10}if(t==='knight'){mul('armor',.9);dmg(.9)}if(t==='bow')dmg(.9);if(markOn(p,'norse')&&(t==='foot'||t==='spear'))o.attack+=5;break;
+  case 'norse':if(t==='foot'){mul('armor',1.15);o.damage=[o.damage[0]-1,o.damage[1]+1];o.attack+=10}if(t==='knight'){mul('armor',.9);dmg(.9)}if(t==='bow')dmg(.9);if(markOn(p,'norse')&&(t==='foot'||t==='spear'))o.attack+=5;break;
   case 'persia':if(t==='knight'||t==='bow'){mul('armor',1.05);dmg(1.05)}if(t==='knight')o.attack+=5;break;
-  case 'byz':if(t==='spear'){o.attack=85;o.armor=60}if(t==='foot'){mul('armor',1.15);dmg(1.15)}break;
+  case 'byz':if(t==='spear'){o.attack=85;o.armor=60}if(t==='foot'){mul('armor',1.15);o.damage=[o.damage[0]-1,o.damage[1]+1];o.attack+=10}break;
   case 'rus':if(defHome&&defHome.p===p)o.defense+=10;break;
   case 'steppe':if(t==='knight'){mul('armor',.9);dmg(.9)}if(t==='foot'||t==='bow')o.large=true;break;
   case 'italy':if(t==='bow'){o.shot=[8,8];o.armor=25;o.defense+=15}if(t==='spear')o.armor=50;break;
@@ -2868,7 +2892,7 @@ function ustat(t,p,defHome){const B=UNIT[t];if(!cultOn())return B;const o={...B}
 function militiaFor(home,p){if(!home)return [];const city=home.level===2;let m=city?['spear','spear','foot','bow']:['spear','spear'];
  if(cultOn()&&city){const c=cultureOf(p);
   if(c==='english'){m.push('bow');if(markOn(p,'english'))m.push(...(home.mark?['spear','spear','bow']:['spear','spear']))}
-  if(c==='persia'){m=m.map(x=>x==='foot'?'knight':x);if(home.mark&&markOn(p,'persia'))m.push('knight')}}
+  if(c==='persia'&&markOn(p,'persia')){m=m.map(x=>x==='foot'?'knight':x);if(home.mark)m.push('knight')}}
  return m}
 function battle(v,attP,att,from){
  const defArmy=s.armies[v],home=s.homes[v],defP=defArmy?.units.length?defArmy.p:home.p,def=defArmy?.units.length?defArmy.units:[];
@@ -2891,10 +2915,11 @@ function battle(v,attP,att,from){
  if(T.shot){add(tgt,armorDmg(T.shot[0],T.shot[1],Td.armor+defBonus*.5)*luck[attacking?0:1]*(attacking?1-cover:1));continue}
  // Speerknechte: Schildwall und Abwehrstoss in der Verteidigung, Speerspitze gegen Ritter (Stich durch die Rüstung),
  // der Ansturm der Ritter prallt an ihnen ab. Im Angriff bleiben sie schwächer als Fussknechte.
- const guard=attacking&&tgt.t==='spear'?SPEARS.guard:0,pierce=T.anti&&Td.large?SPEARS.anti+(attacking?0:SPEARS.antiDef):0,braced=T.large&&tgt.t==='spear'&&attacking,charging=attacking&&r===1&&tgt.t!=='spear',thrust=!attacking&&u.t==='spear'?SPEARS.thrust:0,chance=Math.max(.1,Math.min(.9,.4+(T.attack+thrust-(braced?SPEARS.brace:0)-(Td.defense+defBonus+guard))/100));
+ const guard=attacking&&tgt.t==='spear'?SPEARS.guard:0,pierce=T.anti&&Td.large?SPEARS.anti+(attacking?0:SPEARS.antiDef):0,braced=T.large&&tgt.t==='spear'&&attacking,charging=attacking&&r===1&&tgt.t!=='spear',thrust=!attacking&&u.t==='spear'?SPEARS.thrust:0,push=attacking&&u.t==='spear'?SPEARS.push:0,chance=Math.max(.1,Math.min(.9,.4+(T.attack+thrust+push-(braced?SPEARS.brace:0)-(Td.defense+defBonus+guard))/100));
  // Ein Schlag pro Runde; trifft er, wirkt der volle Schaden.
  if(Math.random()>=chance)continue;
- const n=T.damage[0]+(charging?T.charge[0]:0),p=T.damage[1]+pierce+(charging?T.charge[1]:0);
+ // Lanzenangriff: Ritter richten als Angreifer 30 % mehr Schaden an.
+ const lm=attacking&&T.large?SPEARS.lance:1,n=(T.damage[0]+(charging?T.charge[0]:0))*lm,p=(T.damage[1]+pierce+(charging?T.charge[1]:0))*lm;
  add(tgt,armorDmg(n,p,Td.armor+defBonus*.5)*luck[attacking?0:1]*(attacking?1-cover:1))}
  for(const [u,x] of dmg)u.hp=Math.max(0,u.hp-x);
  rec.r.push(r);rec.keys.push([A.map(hpOf),D.map(hpOf)]);
@@ -3093,10 +3118,10 @@ function showUnitInfo(k,p=viewer(),back=null){
  const damage=(label,pair)=>values.push([label,r(pair[0])+' + '+r(pair[1])]);
  if(u.shot)damage('Fernkampfschaden',u.shot);
  else{damage('Nahkampfschaden',u.damage);damage('Ansturmbonus',u.charge)}
- const info={spear:'Der Schildwall und der Abwehrstoss helfen in der Verteidigung. Speerknechte halten den Ansturm von Rittern auf.',
+ const info={spear:'Der Schildwall und der Abwehrstoss helfen in der Verteidigung. Speerknechte halten den Ansturm von Rittern auf. Im Angriff hilft der Speerstoss (+5 Angriff).',
   foot:'Fussknechte kämpfen an vorderster Linie und erhalten im ersten Angriff einen Ansturmbonus.',
   bow:'Bogenschützen schiessen in jeder Kampfrunde auf Gegner an derselben Weggabelung.',
-  knight:'Ein Ritter wird durch eine Ritterkarte aufgestellt.'}[k];
+  knight:'Ein Ritter wird durch eine Ritterkarte aufgestellt. Lanzenangriff: Als Angreifer richtet er 30 % mehr Schaden an.'}[k];
  const cost=k==='knight'?null:unitCost(k,p);
  dialog(unitName(k,p,true),(cultOn()?'<p class="section-help"><i class="flag" style="--flag:'+colours[p]+'"></i>'+CULTURE_NAME[cultureOf(p)]+' · Werte mit Kulturbonus</p>':'')+'<p>'+(cost?'Rekrutierung für zwei Figuren: '+costText(cost):'Aufstellung über eine Ritterkarte')+'</p>'
   +'<dl class="unit-values">'+values.map(([label,value])=>'<dt>'+label+'</dt><dd>'+value+'</dd>').join('')+'</dl>'
@@ -3413,6 +3438,8 @@ let aiLast='',aiBattle=null;const AI_PACE={roll:520,end:380,skip:300,respond:420
 function scheduleAI(){clearTimeout(aiTimer);if(menuOpen||s.phase==='won'||(net&&!net.host)||front===-2)return;
  const fight=s.battle&&s.battle.n!==aiBattle;if(s.battle)aiBattle=s.battle.n;const wait=fight?1200:aiLast==='march'?450:AI_PACE[aiLast]??600;
  aiTimer=setTimeout(function run(){if(warBusy()){aiTimer=setTimeout(run,200);return}const next=aiMove();if(next){aiLast=next[1]?.type||'';commit(...next)}},wait)}
+function pickDialog(){const c=s.pick.cards;dialog('Buchdruck','<p>Wähle eine der beiden Karten. Die andere wird zurück in den Stapel gemischt.</p><div class="links pick-cards">'+c.map((k,i)=>'<button class="action" data-keep="'+i+'"><b>'+cardNames[k]+'</b><br><small>'+cardHelp[k]+'</small></button>').join('')+'</div>',true,'pick');
+ el('dBody').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{closeDialog();command({type:'keep',i:+b.dataset.keep})})}
 function refresh(){
  if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
  {const tc=el('tradeCard'),o=s.trade,me=viewer(),open=!!o,forMe=open&&o.from!==me&&me>=0&&me<s.count&&!o.res?.[me];tc.classList.toggle('offer',forMe||open&&o.from===me);
@@ -3420,6 +3447,7 @@ function refresh(){
  if(!net&&s.cfg.kind==='local'){let next=decision();if(s.trade){const q=s.cfg.seats.findIndex((h,i)=>!h.ai&&i!==s.trade.from&&!s.trade.res[i]);if(q>=0)next=q}
  if(!seatAI(next)&&front!==next){front=-2;drawMap();panel();dialog('Gerät weitergeben','<p>Jetzt übernimmt <b>'+esc(who(next))+'</b>.</p><button class="primary" id="handoff">Ich bin '+esc(who(next))+'</button>',true);el('handoff').onclick=()=>{front=next;closeDialog();refresh()};return}}
  drawMap();panel();soundEvents();warEvents();const tv=viewer(),view=el('dlg').open?el('dlg').dataset.view:'';
+ if(s.pick&&s.pick.p===tv&&!seatAI(tv)){if(view!=='pick')pickDialog();return}
  if(s.trade&&tv>=0&&tv<s.count&&!seatAI(tv)&&(view==='trade'||tv===s.trade.from||!s.trade.res[tv]))tradeDialog();
  else if(view==='trade'&&canAct()&&s.phase==='action')tradeDialog();
  else if(view==='trade'&&!s.trade)closeDialog();
@@ -3491,7 +3519,7 @@ function panel(){
  el('stock').classList.toggle('sea-stock',true);
  el('stock').innerHTML=own?resourceNames().map((n,i)=>'<div class="stock">'+mini('res'+i)+'<strong>'+s.bags[p][i]+'</strong><small>'+n+'</small></div>').join(''):'';
  el('matchStatus').textContent=who(s.p)+' · '+(s.trade?'Handel':phase==='action'&&s.dice?'Wurf '+total(s.dice):phaseText());
- el('builds').innerHTML=Object.keys(labels).map(k=>'<button class="build" data-build="'+k+'" '+(paidBuildTargets(k).length?'':'disabled')+' title="'+costText(recipes[k])+'">'+mini(({road:'roadIcon',village:'house',city:'chapel'})[k],k==='road'?'0 0 32 24':'0 0 40 40')+labels[k]+' '+(limits[k]-used(k))+priceIcons(recipes[k])+'</button>').join('');
+ el('builds').innerHTML=Object.keys(labels).map(k=>'<button class="build" data-build="'+k+'" '+(paidBuildTargets(k).length?'':'disabled')+' title="'+costText(recipes[k])+'">'+mini(({road:'roadIcon',village:'house',city:'chapel'})[k],k==='road'?'0 0 32 24':'0 0 40 40')+labels[k]+' '+(limits[k]-used(k))+(k==='road'&&roadStock(s.p)>0?' <small class="deckleft">1 auf Lager</small>':priceIcons(recipes[k]))+'</button>').join('');
  if(cultOn()){const sp=own&&active&&phase==='action'&&!s.trade?markSpots(p):[],m=markOf(p);el('builds').insertAdjacentHTML('beforeend','<button class="build" id="buildMark" '+(sp.length&&enough(s.bags[p],MARK_COST)?'':'disabled')+' title="'+esc(CULT_INFO[cultureOf(p)].mark)+'">'+mini('chapel','0 0 40 40')+(m!=null?MARK_NAME[cultureOf(p)]+' ✓':'Wahrzeichen')+priceIcons(MARK_COST)+'</button><button class="minor troop-info" id="cultInfo">ⓘ '+CULTURE_NAME[cultureOf(p)]+'</button>')}
  renderTroops(p,own,active&&!s.trade&&phase==='action');
  renderNavalPanel(p,own,active);
@@ -3523,7 +3551,7 @@ function confirmMapBuild(k,id){
  if(!available())return;
  const {id:match,turn,p}=s;
  dialog(k==='city'?'Siedlung zur Stadt ausbauen?':markerLabel(k)+'?',
-  '<p>Kosten: '+costText(recipes[k])+'</p><p id="buildError" role="status" hidden></p>'
+  '<p>'+(k==='road'&&rusRoads(s.p)?(roadStock(s.p)>0?'Strasse vom Lager, kostenlos.':recipes.road[0]===2?'Weites Land: 2 Strassen für '+costText(recipes.road)+'. Eine baust du jetzt, die zweite liegt auf Lager.':'Kosten: '+costText(recipes.road)):'Kosten: '+costText(recipes[k]))+'</p><p id="buildError" role="status" hidden></p>'
   +'<div class="links"><button class="minor" id="cancelBuild" autofocus>Abbrechen</button><button class="action" id="confirmBuild">Bau bestätigen</button></div>',false,'build');
  el('cancelBuild').onclick=closeDialog;
  el('confirmBuild').onclick=()=>{
@@ -3732,8 +3760,8 @@ el('trade').onclick=tradeDialog;
 const helpFor=k=>k==='knight'&&war()?'Ein Ritter wird bei einer eigenen Siedlung oder Stadt aufgestellt. Die grösste Rittermacht zählt die Ritter, die auf dem Feld stehen.':cardHelp[k];
 function cardsDialog(){const p=viewer(),hand=s.hands[p],active=canAct()&&!s.trade;
  dialog('Entwicklungskarten','<p>'+s.deck.length+' Karten im Stapel · Kaufpreis: 1 Wolle, 1 Getreide, 1 Eisen.</p><button id="buyCard" class="primary" '+(active&&s.phase==='action'&&s.deck.length&&enough(s.bags[p],recipes.card)?'':'disabled')+'>Karte kaufen</button><h3>Hand von '+esc(who(p))+'</h3>'+(hand.length?Object.entries(cardNames).filter(([k])=>hand.some(c=>c.k===k)).map(([k,n])=>'<div class="cardrow"><span><b>'+n+' × '+hand.filter(c=>c.k===k).length+'</b><small>'+helpFor(k)+'</small></span>'+(k==='vp'?'':'<button class="minor" data-card="'+k+'" '+(active&&!s.played&&['roll','action'].includes(s.phase)&&hand.some(c=>c.k===k&&c.born<s.turn)&&(k!=='roads'||candidates('road').length)&&(k!=='plenty'||total(s.bank.slice(0,names.length))>=2)?'':'disabled')+'>Spielen</button>')+'</div>').join(''):'<p>Deine Kartenhand ist leer.</p>'),false,'cards');
- el('buyCard').onclick=()=>{closeDialog();command({type:'buy'});if(!net||net.host)cardsDialog()};
- el('dBody').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const k=b.dataset.card;if(k==='monopoly'||k==='plenty'){dialog(cardNames[k],'<p>'+cardHelp[k]+'</p><select id="r1">'+opts+'</select> '+(k==='plenty'?'<select id="r2">'+opts+'</select>':'')+'<p id="error"></p><button class="primary" id="play">Ausspielen</button>');el('play').onclick=()=>{const rs=[+el('r1').value];if(k==='plenty'){rs.push(+el('r2').value);const v=bag();rs.forEach(i=>v[i]++);if(!enough(s.bank,v)){el('error').textContent='Diese Auswahl ist in der Bank nicht vorrätig.';return}}closeDialog();command({type:'play',k,rs})}}else{closeDialog();command({type:'play',k})}})
+ el('buyCard').onclick=()=>{closeDialog();command({type:'buy'});if((!net||net.host)&&!s.pick)cardsDialog()};
+ el('dBody').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const k=b.dataset.card;if(k==='monopoly'||k==='plenty'){dialog(cardNames[k],'<p>'+cardHelp[k]+'</p><select id="r1">'+opts+'</select> '+(k==='plenty'?'<select id="r2">'+opts+'</select>':'')+'<p id="error"></p><button class="primary" id="play">Ausspielen</button>');el('play').onclick=()=>{const rs=[+el('r1').value];if(k==='plenty'){rs.push(+el('r2').value);if(el('r3'))rs.push(+el('r3').value);const v=bag();rs.forEach(i=>v[i]++);if(!enough(s.bank,v)){el('error').textContent='Diese Auswahl ist in der Bank nicht vorrätig.';return}}closeDialog();command({type:'play',k,rs})}}else{closeDialog();command({type:'play',k})}})
 }
 el('cards').onclick=cardsDialog;
 function victimDialog(){dialog('Rohstoff ziehen','<p>Wähle einen Spieler mit angrenzender Siedlung.</p>'+s.victims.map(p=>'<button class="minor" data-id="'+p+'">'+esc(who(p))+'</button>').join(' '),true,'victim');el('dBody').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{closeDialog();command({type:'steal',id:+b.dataset.id})})}
