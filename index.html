@@ -252,7 +252,9 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 #pickFx.done .pk-card{animation:none}#pickFx .pk-card.chosen{transform:scale(1.12);box-shadow:0 0 40px 10px #ffd76acc}#pickFx .pk-card.back{transform:translateY(60vh) rotate(-14deg) scale(.6);opacity:0}
 @keyframes pkIn{from{opacity:0}}@keyframes pkPop{from{transform:scale(.3) rotate(-10deg);opacity:0}}@keyframes pkGlow{0%,100%{box-shadow:0 0 14px 2px #ffd76a66,0 14px 30px #000a}50%{box-shadow:0 0 34px 10px #ffd76acc,0 14px 30px #000a}}
 @media (prefers-reduced-motion:reduce){#pickFx,#pickFx .pk-card{animation:none!important;transition:none!important}}
-@media (max-width:520px){#pickFx .pk-card{width:150px;min-height:220px;padding:14px 10px}#pickFx .pk-card b{font-size:17px}}</style></head><body>
+@media (max-width:520px){#pickFx .pk-card{width:150px;min-height:220px;padding:14px 10px}#pickFx .pk-card b{font-size:17px}}#pFolk.campfly .camp{opacity:0}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:70;overflow:hidden}#confetti i{position:absolute;top:-24px;border-radius:2px;opacity:.95;animation:cfall var(--t) cubic-bezier(.3,.5,.6,1) var(--d) forwards}
+@keyframes cfall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),110vh) rotate(var(--r));opacity:.85}}</style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
  <use href="#figure-foot"/>
@@ -1341,7 +1343,7 @@ function rollDice(a,b){
  if(sum===7){s.discard=s.bags.map(hand=>total(hand)>7?Math.floor(total(hand)/2):0);
   // Mandat des Himmels: Bei der eigenen 7 wirft China erst ab 9 Karten ab; unter 5 Karten gibt es 1 zufälligen Rohstoff.
   if(cultOn()&&isCul(s.p,'china')){const n0=total(s.bags[s.p]);s.discard[s.p]=n0>=10?Math.floor(n0/2):0;const av=[0,1,2,3,4].filter(r=>s.bank[r]>0);
-   if(n0<5&&av.length){const r=sample(av);grant(s.p,r,1);statGot(s.p,r,1,'roll');(roll.g[s.p]??=stockBag())[r]++;writeLog('Mandat des Himmels: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
+   if(n0<5&&av.length){const r=sample(av);grant(s.p,r,1);statGot(s.p,r,1,'roll');(roll.g[s.p]??=stockBag())[r]++;fxEvent({k:'mandat',to:s.p,r});writeLog('Mandat des Himmels: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
   // Justinianische Pest: Wer abwerfen muss, verliert mit 33 % Chance alles.
   s.discard.forEach((n,q)=>{if(n&&isCul(q,'byz')&&lucky()){s.discard[q]=total(s.bags[q]);writeLog('Justinianische Pest: '+who(q)+' muss alle Karten abwerfen.')}});
   // Tempel von Uppsala: Mit etwas Glück lenken die Nordmänner die Banditen.
@@ -1442,7 +1444,7 @@ function apply(p,a){
  if(a.type==='deal'){const o=s.trade,q=a.id,r=o.res[q];if(!r||r.st==='decline'||sakoku(p)||sakoku(q))return false;const give=r.st==='counter'?r.want:o.give,want=r.st==='counter'?r.give:o.want;
  if(!enough(s.bags[p],give)||!enough(s.bags[q],want))return false;moveGoods(s.bags[p],s.bags[q],give);moveGoods(s.bags[q],s.bags[p],want);{const S=ST();S.trades[p]++;S.trades[q]++;addVec(S.gave[p],give);addVec(S.gave[q],want);give.forEach((n,i)=>n&&statGot(q,i,n,'trade'));want.forEach((n,i)=>n&&statGot(p,i,n,'trade'))}writeLog(who(p)+' gibt '+costText(give)+' an '+who(q)+' für '+costText(want)+'.');for(const x of [p,q])if(isCul(x,'japan'))(s.sakoku??={})[x]=s.turn;s.trade=null;s.deals=(s.deals||0)+1;return true}
  if(a.type!=='offer'&&a.type!=='bank')return false}
- if(a.type==='discard'&&s.phase==='discard'){if(!validVec(a.v,s.bank.length)||total(a.v)!==s.discard[p]||!enough(s.bags[p],a.v))return false;moveGoods(s.bags[p],s.bank,a.v);ST().lost[p]+=total(a.v);s.discard[p]=0;if(!s.discard.some(Boolean))s.phase='bandit';return true}
+ if(a.type==='discard'&&s.phase==='discard'){if(!validVec(a.v,s.bank.length)||total(a.v)!==s.discard[p]||!enough(s.bags[p],a.v))return false;moveGoods(s.bags[p],s.bank,a.v);ST().lost[p]+=total(a.v);fxEvent({k:'discard',from:p,v:a.v.slice(0,5)});s.discard[p]=0;if(!s.discard.some(Boolean))s.phase='bandit';return true}
  if(a.type==='build')return a.k==='landmark'?buildMark(p,a.id,a.ware):build(a.k,a.id);
  if(a.type==='muster'&&s.phase==='muster'&&Number.isInteger(a.id)){if(isCul(p,'italy')&&s.bags[p][4]<1)return false;if(!recruit(p,s.muster?.t||'knight',a.id,true))return false;if(isCul(p,'italy')){s.bags[p][4]--;s.bank[4]++;writeLog('Söldnerheer: Das Aufstellen kostet '+who(p)+' 1 Eisen.')}s.phase=s.after;s.muster=null;return true}
  if(a.type==='roll'&&s.phase==='roll'){rollDice(1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6));return true}
@@ -2308,7 +2310,7 @@ function workers(t){
  // Banditenlager: Zelt und Feuer am Feld, die beiden Banditen daneben (absolut gesetzt, wie alle Figuren).
  if(t.id!==s.bandit)return '';
  const band=j=>actor(t,j,true).replace('<g class="person"','<g class="person" pointer-events="none" transform="translate('+(t.x-18+j*32)+' '+(t.y+4)+')"');
- return '<g transform="translate('+t.x+' '+t.y+')" pointer-events="none">'+svg('tent',-9,-9,1.05)+svg('fire',7,4,.5)+'</g>'+band(0)+band(1)
+ return '<g class="camp"><g transform="translate('+t.x+' '+t.y+')" pointer-events="none">'+svg('tent',-9,-9,1.05)+svg('fire',7,4,.5)+'</g>'+band(0)+band(1)+'</g>'
 }
 let pieceKeys={},ambient=[],lastAmbient=0,lastActors=0,camMoving=false,people=[],tileNodes=[],tileShown=[],lodFar=null,paintedKey='',seenMatch='',seenEvent=-1,deliver=new Map();
 // Arbeitsplatz wählen: der freie Spot, der am nächsten in Richtung des eigenen Hauses liegt.
@@ -3680,7 +3682,7 @@ let stealSeen='';
 // ---- Animationen: Kulturfähigkeiten, Titelwechsel, Besetzungen ----
 // Alle laufen in der Flugebene über der Karte; mit «Bewegung reduzieren» erscheint nur kurz die Beschriftung.
 let fxSeen='',titleSeen=null,occSeen=null;
-const FX_STYLE={robin:{label:'Robin Hood',col:'#3f7d3a',glyph:'➶'},tribut:{label:'Tribut',col:'#b5832e',glyph:'⚑'},zehnt:{label:'Kirchenzehnt',col:'#c9a640',glyph:'✝'},lehn:{label:'Lehnseid',col:'#2f5fa8',glyph:'⚜'},adel:{label:'Adelsprivilegien',col:'#7a3fa0',glyph:'♛'}};
+const FX_STYLE={mandat:{label:'Mandat des Himmels',col:'#c23b2e',glyph:'天'},robin:{label:'Robin Hood',col:'#3f7d3a',glyph:'➶'},tribut:{label:'Tribut',col:'#b5832e',glyph:'⚑'},zehnt:{label:'Kirchenzehnt',col:'#c9a640',glyph:'✝'},lehn:{label:'Lehnseid',col:'#2f5fa8',glyph:'⚜'},adel:{label:'Adelsprivilegien',col:'#7a3fa0',glyph:'♛'}};
 const vpt=v=>({x:vertices[v].x,y:vertices[v].y});
 function homeNear(p,pt){let best=null,bd=1e9;for(const [v,h] of Object.entries(s.homes)){if(h.p!==p)continue;const q=vertices[+v],d=Math.hypot(q.x-pt.x,q.y-pt.y);if(d<bd){bd=d;best=q}}return best?{x:best.x,y:best.y}:pt}
 function fxG(html){const layer=el('pFly');if(!layer)return null;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=html;layer.appendChild(g);return g}
@@ -3708,11 +3710,13 @@ function flyCard(a,b,r,st,{minus=false,glowTile=null,up=false}={}){
   else{const k=Math.min(1,(e-FLY)/(END-FLY));body.removeAttribute('transform');fxSet(card,b.x,b.y-6-k*4,K*(1-k*.7),up?0:1-k);if(!up){fxSet(ring,b.x,b.y,1+k*1.8,1-k);if(!minus)fxSet(num,b.x,b.y-30-k*8,K,k<.15?k/.15:1-Math.max(0,(k-.6)/.4))}}
   for(const d of [...trail.children]){const q=(e-+d.dataset.t)/420;if(q>=1)d.remove();else{d.setAttribute('opacity',(1-q).toFixed(2));d.setAttribute('r',(2.6*(1-q*.6)).toFixed(2))}}
   if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
-function playCultureFx(e){const st=FX_STYLE[e.k];if(!st)return;
+function playCultureFx(e){const st=FX_STYLE[e.k];if(!st&&e.k!=='discard')return;
  if(e.k==='robin'){const t=tiles[e.t]||{x:0,y:0},a=homeNear(e.from,t),b=homeNear(e.to,a);flyCard(a,b,e.r,st)}
  else if(e.k==='tribut'){const a=vpt(e.v),b=homeNear(e.to,a);flyCard(a,b.x===a.x&&b.y===a.y?{x:a.x,y:a.y-40}:b,e.r,st)}
- else if(e.k==='zehnt'){const a=vpt(e.v);let b=null;for(const [v,hm] of Object.entries(s.homes))if(hm.p===e.to&&hm.mark){b=vpt(+v);break}flyCard(a,b||homeNear(e.to,a),e.r,st)}
+ else if(e.k==='zehnt'){const a=vpt(e.v);let b=null;for(const [v,hm] of Object.entries(s.homes))if(hm.p===e.to&&hm.mark){b=vpt(+v);break}flyCard(a,b||homeNear(e.to,a),e.r,st);playEffect('bell',{delay:calmMotion?.matches?.1:1.4})}
  else if(e.k==='lehn'){const t=tiles[e.t],poly=t?t.vs.map(vpt).sort((p,q)=>Math.atan2(p.y-t.y,p.x-t.x)-Math.atan2(q.y-t.y,q.x-t.x)):null;flyCard(t?{x:t.x,y:t.y}:vpt(e.v),vpt(e.v),e.r,st,{glowTile:poly})}
+ else if(e.k==='mandat'){const b=homeNear(e.to,{x:0,y:0});flyCard({x:b.x,y:b.y-95},b,e.r,st)}
+ else if(e.k==='discard')discardFx(e)
  else if(e.k==='adel'){const c={x:0,y:0},a=homeNear(e.from,c);flyCard(a,{x:a.x,y:a.y-70},e.r,st,{minus:true,up:true})}}
 // Titel (längste Handelsstrasse, grösste Rittermacht): Das Abzeichen wandert sichtbar zum neuen Halter.
 function medalFx(kind,from,to){const st={label:kind==='road'?'Längste Handelsstrasse':'Grösste Rittermacht',col:'#d9b23c',glyph:kind==='road'?'⛁':'⚔'};
@@ -3731,7 +3735,31 @@ function flagFx(v,oldP,newP){const a=vpt(v),calm=calmMotion?.matches,K=1.35*fxK(
   const tr=(n,dy,op)=>{n.setAttribute('transform','translate('+a.x.toFixed(1)+' '+(a.y-8+dy*K/1.35).toFixed(1)+') scale('+K.toFixed(2)+') skewY('+(wave*20).toFixed(1)+')');n.setAttribute('opacity',(op*fade).toFixed(2))};
   pole.setAttribute('transform','translate('+a.x.toFixed(1)+' '+(a.y-8).toFixed(1)+') scale('+K.toFixed(2)+')');pole.setAttribute('opacity',fade.toFixed(2));
   tr(f0,k0*22,1-k0*.9);tr(f1,(1-k1)*22,k1);if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+// Abwerfen bei einer 7: Die Karten purzeln aus dem Vorrat und verschwinden, dazu «−N».
+function discardFx(e){const a=homeNear(e.from,{x:0,y:0}),calm=calmMotion?.matches,K=1.35*fxK(),rs=(e.v||[]).flatMap((n,r)=>Array(n).fill(r)).slice(0,8),tot=(e.v||[]).reduce((x,y)=>x+y,0);
+ const g=fxG(pillSVG('−'+tot+' abgeworfen','#a8372b','lab')+rs.map((r,i)=>'<g class="c'+i+'"><rect x="-8" y="-11" width="16" height="22" rx="3" fill="#f7efd6" stroke="#a8372b" stroke-width="1.6"/>'+svg('res'+r,-7,-7,.56)+'</g>').join(''));if(!g)return;
+ const lab=g.querySelector('.lab'),cs=rs.map((_,i)=>g.querySelector('.c'+i)),T0=performance.now(),END=calm?1300:2000,dirs=rs.map((_,i)=>({dx:(i-(rs.length-1)/2)*14+(Math.random()-.5)*6,rot:(Math.random()-.5)*80,dl:i*70}));
+ (function step(now){const t=now-T0;fxSet(lab,a.x,a.y-30*K,K,t<250?t/250:t>END-400?Math.max(0,(END-t)/400):1);
+  cs.forEach((c,i)=>{const d=dirs[i],k=Math.max(0,Math.min(1,(t-d.dl)/(END-500)));if(calm){fxSet(c,a.x+d.dx*K*.6,a.y-8,K*.9,k<1?1-k:0);return}
+   const x=a.x+d.dx*K*k*1.4,y=a.y-10-Math.sin(Math.min(1,k*2.2)*Math.PI/2)*22*K+k*k*70*K;c.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(d.rot*k).toFixed(0)+') scale('+(K*.95).toFixed(2)+')');c.setAttribute('opacity',(k<.05?k/.05:1-Math.max(0,(k-.55)/.45)).toFixed(2))});
+  if(t<END)requestAnimationFrame(step);else g.remove()})(T0)}
+// Banditen ziehen weiter: Zelt und Bande springen im Bogen zum neuen Feld, Staub beim Aufsetzen.
+let banditSeen=null;
+function banditFx(from,to){const A=tiles[from],B=tiles[to];if(!A||!B)return;const calm=calmMotion?.matches,folk=el('pFolk');if(calm)return;
+ const K=1.15,fig=x=>'<g transform="translate('+x+' 6)"><ellipse cy="9" rx="4.5" ry="1.6" fill="#000" opacity=".25"/><path d="M-3.4 8.5 -2.6 0Q0-2.2 2.6 0L3.4 8.5Z" fill="#3a2f27"/><circle cy="-3" r="3" fill="#2b231c"/><path d="M-3.4-3.6Q0-8 3.4-3.6" fill="#1d1712"/></g>';
+ const g=fxG('<g class="dust"></g><g class="band">'+svg('tent',-9,-9,1.05)+fig(-16)+fig(16)+'</g>');if(!g)return;const band=g.querySelector('.band'),dust=g.querySelector('.dust');
+ folk&&folk.classList.add('campfly');const T0=performance.now(),FLY=900,END=1500,dist=Math.hypot(B.x-A.x,B.y-A.y),H=Math.min(120,40+dist*.35);
+ (function step(now){const t=now-T0,k=Math.min(1,t/FLY),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,x=A.x+(B.x-A.x)*e,y=A.y+(B.y-A.y)*e-Math.sin(Math.PI*e)*H,sq=t<FLY?1:1+Math.sin(Math.min(1,(t-FLY)/250)*Math.PI)*.12;
+  band.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+(K*(1+Math.sin(Math.PI*e)*.15)*sq).toFixed(3)+' '+(K*(1+Math.sin(Math.PI*e)*.15)/sq).toFixed(3)+') rotate('+(Math.sin(e*Math.PI*2)*8).toFixed(1)+')');
+  if(t>=FLY&&!dust.childElementCount){for(let i=0;i<7;i++){const a=i/7*Math.PI*2;dust.insertAdjacentHTML('beforeend','<circle cx="'+B.x+'" cy="'+(B.y+8)+'" r="3" fill="#c9b48a" data-a="'+a+'"/>')};folk&&folk.classList.remove('campfly');band.setAttribute('opacity','0')}
+  if(t>=FLY){const q=(t-FLY)/(END-FLY);for(const d of dust.children){const a=+d.dataset.a;d.setAttribute('cx',(B.x+Math.cos(a)*q*26).toFixed(1));d.setAttribute('cy',(B.y+8+Math.sin(a)*q*9).toFixed(1));d.setAttribute('r',(3+q*4).toFixed(1));d.setAttribute('opacity',(.7*(1-q)).toFixed(2))}}
+  if(t<END)requestAnimationFrame(step);else{g.remove();folk&&folk.classList.remove('campfly')}})(T0)}
+// Sieg: Konfetti in der Farbe des Siegers, dazu Gold und Weiss.
+function confettiFx(col){if(calmMotion?.matches||el('confetti'))return;const o=document.createElement('div');o.id='confetti';const cols=[col,col,col,'#f2c94c','#fff6dc','#e9c75a'];
+ o.innerHTML=Array.from({length:150},(_,i)=>'<i style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cols[i%cols.length]+';--dx:'+((Math.random()-.5)*160).toFixed(0)+'px;--r:'+(Math.random()*720-360).toFixed(0)+'deg;--t:'+(2.4+Math.random()*1.8).toFixed(2)+'s;--d:'+(Math.random()*.9).toFixed(2)+'s;width:'+(6+Math.random()*6).toFixed(0)+'px;height:'+(9+Math.random()*8).toFixed(0)+'px"></i>').join('');
+ document.body.appendChild(o);setTimeout(()=>o.remove(),5200)}
 function cultureFx(){if(!s||menuOpen)return;const id=s.id||'';
+ {const b=s.bandit;if(!banditSeen||banditSeen.id!==id)banditSeen={id,b};else if(b!==banditSeen.b){if(banditSeen.b!=null&&b!=null&&!document.hidden)banditFx(banditSeen.b,b);banditSeen={id,b}}}
  // Fähigkeiten
  const n=s.fxn||0;if(fxSeen.split(':')[0]!==id){fxSeen=id+':'+n}else{const seen=+fxSeen.split(':')[1];if(n>seen){fxSeen=id+':'+n;if(!document.hidden)(s.fxq||[]).filter(e=>e.n>seen).slice(-4).forEach((e,i)=>setTimeout(()=>playCultureFx(e),i*650))}}
  // Titel
@@ -3927,7 +3955,7 @@ setInterval(clockTick,500);
 function rematch(){if(!s||s.phase!=='won'||(net&&!net.host))return;const cfg=JSON.parse(JSON.stringify(s.cfg));
  const pk=dealPacks(cfg.seats.map(x=>x.ai),cfg.seats.map((x,i)=>x.ai?null:(x.pk??i)),cfg.mode);cfg.seats.forEach((x,i)=>{x.pk=pk[i];if(x.ai)x.name=PACKS[pk[i]].ruler});const game=fresh(cfg);game.started=true;closeDialog();loadMatch(game);
  if(net?.host){broadcast();saveHost()}else{try{localStorage.setItem(STORE,JSON.stringify(game))}catch{}}notice='Revanche! Neue Insel, gleiche Runde.';panel()}
-let winShown=null;function winStats(){if(s?.phase!=='won'||winShown===s.id)return;winShown=s.id;statTab='over';setTimeout(()=>{if(s?.phase==='won'&&!menuOpen)statsDialog('over')},1400)}
+let winShown=null;function winStats(){if(s?.phase!=='won'||winShown===s.id)return;winShown=s.id;if(s.winner!=null)confettiFx(colours[s.winner]);statTab='over';setTimeout(()=>{if(s?.phase==='won'&&!menuOpen)statsDialog('over')},1400)}
 // Kartenzahl: online sieht ein Gast die Karten der anderen nicht, bekommt aber ihre Anzahl mitgeschickt.
 const handCount=q=>s.cardCount?.[q]??total(s.bags[q]),devCount=q=>s.devCount?.[q]??s.hands[q].length;
 const cardGlyph=dark=>'<svg class="cg" viewBox="0 0 8 11" aria-hidden="true"><rect x=".5" y=".5" width="7" height="10" rx="1.4" fill="'+(dark?'#3c5a8a':'#efe3c4')+'" stroke="'+(dark?'#a9bfe0':'#7d6c4e')+'" stroke-width=".8"/></svg>';
