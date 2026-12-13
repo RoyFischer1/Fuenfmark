@@ -242,7 +242,17 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
 .unit-values{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:12px 0}
 .unit-values dd{margin:0;font-weight:650;text-align:right}
 .seat-pick{display:flex;align-items:center;gap:4px}.seat-pick select{max-width:9.5em}.pick-cards button{flex:1;min-width:150px;white-space:normal;text-align:left}.deckleft{font-weight:500;opacity:.75;margin-left:4px}.armyrow .cname{flex:1}.armyrow .cult-i{min-width:30px;padding:3px 7px;margin:0 8px 0 auto}.seat .cult-i{min-width:34px;padding:4px 8px;margin-left:6px}dl.cult-info{display:block}dl.cult-info dt{font-weight:700;margin-top:8px;text-align:left}dl.cult-info dd{margin:2px 0 4px;text-align:left;font-weight:400;justify-self:start}
-.unit-break dd small{display:block;font-size:11.5px;opacity:.85;margin-top:1px}.unit-break dd small .up{color:#3f8a3a}.unit-break dd small .down{color:#b0453a}.abil-h{margin:10px 0 4px;font-size:13px}.abil{margin:0;padding-left:18px;font-size:13px;line-height:1.4}.abil li{margin:2px 0}</style></head><body>
+.unit-break dd small{display:block;font-size:11.5px;opacity:.85;margin-top:1px}.unit-break dd small .up{color:#3f8a3a}.unit-break dd small .down{color:#b0453a}.abil-h{margin:10px 0 4px;font-size:13px}.abil{margin:0;padding-left:18px;font-size:13px;line-height:1.4}.abil li{margin:2px 0}#pickFx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 45%,#1d140c99,#0b0805e6);animation:pkIn .25s ease-out}
+#pickFx .pk-title{color:#f6e8c2;font:700 26px Georgia,serif;text-align:center;text-shadow:0 2px 8px #000}#pickFx .pk-title small{display:block;font:500 14px system-ui,sans-serif;opacity:.85;margin-top:4px}
+#pickFx .pk-row{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;padding:0 12px}
+#pickFx .pk-card{width:200px;min-height:270px;padding:20px 16px;border-radius:16px;border:3px solid #d9b23c;background:linear-gradient(180deg,#fffaf0,#efe0b8);color:#2a1e12;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;
+ box-shadow:0 0 0 0 #ffd76a00,0 14px 30px #000a;animation:pkPop .45s cubic-bezier(.2,1.5,.4,1) var(--d) both,pkGlow 1.8s ease-in-out calc(var(--d) + .45s) infinite;transition:transform .45s cubic-bezier(.5,0,.7,.4),opacity .45s}
+#pickFx .pk-card:hover{transform:translateY(-6px) scale(1.03)}#pickFx .pk-card b{font:700 20px Georgia,serif}#pickFx .pk-card small{font-size:13px;line-height:1.35;opacity:.85}
+#pickFx .pk-seal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:32px;color:#fff6dc;background:radial-gradient(circle at 35% 35%,#c4473a,#7c1f19);box-shadow:inset 0 -3px 6px #0005,0 3px 8px #0006}
+#pickFx.done .pk-card{animation:none}#pickFx .pk-card.chosen{transform:scale(1.12);box-shadow:0 0 40px 10px #ffd76acc}#pickFx .pk-card.back{transform:translateY(60vh) rotate(-14deg) scale(.6);opacity:0}
+@keyframes pkIn{from{opacity:0}}@keyframes pkPop{from{transform:scale(.3) rotate(-10deg);opacity:0}}@keyframes pkGlow{0%,100%{box-shadow:0 0 14px 2px #ffd76a66,0 14px 30px #000a}50%{box-shadow:0 0 34px 10px #ffd76acc,0 14px 30px #000a}}
+@media (prefers-reduced-motion:reduce){#pickFx,#pickFx .pk-card{animation:none!important;transition:none!important}}
+@media (max-width:520px){#pickFx .pk-card{width:150px;min-height:220px;padding:14px 10px}#pickFx .pk-card b{font-size:17px}}</style></head><body>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
 <main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
  <use href="#figure-foot"/>
@@ -1309,10 +1319,10 @@ function build(k,id,fromShip=false){
  if(!setup&&!free){const cost=recipes[k];moveGoods(s.bags[s.p],s.bank,cost);addVec(ST().spent[s.p],cost);
   if(!fromShip&&k==='road'&&rusRoads(s.p)){s.rstock??=Array(s.count).fill(0);if(s.rstock[s.p]>0)s.rstock[s.p]--;else if(cost[0]===2)s.rstock[s.p]=1}}if(k!=='road')s.lastHome=s.round;ST().built[s.p][k]++;if(k==='road')s.roads[id]=s.p;else{s.homes[id]={p:s.p,level:k==='city'?2:1};if(k==='village')roadTitle()}
  // Lehnseid: Gründet Frankreich im laufenden Spiel eine Siedlung, liefert ein zufälliges angrenzendes Feld 1 Rohstoff.
- if(k==='village'&&!setup&&cultOn()&&isCul(s.p,'french')){const opts=vertices[id].ts.map(tid=>landResource(tiles[tid])).filter(r=>r!=null&&s.bank[r]>0);
-  if(opts.length){const r=sample(opts);grant(s.p,r,1);statGot(s.p,r,1,'start');writeLog('Lehnseid: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
+ if(k==='village'&&!setup&&cultOn()&&isCul(s.p,'french')){const opts=vertices[id].ts.filter(tid=>{const r=landResource(tiles[tid]);return r!=null&&s.bank[r]>0});
+  if(opts.length){const tid=sample(opts),r=landResource(tiles[tid]);grant(s.p,r,1);statGot(s.p,r,1,'start');fxEvent({k:'lehn',to:s.p,r,v:id,t:tid});writeLog('Lehnseid: '+who(s.p)+' erhält 1 '+resourceNames()[r]+'.')}}
  writeLog(who(s.p)+(fromShip?' gründet eine Siedlung vom Schiff aus.':' baut '+({road:'eine Strasse',village:'eine Siedlung',city:'eine Stadt'})[k]+'.'));
- if(k==='city'&&!setup&&cultOn()){const it=[...Array(s.count).keys()].find(q=>q!==s.p&&markOn(q,'italy'));if(it!=null){const r=sample(s.bags[s.p].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined)payTithe(s.p,r,it)}}
+ if(k==='city'&&!setup&&cultOn()){const it=[...Array(s.count).keys()].find(q=>q!==s.p&&markOn(q,'italy'));if(it!=null){const r=sample(s.bags[s.p].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined)payTithe(s.p,r,it,id)}}
  if(setup&&k==='village'){s.anchor=id;s.phase='road';if(s.step>=s.count){let gains=stockBag();for(const tid of vertices[id].ts){const r=landResource(tiles[tid]);if(r!=null&&s.bank[r]>0){grant(s.p,r,1);gains[r]++;statGot(s.p,r,1,'start')}}writeLog('Zweite Siedlung · '+(costText(gains)||'kein Ertrag'))}}
  else if(setup){s.step++;s.anchor=null;if(s.step===s.count*2){s.p=SEQ()[0];s.phase='roll'}else{s.p=SEQ()[s.step<s.count?s.step:2*s.count-1-s.step];s.phase='village'}}
  else{if(free&&(--s.free===0||!candidates('road').length))s.phase=s.after;roadTitle()}return true;
@@ -1364,7 +1374,7 @@ function rollDice(a,b){
  });
  if(cultOn())cultureYield(sum,got,roll.g);
  // Adelsprivilegien: Hat Frankreich nach einem Wurf mehr als 11 Rohstoffkarten, geht 1 zufällige Karte an die Bank.
- if(cultOn())for(let q=0;q<s.count;q++)if(isCul(q,'french')&&total(s.bags[q])>11){const have=[0,1,2,3,4].filter(r=>s.bags[q][r]>0);const r=sample(have);s.bags[q][r]--;s.bank[r]++;writeLog('Adelsprivilegien: '+who(q)+' gibt 1 '+resourceNames()[r]+' an die Bank ab.')}
+ if(cultOn())for(let q=0;q<s.count;q++)if(isCul(q,'french')&&total(s.bags[q])>11){const have=[0,1,2,3,4].filter(r=>s.bags[q][r]>0);const r=sample(have);s.bags[q][r]--;s.bank[r]++;fxEvent({k:'adel',from:q,r});writeLog('Adelsprivilegien: '+who(q)+' gibt 1 '+resourceNames()[r]+' an die Bank ab.')}
  s.phase='action';
 }
 // Kulturen: Glück auf dem eigenen Rohstoff, Gold der Ost-Römer, Fischfang, Petersdom und Itsukushima.
@@ -1395,8 +1405,10 @@ const printing=p=>cultOn()&&isCul(p,'german');
 function drawCard(){if(!s.deck.length||!enough(s.bags[s.p],recipes.card))return false;moveGoods(s.bags[s.p],s.bank,recipes.card);addVec(ST().spent[s.p],recipes.card);ST().built[s.p].card++;
  if(printing(s.p)&&s.deck.length>=2){s.pick={p:s.p,cards:[s.deck.pop(),s.deck.pop()]};writeLog(who(s.p)+' kauft eine Entwicklungskarte (Buchdruck: wählt aus zwei).');return true}
  s.hands[s.p].push({k:s.deck.pop(),born:s.turn});writeLog(who(s.p)+' kauft eine Entwicklungskarte.');return true}
+// Ereigniskanal für Kulturfähigkeiten: jede Auslösung bekommt eine laufende Nummer, damit alle Geräte (auch online) dieselbe Animation zeigen.
+function fxEvent(e){s.fxn=(s.fxn||0)+1;e.n=s.fxn;s.fxq=[...(s.fxq||[]).slice(-7),e]}
 // Kirchenzehnt: Wer eine Stadt baut, gibt dem Petersdom 1 zufälligen Rohstoff.
-function payTithe(p,r,to){if(to==null||!(s.bags[p][r]>0))return false;s.bags[p][r]--;s.bags[to][r]++;statGot(to,r,1,'steal');writeLog('Kirchenzehnt: '+who(p)+' gibt '+who(to)+' 1 '+resourceNames()[r]+'.');return true}
+function payTithe(p,r,to,v){if(to==null||!(s.bags[p][r]>0))return false;s.bags[p][r]--;s.bags[to][r]++;statGot(to,r,1,'steal');fxEvent({k:'zehnt',from:p,to,r,v});writeLog('Kirchenzehnt: '+who(p)+' gibt '+who(to)+' 1 '+resourceNames()[r]+'.');return true}
 function keepCard(p,i){const P=s.pick;if(!P||P.p!==p||![0,1].includes(i))return false;s.hands[p].push({k:P.cards[i],born:s.turn});const back=P.cards[1-i];s.deck.splice(Math.floor(Math.random()*(s.deck.length+1)),0,back);s.pick=null;return true}
 function playCard(k,rs){let hand=s.hands[s.p],i=hand.findIndex(c=>c.k===k&&c.born<s.turn);if(i<0||k==='vp'||s.played)return false;
  if(k==='plenty'){if(!Array.isArray(rs)||rs.length!==2||!rs.every(validRes))return false;const v=bag();rs.forEach(i=>v[i]++);if(!enough(s.bank,v))return false;rs.forEach(i=>{grant(s.p,i,1);statGot(s.p,i,1,'card')})}
@@ -1410,7 +1422,7 @@ function steal(v){if(!s.victims.includes(v))return false;const thief=decision(),
  for(let k=0;k<(isCul(thief,'norse')&&lucky()?2:1);k++){const r=sample(hand.flatMap((n,i)=>Array(n).fill(i)));if(r===undefined)break;hand[r]--;s.bags[thief][r]++;s.lastSteal={n:(s.lastSteal?.n||0)+1,from:v,to:thief,r,t:s.bandit};writeLog(who(thief)+' raubt '+who(v)+' 1 '+resourceNames()[r]+(k?' (Plünderer)':'')+'.');const S=ST();S.stolen[thief]++;S.robbed[v]++;S.gave[v][r]++;statGot(thief,r,1,'steal')}
  // Robin Hood: Stiehlt England, muss mit 50 % Chance auch der Spieler mit den meisten Punkten 1 Rohstoff abgeben.
  if(cultOn()&&isCul(thief,'english')&&Math.random()<.5){const others=[...Array(s.count).keys()].filter(q=>q!==thief),top=Math.max(...others.map(q=>points(q,false))),rich=sample(others.filter(q=>points(q,false)===top));
-  if(rich!=null)for(let k=0;k<1;k++){const h=s.bags[rich],r=sample(h.flatMap((n,i)=>Array(n).fill(i)));if(r===undefined)break;h[r]--;s.bags[thief][r]++;writeLog('Robin Hood: '+who(rich)+' gibt '+who(thief)+' 1 '+resourceNames()[r]+'.');const S=ST();S.stolen[thief]++;S.robbed[rich]++;S.gave[rich][r]++;statGot(thief,r,1,'steal')}}
+  if(rich!=null)for(let k=0;k<1;k++){const h=s.bags[rich],r=sample(h.flatMap((n,i)=>Array(n).fill(i)));if(r===undefined)break;h[r]--;s.bags[thief][r]++;fxEvent({k:'robin',from:rich,to:thief,r,t:s.bandit});writeLog('Robin Hood: '+who(rich)+' gibt '+who(thief)+' 1 '+resourceNames()[r]+'.');const S=ST();S.stolen[thief]++;S.robbed[rich]++;S.gave[rich][r]++;statGot(thief,r,1,'steal')}}
  s.victims=[];s.phase=s.after;s.banditBy=null;return true}
 const sakoku=p=>isCul(p,'japan')&&s.sakoku?.[p]===s.turn;
 function decision(){if(s.pick)return s.pick.p;if(s.phase==='discard')return s.discard.findIndex(Boolean);if((s.phase==='bandit'||s.phase==='victim')&&s.banditBy!=null)return s.banditBy;return s.p}
@@ -3075,7 +3087,7 @@ function battle(v,attP,att,from){
  if(rec.keys.length>42){const K=rec.keys.length-1,idx=[0];for(let i=1;i<=40;i++)idx.push(Math.round(i*K/40));rec.keys=idx.map(i=>rec.keys[i]);rec.r=idx.map(i=>rec.r[i])}
  {const W=ST().war,sumL=o=>Object.values(o).reduce((a,b)=>a+b,0);W[attP].att++;W[defP].def++;if(winner==='att'){W[attP].attWon++;if(home&&home.p===defP)W[attP].occ++}else W[defP].defWon++;W[attP].lost+=sumL(lossA);W[attP].killed+=sumL(lossD);W[defP].lost+=sumL(lossD);W[defP].killed+=sumL(lossA)}
  armyTitle();
- if(winner==='att'&&home&&home.p===defP&&isCul(attP,'steppe')){const r=sample(s.bags[defP].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){s.bags[defP][r]--;s.bags[attP][r]++;statGot(attP,r,1,'steal');writeLog('Tribut: '+who(attP)+' nimmt '+who(defP)+' 1 '+resourceNames()[r]+'.')}}
+ if(winner==='att'&&home&&home.p===defP&&isCul(attP,'steppe')){const r=sample(s.bags[defP].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){s.bags[defP][r]--;s.bags[attP][r]++;statGot(attP,r,1,'steal');fxEvent({k:'tribut',from:defP,to:attP,r,v});writeLog('Tribut: '+who(attP)+' nimmt '+who(defP)+' 1 '+resourceNames()[r]+'.')}}
  {const w=winner==='att'?attP:defP,l=winner==='att'?defP:attP;if(markOn(w,'steppe')){const r=sample(s.bags[l].flatMap((n,i)=>Array(n).fill(i)));if(r!==undefined){s.bags[l][r]--;s.bags[w][r]++;statGot(w,r,1,'steal');writeLog('Karakorum: '+who(w)+' nimmt '+who(l)+' 1 '+resourceNames()[r]+'.')}}}
  s.battle={rec,n:(s.battle?.n||0)+1,v,att:attP,def:defP,win:winner,home:!!(home&&home.p===defP),city:home?.level===2,militia:militia.length,lossA,lossD,before,rounds,note,milLost,occupied:winner==='att'&&!!home&&home.p!==attP};
  return winner}
@@ -3611,11 +3623,12 @@ function pickDialog(){const c=s.pick.cards;dialog('Buchdruck','<p>Wähle eine de
 function refresh(){
  if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
  {const tc=el('tradeCard'),o=s.trade,me=viewer(),open=!!o,forMe=open&&o.from!==me&&me>=0&&me<s.count&&!o.res?.[me];tc.classList.toggle('offer',forMe||open&&o.from===me);
-  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();gainFx();
+  el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();gainFx();cultureFx();
  if(!net&&s.cfg.kind==='local'){let next=decision();if(s.trade){const q=s.cfg.seats.findIndex((h,i)=>!h.ai&&i!==s.trade.from&&!s.trade.res[i]);if(q>=0)next=q}
  if(!seatAI(next)&&front!==next){front=-2;drawMap();panel();dialog('Gerät weitergeben','<p>Jetzt übernimmt <b>'+esc(who(next))+'</b>.</p><button class="primary" id="handoff">Ich bin '+esc(who(next))+'</button>',true);el('handoff').onclick=()=>{front=next;closeDialog();refresh()};return}}
  drawMap();panel();soundEvents();warEvents();const tv=viewer(),view=el('dlg').open?el('dlg').dataset.view:'';
- if(s.pick&&s.pick.p===tv&&!seatAI(tv)){if(view!=='pick')pickDialog();return}
+ if(s.pick&&s.pick.p===tv&&!seatAI(tv)){pickOverlay();return}
+ if(el('pickFx'))el('pickFx').remove();
  if(s.trade&&tv>=0&&tv<s.count&&!seatAI(tv)&&(view==='trade'||tv===s.trade.from||!s.trade.res[tv]))tradeDialog();
  else if(view==='trade'&&canAct()&&s.phase==='action')tradeDialog();
  else if(view==='trade'&&!s.trade)closeDialog();
@@ -3664,6 +3677,73 @@ function gainFx(){const R=s?.stats?.rolls;if(!R)return;const key=(s.id||'')+':'+
    c.style.transition='transform .62s cubic-bezier(.55,0,.75,.4),opacity .62s ease-in';c.style.transform='translate('+dx.toFixed(0)+'px,'+dy.toFixed(0)+'px) scale(.28) rotate(0deg)';c.style.opacity='.35';
    setTimeout(()=>{c.remove();if(t?.classList){t.classList.remove('bump');void t.offsetWidth;t.classList.add('bump')}},640)},tFly)})}
 let stealSeen='';
+// ---- Animationen: Kulturfähigkeiten, Titelwechsel, Besetzungen ----
+// Alle laufen in der Flugebene über der Karte; mit «Bewegung reduzieren» erscheint nur kurz die Beschriftung.
+let fxSeen='',titleSeen=null,occSeen=null;
+const FX_STYLE={robin:{label:'Robin Hood',col:'#3f7d3a',glyph:'➶'},tribut:{label:'Tribut',col:'#b5832e',glyph:'⚑'},zehnt:{label:'Kirchenzehnt',col:'#c9a640',glyph:'✝'},lehn:{label:'Lehnseid',col:'#2f5fa8',glyph:'⚜'},adel:{label:'Adelsprivilegien',col:'#7a3fa0',glyph:'♛'}};
+const vpt=v=>({x:vertices[v].x,y:vertices[v].y});
+function homeNear(p,pt){let best=null,bd=1e9;for(const [v,h] of Object.entries(s.homes)){if(h.p!==p)continue;const q=vertices[+v],d=Math.hypot(q.x-pt.x,q.y-pt.y);if(d<bd){bd=d;best=q}}return best?{x:best.x,y:best.y}:pt}
+function fxG(html){const layer=el('pFly');if(!layer)return null;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.innerHTML=html;layer.appendChild(g);return g}
+const fxK=()=>Math.max(1,1.9/Math.max(.3,cam?.z||1));
+const fxSet=(n,x,y,sc=1,op=1)=>{n.setAttribute('transform','translate('+x.toFixed(1)+' '+y.toFixed(1)+') scale('+sc.toFixed(3)+')');n.setAttribute('opacity',Math.max(0,Math.min(1,op)).toFixed(2))};
+function pillSVG(text,col,cls){const w=Math.max(34,text.length*6.6+14);return '<g class="'+cls+'"><rect x="'+(-w/2)+'" y="-9" width="'+w+'" height="17" rx="8.5" fill="#241a12" stroke="'+col+'" stroke-width="1.6"/><text y="4" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="10.5" fill="#fbf2d8">'+esc(text)+'</text></g>'}
+// Eine Rohstoffkarte fliegt von a nach b; oben eine Beschriftung, am Ziel ein Ring und «+1».
+function flyCard(a,b,r,st,{minus=false,glowTile=null,up=false}={}){
+ const calm=calmMotion?.matches,K=1.45*fxK();
+ const g=fxG((glowTile?'<polygon class="glow" points="'+glowTile.map(q=>q.x.toFixed(1)+','+q.y.toFixed(1)).join(' ')+'" fill="'+st.col+'" fill-opacity=".18" stroke="'+st.col+'" stroke-width="3"/>':'')
+  +'<circle class="ring" r="10" fill="none" stroke="'+st.col+'" stroke-width="3"/>'
+  +pillSVG(st.glyph+' '+st.label,st.col,'lab')+pillSVG(minus?'−1':'+1',st.col,'num')
+  +'<g class="trail"></g><g class="card"><ellipse class="sh" cy="16" rx="9" ry="3" fill="#000" opacity=".25"/><g class="body"><rect x="-10" y="-13" width="20" height="26" rx="3.5" fill="#f7efd6" stroke="'+st.col+'" stroke-width="2"/>'+(r!=null?svg('res'+r,-8.5,-8.5,.68):'')+'</g></g>');
+ if(!g)return;const card=g.querySelector('.card'),body=g.querySelector('.body'),ring=g.querySelector('.ring'),lab=g.querySelector('.lab'),num=g.querySelector('.num'),trail=g.querySelector('.trail'),glow=g.querySelector('.glow');
+ const T0=performance.now(),POP=450,FLY=1500,END=calm?1600:2500,dist=Math.hypot(b.x-a.x,b.y-a.y),arcH=up?0:Math.min(70,24+dist*.3),ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ fxSet(ring,0,0,0,0);fxSet(num,0,0,0,0);let lastTrail=0;
+ (function step(now){const e=now-T0;
+  if(glow){const k=Math.min(1,e/END);glow.setAttribute('opacity',(Math.sin(Math.min(1,e/700)*Math.PI/2)*(1-Math.max(0,(k-.6)/.4))).toFixed(2))}
+  const labOp=e<250?e/250:e>END-500?Math.max(0,(END-e)/500):1;fxSet(lab,a.x,a.y-30*K-(calm?0:Math.min(1,e/POP)*6),K,labOp);
+  if(calm){fxSet(card,b.x,b.y-8,K,0);fxSet(num,b.x,b.y-28,K,labOp)}
+  else if(e<POP){const k=e/POP;fxSet(card,a.x,a.y-6-Math.sin(Math.PI*Math.min(1,k*1.3))*14,(.4+.6*Math.min(1,k*2))*K,1);if(minus)fxSet(num,a.x,a.y-26,K,Math.min(1,k*3))}
+  else if(e<FLY){const k=ease((e-POP)/(FLY-POP)),x=a.x+(b.x-a.x)*k,y=a.y-6+(b.y-a.y)*k-Math.sin(Math.PI*k)*arcH;fxSet(card,x,y,K*(1+Math.sin(Math.PI*k)*.2)*(up?1-k*.5:1),up?1-k*.8:1);body.setAttribute('transform','rotate('+(Math.sin(k*Math.PI*2)*12).toFixed(1)+')');
+   if(minus)fxSet(num,a.x,a.y-26-k*8,K,1-k);
+   if(e-lastTrail>45){lastTrail=e;const d=document.createElementNS('http://www.w3.org/2000/svg','circle');d.setAttribute('cx',x.toFixed(1));d.setAttribute('cy',y.toFixed(1));d.setAttribute('r','2.6');d.setAttribute('fill',st.col);d.dataset.t=e;trail.appendChild(d)}}
+  else{const k=Math.min(1,(e-FLY)/(END-FLY));body.removeAttribute('transform');fxSet(card,b.x,b.y-6-k*4,K*(1-k*.7),up?0:1-k);if(!up){fxSet(ring,b.x,b.y,1+k*1.8,1-k);if(!minus)fxSet(num,b.x,b.y-30-k*8,K,k<.15?k/.15:1-Math.max(0,(k-.6)/.4))}}
+  for(const d of [...trail.children]){const q=(e-+d.dataset.t)/420;if(q>=1)d.remove();else{d.setAttribute('opacity',(1-q).toFixed(2));d.setAttribute('r',(2.6*(1-q*.6)).toFixed(2))}}
+  if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+function playCultureFx(e){const st=FX_STYLE[e.k];if(!st)return;
+ if(e.k==='robin'){const t=tiles[e.t]||{x:0,y:0},a=homeNear(e.from,t),b=homeNear(e.to,a);flyCard(a,b,e.r,st)}
+ else if(e.k==='tribut'){const a=vpt(e.v),b=homeNear(e.to,a);flyCard(a,b.x===a.x&&b.y===a.y?{x:a.x,y:a.y-40}:b,e.r,st)}
+ else if(e.k==='zehnt'){const a=vpt(e.v);let b=null;for(const [v,hm] of Object.entries(s.homes))if(hm.p===e.to&&hm.mark){b=vpt(+v);break}flyCard(a,b||homeNear(e.to,a),e.r,st)}
+ else if(e.k==='lehn'){const t=tiles[e.t],poly=t?t.vs.map(vpt).sort((p,q)=>Math.atan2(p.y-t.y,p.x-t.x)-Math.atan2(q.y-t.y,q.x-t.x)):null;flyCard(t?{x:t.x,y:t.y}:vpt(e.v),vpt(e.v),e.r,st,{glowTile:poly})}
+ else if(e.k==='adel'){const c={x:0,y:0},a=homeNear(e.from,c);flyCard(a,{x:a.x,y:a.y-70},e.r,st,{minus:true,up:true})}}
+// Titel (längste Handelsstrasse, grösste Rittermacht): Das Abzeichen wandert sichtbar zum neuen Halter.
+function medalFx(kind,from,to){const st={label:kind==='road'?'Längste Handelsstrasse':'Grösste Rittermacht',col:'#d9b23c',glyph:kind==='road'?'⛁':'⚔'};
+ const b=homeNear(to,{x:0,y:0}),a=from>=0?homeNear(from,b):{x:b.x,y:b.y-50},calm=calmMotion?.matches,K=1.5*fxK();
+ const g=fxG('<circle class="ring" r="12" fill="none" stroke="'+colours[to]+'" stroke-width="3"/>'+pillSVG(st.glyph+' '+st.label+' +2',st.col,'lab')+'<g class="med"><circle r="11" fill="#e9c75a" stroke="#6b4c12" stroke-width="1.6"/><circle r="8" fill="none" stroke="#fff3c4" stroke-width=".8"/><text y="4" text-anchor="middle" font-size="11" font-weight="700" fill="#4a3208">'+st.glyph+'</text></g>');if(!g)return;
+ const med=g.querySelector('.med'),lab=g.querySelector('.lab'),ring=g.querySelector('.ring'),T0=performance.now(),END=calm?1500:2400,FLY=calm?0:1400,ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;fxSet(ring,0,0,0,0);
+ (function step(now){const e=now-T0,k=FLY?ease(Math.min(1,e/FLY)):1,x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k-Math.sin(Math.PI*k)*Math.min(80,30+Math.hypot(b.x-a.x,b.y-a.y)*.3);
+  fxSet(med,x,y-10,K*(1+Math.sin(Math.PI*k)*.3),e>END-400?(END-e)/400:1);med.firstChild.nextSibling&&med.setAttribute('transform',med.getAttribute('transform')+' rotate('+(k*360).toFixed(0)+')');
+  fxSet(lab,b.x,b.y-30*K,K,e<300?e/300:e>END-500?Math.max(0,(END-e)/500):1);if(e>FLY){const q=Math.min(1,(e-FLY)/(END-FLY));fxSet(ring,b.x,b.y,1+q*2,1-q)}
+  if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+// Besetzung: Die Fahne des bisherigen Halters sinkt, die des neuen steigt am Fahnenmast hoch.
+function flagFx(v,oldP,newP){const a=vpt(v),calm=calmMotion?.matches,K=1.35*fxK();const flag=c=>'<path d="M.8-30h13q-2.6 3.4 0 6.8q-2.6 3.4 0 6.8H.8z" fill="'+c+'" stroke="#f3e6c1" stroke-width=".8"/>';
+ const g=fxG('<g class="pole"><path d="M0 2V-34" stroke="#4a3a2a" stroke-width="1.8"/><circle cy="-35" r="1.6" fill="#d9b23c"/></g><g class="f0">'+flag(colours[oldP])+'</g><g class="f1">'+flag(colours[newP])+'</g>');if(!g)return;
+ const pole=g.querySelector('.pole'),f0=g.querySelector('.f0'),f1=g.querySelector('.f1'),T0=performance.now(),END=calm?1200:2600;
+ (function step(now){const e=now-T0,fade=e>END-500?Math.max(0,(END-e)/500):Math.min(1,e/200),k0=calm?1:Math.min(1,e/800),k1=calm?1:Math.max(0,Math.min(1,(e-900)/900)),wave=Math.sin(e*.012)*.12;
+  const tr=(n,dy,op)=>{n.setAttribute('transform','translate('+a.x.toFixed(1)+' '+(a.y-8+dy*K/1.35).toFixed(1)+') scale('+K.toFixed(2)+') skewY('+(wave*20).toFixed(1)+')');n.setAttribute('opacity',(op*fade).toFixed(2))};
+  pole.setAttribute('transform','translate('+a.x.toFixed(1)+' '+(a.y-8).toFixed(1)+') scale('+K.toFixed(2)+')');pole.setAttribute('opacity',fade.toFixed(2));
+  tr(f0,k0*22,1-k0*.9);tr(f1,(1-k1)*22,k1);if(e<END)requestAnimationFrame(step);else g.remove()})(T0)}
+function cultureFx(){if(!s||menuOpen)return;const id=s.id||'';
+ // Fähigkeiten
+ const n=s.fxn||0;if(fxSeen.split(':')[0]!==id){fxSeen=id+':'+n}else{const seen=+fxSeen.split(':')[1];if(n>seen){fxSeen=id+':'+n;if(!document.hidden)(s.fxq||[]).filter(e=>e.n>seen).slice(-4).forEach((e,i)=>setTimeout(()=>playCultureFx(e),i*650))}}
+ // Titel
+ const T={id,road:s.longest??-1,army:s.army??-1};if(!titleSeen||titleSeen.id!==id)titleSeen=T;else{for(const k of ['road','army'])if(T[k]!==titleSeen[k]&&T[k]>=0&&!document.hidden)medalFx(k,titleSeen[k],T[k]);titleSeen=T}
+ // Besetzungen
+ if(war()){const O={};for(const v of Object.keys(s.homes)){const o=occupier(+v);if(o!=null)O[v]=o}
+  if(!occSeen||occSeen.id!==id)occSeen={id,O};else{if(!document.hidden){for(const [v,o] of Object.entries(O))if(occSeen.O[v]!==o)flagFx(+v,occSeen.O[v]??s.homes[v].p,o);for(const [v,o] of Object.entries(occSeen.O))if(O[v]==null&&s.homes[v])flagFx(+v,o,s.homes[v].p)}occSeen={id,O}}}}
+// Buchdruck: Beide gezogenen Karten leuchten gross auf dem Bildschirm auf; ein Klick auf eine Karte behält sie.
+const CARD_GLYPH={knight:'♞',bribe:'⚖',roads:'⛏',plenty:'✦',monopoly:'♜',vp:'★'};
+function pickOverlay(){if(el('pickFx'))return;const c=s.pick.cards,o=document.createElement('div');o.id='pickFx';
+ o.innerHTML='<div class="pk-title">Buchdruck<small>Wähle eine Karte. Die andere wird zurück in den Stapel gemischt.</small></div><div class="pk-row">'+c.map((k,i)=>'<button class="pk-card" data-keep="'+i+'" style="--d:'+(i*.12)+'s"><span class="pk-seal">'+(CARD_GLYPH[k]||'✦')+'</span><b>'+cardNames[k]+'</b><small>'+cardHelp[k]+'</small></button>').join('')+'</div>';
+ document.body.appendChild(o);o.querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{const i=+b.dataset.keep;o.classList.add('done');b.classList.add('chosen');o.querySelectorAll('.pk-card').forEach(x=>{if(x!==b)x.classList.add('back')});try{playEffect('card')}catch{}setTimeout(()=>{o.remove();command({type:'keep',i})},calmMotion?.matches?60:520)})}
 function loadMatch(game){if(game.cfg.mode==='sea'&&!game.seaMilitary&&(!net||net.host)){game.deck=shuffle([...game.deck,...Array(6).fill('bribe')]);game.seaMilitary=true}draft=null;bankSel={g:-1,t:-1,k:-1};navalFrom=null;stockKey='';stealSeen=(game.id||'')+':'+(game.lastSteal?.n||0);gainSeen=(game.id||'')+':'+(game.stats?.rolls?.length||0);rollsOpen=false;if(el('rollPop'))el('rollPop').hidden=true;applyPacks(game.cfg.seats);warAnim=null;warQueue=[];armyOverride=null;camFly=null;if(el('pFight'))el('pFight').innerHTML='';s=game;s.armies??={};armyTitle();for(const [v,a] of Object.entries(s.armies)){a.units=a.units.filter(u=>UNIT[u.t]);for(const u of a.units)if(u.hp>hpMax(u.t))u.hp=hpMax(u.t)*Math.min(1,u.hp/(u.t==='knight'?50:100));if(!a.units.length)delete s.armies[v]}padGold(s);menuOpen=false;hideMenuScreen();marchSel=null;front=s.cfg.kind==='local'&&!net?-1:null;selected=null;mode=null;closeDialog();configureMap(s.map);migrateFleet(s);sailSeen=s.id+':'+(s.lastSail?.n||0);startCamera();setPanel(false);refresh()}
 // Ältere Spielstände ohne Gold auf sechs Rohstoffe erweitern.
 function padGold(g){if(!g)return;g.bags=g.bags.map(b=>b.length<6?[...b,0]:b);if(g.bank.length<6)g.bank.push(19);const fix=x=>{if(Array.isArray(x)){if(x.length===5&&x.every(n=>typeof n==='number'))x.push(0);else x.forEach(fix)}else if(x&&typeof x==='object')Object.values(x).forEach(fix)};if(g.stats){for(const k of ['got','spent','gave','gotBy'])if(g.stats[k])fix(g.stats[k])}}
