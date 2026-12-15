@@ -305,7 +305,10 @@ body.gap.phone .hud{background:#163437}
    Ton, Regeln und Menü schweben als runde Knöpfe rechts unter der Rohstoffleiste auf der Karte (Spalte, die Karten und Tipps freilassen). */
 body.phone.veil header{height:var(--sat);padding-top:0;padding-bottom:0;border-bottom:0}
 body.phone.veil main{height:calc(100dvh - var(--sat))}
-body.phone.veil .brand{display:none}
+/* Logo als Gegenstück zu den runden Knöpfen links auf der Karte. Es lässt Berührungen durch und weicht Feldinfo und Tipp. */
+body.phone.veil .brand{position:fixed;z-index:1;top:calc(var(--sat) + var(--striph,0px) + 12px);left:8px;height:34px;padding:0 13px 0 9px;border:1px solid #7b8e6b;border-radius:17px;background:rgba(17,40,43,.9);box-shadow:0 3px 10px #0004;font-size:16px;gap:6px;pointer-events:none}
+body.phone.veil .brand svg{width:19px;height:22px}
+body.phone.veil:has(#field:not(.hidden)) .brand,body.phone.veil:has(#tip:not([hidden])) .brand{display:none}
 body.phone.veil #stockStrip{top:3px}
 body.phone.veil .header-actions{position:fixed;z-index:1;top:calc(var(--sat) + var(--striph,0px) + 12px);right:8px;display:flex;flex-direction:column-reverse;gap:8px}
 body.phone.veil .header-actions #soundBtn,body.phone.veil .header-actions #rules,body.phone.veil .header-actions #newgame{display:grid;place-items:center;place-content:center;width:42px;height:42px;min-height:0;padding:0;border:1px solid #7b8e6b;border-radius:50%;background:rgba(17,40,43,.9);color:#f6edd9;box-shadow:0 3px 10px #0004}
