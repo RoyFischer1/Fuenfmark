@@ -4685,7 +4685,7 @@ function menuSettings(){const vol=Math.round(audio.vol*100),musicVol=Math.round(
  +'<div class="setrow"><span><b>Ton</b><small>Spieltöne und Hintergrundmusik</small></span><label class="switch"><input type="checkbox" id="sOn" aria-label="Ton" '+(audio.on?'checked':'')+'><i></i></label></div>'
  +'<div class="setrow"><span><b>Lautstärke</b><small id="volText">'+vol+' %</small></span><input type="range" id="sVol" min="0" max="100" step="5" value="'+vol+'" aria-label="Lautstärke"></div>'
  +'<div class="setrow"><span><b>Hintergrundmusik</b><small>«The Bard’s Tale»</small></span><label class="switch"><input type="checkbox" id="sMusic" aria-label="Hintergrundmusik" '+(music.on?'checked':'')+'><i></i></label></div>'
- +'<div class="setrow"><span><b>Musiklautstärke</b><small id="musicVolText">'+musicVol+' %</small></span><input type="range" id="sMusicVol" min="0" max="100" step="1" value="'+musicVol+'" aria-label="Musiklautstärke"></div>'
+ +'<div class="setrow"><span><b>Musiklautstärke</b><small id="musicVolText">'+musicVol+' %</small></span><input type="range" id="sMusicVol" min="0" max="100" step="1" value="'+musicVol+'" '+(music.on?'':'disabled')+' aria-label="Musiklautstärke"></div>'
  +'<div class="setrow"><span><b>Tipps</b><small>Kurze Hinweise beim ersten Spielen</small></span><label class="switch"><input type="checkbox" id="sTips" '+(tipsSeen.off?'':'checked')+'><i></i></label></div>'
  +'<div class="menu-main wide"><button class="menu-btn" id="sTest">Ton testen</button><button class="menu-btn" id="sTipsReset">Alle Tipps wieder anzeigen</button></div>');
  el('mBack').onclick=()=>mainMenu();
@@ -4694,12 +4694,13 @@ function menuSettings(){const vol=Math.round(audio.vol*100),musicVol=Math.round(
  el('sVol').onchange=()=>{if(audio.on)sfx.gain()};
  el('sMusic').onchange=e=>{
   music.on=e.target.checked;
-  store.set('siedlerreiche.music',music.on?'1':'0');
+  store.set('fm-musik',music.on?'1':'0');
+  el('sMusicVol').disabled=!music.on;
   syncMusic()
  };
  el('sMusicVol').oninput=e=>{
   music.vol=+e.target.value/100;
-  store.set('siedlerreiche.musicVolume',String(music.vol));
+  store.set('fm-musik-lautstaerke',String(music.vol));
   el('musicVolText').textContent=e.target.value+' %';
   applyMusicVolume()
  };
@@ -4721,19 +4722,47 @@ function creditsDialog(){mainMenu('credits')}
 // ---------- Eingebettete Audioaufnahmen ----------
 const audio={ctx:null,master:null,on:store.get('siedlerreiche.sound')!=='0',vol:(()=>{const v=parseFloat(store.get('siedlerreiche.volume'));return isNaN(v)?.8:v})()};
 const musicPlayer=el('backgroundMusic');
-const music={on:store.get('siedlerreiche.music')!=='0',vol:(()=>{
- const value=parseFloat(store.get('siedlerreiche.musicVolume'));
- return Number.isFinite(value)?Math.max(0,Math.min(1,value)):.25
-})()};
-function applyMusicVolume(){
- musicPlayer.volume=Math.max(0,Math.min(1,audio.vol*music.vol*.2))
+// Standard: Musik aus, Regler auf 75. Die Schlüssel sind neu, weil die Lautstärke früher eine andere Skala hatte.
+const music={on:store.get('fm-musik')==='1',vol:(()=>{
+ const value=parseFloat(store.get('fm-musik-lautstaerke'));
+ return Number.isFinite(value)?Math.max(0,Math.min(1,value)):.75
+})(),buffer:null,gain:null,source:null};
+// iPhone und iPad ignorieren die Lautstärke eines <audio>-Elements (volume bleibt dort immer 1). Darum läuft die Musik wie die
+// Spieltöne über die Web-Audio-Schnittstelle mit eigenem Lautstärkeregler; das <audio>-Element liefert nur noch die Datei.
+const volumeLocked=(()=>{musicPlayer.volume=.5;return musicPlayer.volume!==.5})();
+// Quadratische Kurve, damit der Regler fürs Ohr gleichmässig wirkt. Computer: 75 entspricht der bisherigen Startlautstärke.
+// iPhone/iPad: 100 entspricht der bisherigen, immer vollen Lautstärke.
+function musicLevel(){
+ return volumeLocked?Math.min(1.25*music.vol**2,1/Math.max(audio.vol,.01)):.05*(music.vol/.75)**2
 }
-function syncMusic(){
- if(!audio.on||!music.on){if(!musicPlayer.paused)musicPlayer.pause();return}
- if(musicPlayer.paused){
-  applyMusicVolume();
-  musicPlayer.play().catch(()=>{})
- }
+function applyMusicVolume(){
+ if(music.gain)music.gain.gain.setTargetAtTime(musicLevel(),audio.ctx.currentTime,.03);
+ musicPlayer.volume=Math.max(0,Math.min(1,audio.vol*musicLevel()))
+}
+function stopMusic(){
+ if(music.source){music.source.stop();music.source.disconnect();music.source=null}
+ if(!musicPlayer.paused)musicPlayer.pause()
+}
+async function syncMusic(){
+ if(!audio.on||!music.on){stopMusic();return}
+ const context=soundContext();
+ if(!context){if(musicPlayer.paused){applyMusicVolume();musicPlayer.play().catch(()=>{})}return}
+ if(music.source||music.loading)return;
+ music.loading=true;
+ try{
+  music.buffer??=await decodeMusic(context);
+  if(!audio.on||!music.on||music.source)return;
+  if(!music.gain){music.gain=context.createGain();music.gain.connect(audio.master)}
+  music.gain.gain.value=musicLevel();
+  const source=music.source=context.createBufferSource();
+  source.buffer=music.buffer;source.loop=true;
+  source.connect(music.gain);source.start()
+ }catch(e){console.warn(e)}finally{music.loading=false}
+}
+function decodeMusic(context){
+ const src=musicPlayer.getAttribute('src'),data=atob(src.slice(src.indexOf(',')+1)),bytes=new Uint8Array(data.length);
+ for(let i=0;i<data.length;i++)bytes[i]=data.charCodeAt(i);
+ return context.decodeAudioData(bytes.buffer)
 }
 const effectClips=JSON.parse(el('recordedEffects').textContent);
 const effects=new Map();
