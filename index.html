@@ -301,6 +301,17 @@ body.gap{--sab:0px}
    Leiste selbst. Der ganze Inhalt rückt so weit nach unten, dass nichts mehr darunter liegt. */
 body.veil{--sat:calc(env(safe-area-inset-top) + 32px)}
 body.gap.phone .hud{background:#163437}
+/* Home-Bildschirm-App: Im Schleier lässt sich nichts gut lesen. Die Kopfzeile bleibt dort leer, dafür entfällt ihre eigene Zeile:
+   Ton, Regeln und Menü schweben als runde Knöpfe rechts unter der Rohstoffleiste auf der Karte (Spalte, die Karten und Tipps freilassen). */
+body.phone.veil header{height:var(--sat);padding-top:0;padding-bottom:0;border-bottom:0}
+body.phone.veil main{height:calc(100dvh - var(--sat))}
+body.phone.veil .brand{display:none}
+body.phone.veil #stockStrip{top:3px}
+body.phone.veil .header-actions{position:fixed;z-index:1;top:calc(var(--sat) + var(--striph,0px) + 12px);right:8px;display:flex;flex-direction:column-reverse;gap:8px}
+body.phone.veil .header-actions #soundBtn,body.phone.veil .header-actions #rules,body.phone.veil .header-actions #newgame{display:grid;place-items:center;place-content:center;width:42px;height:42px;min-height:0;padding:0;border:1px solid #7b8e6b;border-radius:50%;background:rgba(17,40,43,.9);color:#f6edd9;box-shadow:0 3px 10px #0004}
+body.phone.veil .header-actions #rules,body.phone.veil .header-actions #newgame{font-size:0}
+body.phone.veil .header-actions #rules::before{content:'?';font:700 20px Georgia,serif}
+body.phone.veil .header-actions #newgame::before{content:'';width:18px;height:12px;background:linear-gradient(currentColor 0 2px,transparent 2px 5px,currentColor 5px 7px,transparent 7px 10px,currentColor 10px)}
 </style></head><body><div id="startup" style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:#183b35;color:#fff3d1;font:17px/1.5 Georgia;padding:24px"><strong style="font-size:30px">Fünfmark</strong><span id="startupText">Spiel wird geladen …<br>Falls diese Ansicht stehen bleibt, die HTML-Datei herunterladen und direkt in einem Browser mit JavaScript öffnen.</span></div><script>
 window.addEventListener('error',function(event){
 const status=document.getElementById('startupText');
@@ -5156,5 +5167,5 @@ return enhance;
 })();
 function terrain(t){return finishLandscape(originalTerrain(t),t)}
 
-s=fresh({kind:'solo',radius:2,guild:false,seats:defaults.slice(0,3).map((name,i)=>({name:i?PACKS[i].ruler:name,ai:i>0,pk:i}))});resetCam();drawMap();panel();if(window.ResizeObserver)new ResizeObserver(()=>{detectDevice();measure();setCamera()}).observe(el('mapArea'));else window.addEventListener('resize',()=>{detectDevice();measure();setCamera()});window.addEventListener('resize',fitStandalone);requestAnimationFrame(animate);mainMenu();document.getElementById("startup").remove();
+s=fresh({kind:'solo',radius:2,guild:false,seats:defaults.slice(0,3).map((name,i)=>({name:i?PACKS[i].ruler:name,ai:i>0,pk:i}))});resetCam();drawMap();panel();if(window.ResizeObserver)new ResizeObserver(()=>{detectDevice();measure();setCamera()}).observe(el('mapArea'));else window.addEventListener('resize',()=>{detectDevice();measure();setCamera()});window.addEventListener('resize',fitStandalone);if(window.ResizeObserver)new ResizeObserver(()=>document.body.style.setProperty('--striph',Math.round(el('stockStrip').getBoundingClientRect().height)+'px')).observe(el('stockStrip'));requestAnimationFrame(animate);mainMenu();document.getElementById("startup").remove();
 </script></body></html>
