@@ -291,6 +291,8 @@ body.phone #stockStrip.closed #stockToggle{height:28px}
    im Spiel wie die untere Leiste, im Menü wie der Menühintergrund. */
 html{background:#163437}
 html:has(.menu-screen:not([hidden])),html:has(.menu-screen:not([hidden])) body{background:#10292c}
+/* Beginnt die Seite unter der Statusleiste, zeigt iOS dahinter die Grundfarbe: gleich wie die Kopfzeile. */
+html:has(body.veil:not(.gap,.menu-open)),body.veil:not(.gap,.menu-open){background:#142d30}
 body{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 /* Als Home-Bildschirm-App endet die Seite auf manchen iPhones vor dem unteren Rand. Der Home-Balken liegt dann schon im Streifen
    darunter, und die Leisten brauchen keinen zusätzlichen Abstand. */
@@ -2946,9 +2948,15 @@ let cam={x:0,y:0,z:1},view={w:700,h:570},base=1,area={w:0,h:0,left:0,top:0},zoom
 let isPhone=false;const zMax=()=>isPhone?11:7;
 // Nur wenn die Seite unter der Statusleiste beginnt und trotzdem zu kurz ist. Beginnt sie darunter, stimmt die Höhe von selbst.
 const safeProbe=document.createElement('div');safeProbe.style.cssText='position:fixed;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';document.body.append(safeProbe);
-const underStatusBar=()=>navigator.standalone===true&&innerHeight>innerWidth&&safeProbe.offsetHeight>=20;
-// veil: Seite liegt unter der Statusleiste (Schleier). gap: Sie ist zusätzlich zu kurz und lässt unten einen Streifen frei.
-function fitStandalone(){const under=underStatusBar();document.body.classList.toggle('veil',under);document.body.classList.toggle('gap',under&&screen.height-innerHeight>=30)}
+// iOS zeichnet unter der Statusleiste einen Schleier, der rund 30 Punkte in die Seite reicht. Je nach Einstellung des Symbols beginnt
+// die Seite hinter der Statusleiste (safe-area-inset-top gesetzt) oder darunter (Wert 0, Seite entsprechend kürzer als der Bildschirm).
+// veil: Inhalt nach unten rücken, in beiden Fällen. gap: Seite hinter der Statusleiste und zugleich zu kurz, unten bleibt ein Streifen.
+const homeApp=()=>navigator.standalone===true||navigator.standalone!==undefined&&matchMedia('(display-mode:standalone),(display-mode:fullscreen)').matches;
+function fitStandalone(){
+ const upright=homeApp()&&innerHeight>innerWidth,behind=safeProbe.offsetHeight>=20,short=screen.height-innerHeight>=30;
+ document.body.classList.toggle('veil',upright&&(behind||short));
+ document.body.classList.toggle('gap',upright&&behind&&short)
+}
 function detectDevice(){fitStandalone();const ph=Math.min(innerWidth,innerHeight)<=560;document.body.classList.toggle('land',ph&&innerWidth>innerHeight);document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);if(ph===isPhone&&document.body.dataset.dev)return;document.body.dataset.dev=1;isPhone=ph;document.body.classList.toggle('phone',ph);
  el('rules').textContent=ph?'Regeln':'Spielregeln';el('newgame').textContent=ph?'Menü':'Spielmenü';
  if(!document.fullscreenEnabled)el('full').style.display='none';pieceKeys={};if(s&&!menuOpen){drawMap();panel()}}
