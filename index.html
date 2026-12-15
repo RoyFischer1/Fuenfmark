@@ -295,9 +295,9 @@ body{--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
 /* Als Home-Bildschirm-App endet die Seite auf manchen iPhones vor dem unteren Rand. Der Home-Balken liegt dann schon im Streifen
    darunter, und die Leisten brauchen keinen zusätzlichen Abstand. */
 body.gap{--sab:0px}
-/* Liegt die Seite zugleich unter der Statusleiste, zeichnet iOS dort einen Schleier, der rund 30 Punkte weiter reicht als die
+/* Liegt die Seite als Home-Bildschirm-App unter der Statusleiste, zeichnet iOS dort einen Schleier, der rund 30 Punkte weiter reicht als die
    Leiste selbst. Der ganze Inhalt rückt so weit nach unten, dass nichts mehr darunter liegt. */
-body.gap{--sat:calc(env(safe-area-inset-top) + 32px)}
+body.veil{--sat:calc(env(safe-area-inset-top) + 32px)}
 body.gap.phone .hud{background:#163437}
 </style></head><body><div id="startup" style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:#183b35;color:#fff3d1;font:17px/1.5 Georgia;padding:24px"><strong style="font-size:30px">Fünfmark</strong><span id="startupText">Spiel wird geladen …<br>Falls diese Ansicht stehen bleibt, die HTML-Datei herunterladen und direkt in einem Browser mit JavaScript öffnen.</span></div><script>
 window.addEventListener('error',function(event){
@@ -2946,8 +2946,10 @@ let cam={x:0,y:0,z:1},view={w:700,h:570},base=1,area={w:0,h:0,left:0,top:0},zoom
 let isPhone=false;const zMax=()=>isPhone?11:7;
 // Nur wenn die Seite unter der Statusleiste beginnt und trotzdem zu kurz ist. Beginnt sie darunter, stimmt die Höhe von selbst.
 const safeProbe=document.createElement('div');safeProbe.style.cssText='position:fixed;top:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top)';document.body.append(safeProbe);
-const pageGap=()=>navigator.standalone===true&&innerHeight>innerWidth&&screen.height-innerHeight>=30&&safeProbe.offsetHeight>=20;
-function detectDevice(){document.body.classList.toggle('gap',pageGap());const ph=Math.min(innerWidth,innerHeight)<=560;document.body.classList.toggle('land',ph&&innerWidth>innerHeight);document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);if(ph===isPhone&&document.body.dataset.dev)return;document.body.dataset.dev=1;isPhone=ph;document.body.classList.toggle('phone',ph);
+const underStatusBar=()=>navigator.standalone===true&&innerHeight>innerWidth&&safeProbe.offsetHeight>=20;
+// veil: Seite liegt unter der Statusleiste (Schleier). gap: Sie ist zusätzlich zu kurz und lässt unten einen Streifen frei.
+function fitStandalone(){const under=underStatusBar();document.body.classList.toggle('veil',under);document.body.classList.toggle('gap',under&&screen.height-innerHeight>=30)}
+function detectDevice(){fitStandalone();const ph=Math.min(innerWidth,innerHeight)<=560;document.body.classList.toggle('land',ph&&innerWidth>innerHeight);document.body.classList.toggle('touch',matchMedia('(pointer:coarse)').matches);if(ph===isPhone&&document.body.dataset.dev)return;document.body.dataset.dev=1;isPhone=ph;document.body.classList.toggle('phone',ph);
  el('rules').textContent=ph?'Regeln':'Spielregeln';el('newgame').textContent=ph?'Menü':'Spielmenü';
  if(!document.fullscreenEnabled)el('full').style.display='none';pieceKeys={};if(s&&!menuOpen){drawMap();panel()}}
 function measure(){const r=el('mapArea').getBoundingClientRect();area={w:r.width,h:r.height,left:r.left,top:r.top};const hd=document.querySelector('.hud');if(hd)document.body.style.setProperty('--hudh',Math.round(hd.getBoundingClientRect().height)+'px')}
@@ -5146,5 +5148,5 @@ return enhance;
 })();
 function terrain(t){return finishLandscape(originalTerrain(t),t)}
 
-s=fresh({kind:'solo',radius:2,guild:false,seats:defaults.slice(0,3).map((name,i)=>({name:i?PACKS[i].ruler:name,ai:i>0,pk:i}))});resetCam();drawMap();panel();if(window.ResizeObserver)new ResizeObserver(()=>{detectDevice();measure();setCamera()}).observe(el('mapArea'));else window.addEventListener('resize',()=>{detectDevice();measure();setCamera()});window.addEventListener('resize',()=>document.body.classList.toggle('gap',pageGap()));requestAnimationFrame(animate);mainMenu();document.getElementById("startup").remove();
+s=fresh({kind:'solo',radius:2,guild:false,seats:defaults.slice(0,3).map((name,i)=>({name:i?PACKS[i].ruler:name,ai:i>0,pk:i}))});resetCam();drawMap();panel();if(window.ResizeObserver)new ResizeObserver(()=>{detectDevice();measure();setCamera()}).observe(el('mapArea'));else window.addEventListener('resize',()=>{detectDevice();measure();setCamera()});window.addEventListener('resize',fitStandalone);requestAnimationFrame(animate);mainMenu();document.getElementById("startup").remove();
 </script></body></html>
