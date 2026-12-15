@@ -113,10 +113,11 @@ body.phone .awards li>b,body.phone .awards .aw-names{border-bottom:0}
 .bscale{transform:scale(1.4)}
 .gscale{transform:scale(1.14)}
 #mapScene{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#seaLow{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;will-change:transform}
+#mapScene.quick #seaLow{visibility:visible}
+#mapScene.quick #world image{visibility:hidden}
 .map-icons{position:absolute;left:0;top:0;pointer-events:none}
 .map-icons>svg{position:absolute;will-change:transform;overflow:visible;transform-origin:0 0}
-#pHomes>svg{width:300px;height:300px}
-#numbers>svg{width:108px;height:108px}
 
 
 /* Strassen: klare Linie in Spielerfarbe mit dunkler Kontur, wird herausgezoomt kräftiger */
@@ -292,7 +293,7 @@ if(status && event.message)status.textContent='Startfehler in Zeile '+event.line
 });
 </script>
 <header><div class="brand"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M4 4L20 1l16 3v23q0 7-16 17Q4 34 4 27Z" fill="#c1aa69"/><path d="M7 7l13-3 13 3v19q0 6-13 14Q7 32 7 26Z" fill="#254b44"/><path d="M11 28v-9h3v-5h4v6h4V11h4v8h3v9z" fill="#e7d8a3"/><path d="M9 31q5-3 11 0t11 0" fill="none" stroke="#c5b274"/></svg>Fünfmark</div><nav class="header-actions"><button id="togglePanel" aria-controls="panel" aria-expanded="false">Spielrat</button><button id="full">Vollbild</button><button id="soundBtn" aria-label="Ton" title="Ton ausschalten"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16 8.5q2 3.5 0 7M18.5 6q4 6 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="x" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button id="rules">Spielregeln</button><button id="newgame">Spielmenü</button></nav></header>
-<main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><div id="mapScene"><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
+<main><div class="map-area" id="mapArea"><button id="ratTab" class="rattab" aria-controls="panel" aria-label="Spielrat öffnen" title="Spielrat öffnen: bauen, handeln, Karten, Truppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Spielrat</span></button><div id="rollPop" class="rollpop" hidden></div><div id="stockStrip" class="stockstrip" hidden><span id="clockChip" class="clockchip" hidden></span><button id="diceChip" title="Würfe der letzten Runde" aria-label="Würfe der letzten Runde"></button><button id="stockToggle" aria-expanded="true" title="Lager ein-/ausklappen"></button><div class="ss-items" id="ssItems"></div></div><div id="mapScene"><img id="seaLow" alt="" aria-hidden="true"><svg id="sea" class="maplayer" role="group" aria-label="Inselkarte mit Rohstofffeldern und Bauplätzen"><defs id="art"><g id="figure-italian-pikeman" stroke-linejoin="round">
  <use href="#figure-foot"/>
  <path d="M-4.1-.6h8.2l-.55 5.2L0 6l-3.55-1.4z" fill="currentColor" stroke="#3d342c" stroke-width=".68"/>
  <path d="M0-.6v6.5M0-.6H4.1l-.55 5.2L0 6z" fill="var(--formation-trim)" stroke="#3d342c" stroke-width=".5"/>
@@ -2684,6 +2685,81 @@ function flatOpacity(root){const list=[...root.querySelectorAll('[opacity]')].fi
  list.forEach((n,i)=>{const c=cs[i],f=c.fill!=='none',st=c.stroke!=='none'&&parseFloat(c.strokeWidth)>0;if(f===st)return;const o=parseFloat(n.getAttribute('opacity'));if(!(o>=0))return;
   plan.push([n,f?'fill-opacity':'stroke-opacity',(o*parseFloat(f?c.fillOpacity:c.strokeOpacity)).toFixed(3)])});
  for(const [n,k,v] of plan){n.removeAttribute('opacity');n.setAttribute(k,v)}}
+// Leistung: Gelände, Meer und Gebäude ändern sich nach dem Aufbau nicht mehr. Als Tausende einzelner SVG-Elemente muss der Browser sie
+// trotzdem bei jedem Bild neu ordnen. Darum wird jedes Feld und jedes Haus nach dem Aufbau durch ein SVG-Bild ersetzt.
+// Es bleibt eine Vektorgrafik (in jeder Zoomstufe scharf), zählt für den Browser aber nur noch als ein einziges Element.
+// Lädt ein Bild nicht, bleibt einfach die bisherige Zeichnung stehen.
+const SVGNS='http://www.w3.org/2000/svg',artParts=new Map(),artXml=new XMLSerializer();
+const ART_CSS='.bscale{transform:scale(1.4)}.gscale{transform:scale(1.14)}.sea-name{font:italic 10px Georgia,serif;letter-spacing:2px;fill:#d4e3cb;opacity:.64}text{text-rendering:geometricPrecision}svg{shape-rendering:geometricPrecision}';
+function artDefs(xml,found=new Map()){
+ for(const [,a,b] of xml.matchAll(/url\((?:&quot;|")?#([\w-]+)|href="#([\w-]+)"/g)){
+  const id=a||b;if(found.has(id))continue;
+  if(!artParts.has(id)){const n=document.getElementById(id);artParts.set(id,n?artXml.serializeToString(n):'')}
+  const part=artParts.get(id);found.set(id,part);artDefs(part,found)
+ }
+ return found
+}
+function artUrl(nodes,[x,y,w,h]){
+ const xml=nodes.map(n=>artXml.serializeToString(n)).join('');
+ return URL.createObjectURL(new Blob(['<svg xmlns="'+SVGNS+'" width="'+w+'" height="'+h+'" viewBox="'+[x,y,w,h].join(' ')+'"><style>'+ART_CSS+'</style><defs>'+[...artDefs(xml).values()].join('')+'</defs>'+xml+'</svg>'],{type:'image/svg+xml'}))
+}
+// Legt das Bild unsichtbar vor die Zeichnung; erst wenn es geladen ist, tauscht swap() beide im selben Bild aus.
+function artImage(url,[x,y,w,h],before,parent){
+ const img=document.createElementNS(SVGNS,'image');
+ for(const [k,v] of Object.entries({x,y,width:w,height:h,preserveAspectRatio:'none',visibility:'hidden','pointer-events':'none'}))img.setAttribute(k,v);
+ const ready=new Promise(r=>{img.onload=()=>r(true);img.onerror=()=>r(false)});
+ img.setAttribute('href',url);parent.insertBefore(img,before);
+ return {img,ready}
+}
+let worldUrls=[];
+function freezeWorld(){
+ for(const u of worldUrls)URL.revokeObjectURL(u);worldUrls=[];
+ const world=el('world'),key=mapKey,jobs=[];
+ const add=(nodes,box,before,parent,ox=0,oy=0)=>{const url=artUrl(nodes,box);worldUrls.push(url);jobs.push({nodes,pic:{url,x:box[0]+ox,y:box[1]+oy,w:box[2],h:box[3]},...artImage(url,box,before,parent)})};
+ dropLow();
+ const kids=[...world.children],first=kids.findIndex(n=>n.classList.contains('tile'));
+ if(first<0)return;
+ const W=2*(mapWidth+mapMargin),H=2*(mapHeight+mapMargin);
+ add(kids.slice(0,first),[-W/2,-H/2,W,H],kids[0],world);
+ const bw=R*Math.sqrt(3)/2+3,bh=R+3;
+ for(const tile of kids.filter(n=>n.classList.contains('tile'))){
+  const art=[...tile.children].filter(n=>!n.classList.contains('tile-hit'));
+  const at=/translate\(([-\d.e]+)[ ,]+([-\d.e]+)/.exec(tile.getAttribute('transform')||'')||[0,0,0];
+  add(art,[-bw,-bh,2*bw,2*bh],art[0],tile,+at[1],+at[2])
+ }
+ Promise.all(jobs.map(j=>j.ready)).then(ok=>{
+  if(mapKey!==key||jobs.some(j=>!j.img.isConnected))return;
+  jobs.forEach((j,i)=>{if(ok[i]){j.nodes.forEach(n=>n.remove());j.img.removeAttribute('visibility')}else j.img.remove()});
+  if(ok.every(Boolean))paintLow(jobs.map(j=>j.pic),key)
+ })
+}
+// Dieselbe Karte zusätzlich als fertiges Pixelbild: Beim schnellen Zoomen steht dieses Bild da, weil der Browser es ohne Neuzeichnen
+// skalieren kann. In der Ruhestellung übernimmt wieder die scharfe Vektorkarte. Gemalt wird feldweise, damit nichts stockt.
+let lowReady=false;
+function dropLow(){lowReady=false;mapScene.classList.remove('quick');const low=el('seaLow');if(low.src){URL.revokeObjectURL(low.src);low.removeAttribute('src')}}
+async function paintLow(pics,key){
+ const W=2*(mapWidth+mapMargin),H=2*(mapHeight+mapMargin),k=Math.min(1.5*(window.devicePixelRatio||1),Math.sqrt((isPhone?5e6:12e6)/(W*H)));
+ const low=document.createElement('canvas'),ctx=low.getContext('2d');if(!ctx)return;
+ low.width=Math.round(W*k);low.height=Math.round(H*k);
+ try{for(const {url,x,y,w,h} of pics){
+  const img=new Image();img.src=url;await img.decode();
+  await new Promise(r=>setTimeout(r,cameraBusy()?120:12));
+  if(mapKey!==key||worldUrls[0]!==pics[0].url)return;
+  ctx.drawImage(img,(x+W/2)*k,(y+H/2)*k,w*k,h*k)
+ }
+ const blob=await new Promise(r=>low.toBlob(r));low.width=low.height=1;
+ if(!blob||mapKey!==key||worldUrls[0]!==pics[0].url)return;
+ const pic=el('seaLow');pic.src=URL.createObjectURL(blob);await pic.decode();
+ if(mapKey!==key||worldUrls[0]!==pics[0].url)return;
+ lowReady=true}catch(e){}
+}
+const homeArt=new Map(),HOME_BOX=[-50,-75,100,100];
+function freezeHome(node,key){
+ const parts=[...node.children];if(!parts.length)return;
+ let url=homeArt.get(key);if(!url)homeArt.set(key,url=artUrl(parts,HOME_BOX));
+ const {img,ready}=artImage(url,HOME_BOX,parts[0],node);
+ ready.then(ok=>{if(!img.isConnected)return;if(ok){parts.forEach(n=>n.remove());img.removeAttribute('visibility')}else img.remove()})
+}
 // Bei einem Bau nur das betroffene Gebäude und die Arbeiter auf den Nachbarfeldern erneuern.
 const homeNodes=new Map(),workerTiles=new Map();
 function syncHomes(){
@@ -2701,10 +2777,11 @@ function syncHomes(){
   const node=old?.node||document.createElementNS('http://www.w3.org/2000/svg','svg');
   node.setAttribute('viewBox','-50 -75 100 100');
   node.innerHTML=building(h);
-  positionIcon(node,vertices[id].x,vertices[id].y);
+  positionIcon(node,vertices[id].x,vertices[id].y,100,homeRes);
   node.style.transform=homeTransform;
   if(!old)layer.appendChild(node);
-  homeNodes.set(id,{node,key})
+  homeNodes.set(id,{node,key});
+  freezeHome(node,JSON.stringify([colours[h.p],h.level,h.mark,cultureOf(h.p)]))
  }
 }
 function makePerson(node,tile,taken){
@@ -2755,7 +2832,7 @@ function drawMap(){
  if(paintedKey!==mapKey){pieceKeys={};paintedKey=mapKey;
  el('world').innerHTML=ocean+tiles.map(terrain).join('')+(seafaring()?innerShores():'');flatOpacity(el('world'));bakeTransforms(el('world'));
  el('ships').innerHTML=s.map.ports.map(harbor).join('')+(s.map.routes||[]).map(routeArt).join('')+staticTiles.map((st,i)=>st.anims.map(a=>'<g transform="translate('+(tiles[i].x+a.x*1.2).toFixed(1)+' '+(tiles[i].y+a.y*1.2).toFixed(1)+') scale('+(a.k*1.2).toFixed(3)+')">'+blades()+'</g>').join('')).join('');
- collectAmbient();buildNumbers()}
+ collectAmbient();buildNumbers();freezeWorld()}
  // Figuren und Bauten in Teilebenen: nur die Ebene, die sich wirklich geändert hat, wird neu aufgebaut.
  // (Ein Marsch baut nur die Armeen neu, ein Wurf gar nichts, eine neue Siedlung Häuser und Arbeiter.)
  if(!el('pArmy')){el('pieces').innerHTML='<g id="pArmy"></g><g id="pFleet"></g><g id="pFight" pointer-events="none"></g><g id="pMarks"></g><g id="pFly" pointer-events="none"></g>';pieceKeys={}}
@@ -2791,7 +2868,8 @@ function drawMap(){
 // Schiffe und Mühlen laufen im selben Takt, auch während der Kamerafahrt.
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function collectAmbient(){ambient=[...el('ships').querySelectorAll('.mill-blades,.ship-bob')].map((n,i)=>{const m=/translate\(([-\d.]+)[ ,]+([-\d.]+)/.exec(n.parentNode.getAttribute('transform')||'')||[0,0,0];return {n,x:+m[1],y:+m[2],mill:n.classList.contains('mill-blades'),ph:i*1.7}})}
-function stepAmbient(t){if(calmMotion.matches||t-lastAmbient<49)return;lastAmbient=t;const vw=view.w/2+60,vh=view.h/2+80;
+// Nur während des kurzen Zoomens stehen sie still, damit der Zoom nicht stockt.
+function stepAmbient(t){if(calmMotion.matches||t-lastAmbient<49||t-lastZoomMove<100)return;lastAmbient=t;const vw=view.w/2+60,vh=view.h/2+80;
  for(const a of ambient){if(Math.abs(a.x-cam.x)>vw||Math.abs(a.y-cam.y)>vh)continue;
   if(a.mill){a.n.setAttribute('transform','rotate('+((t*.0225+a.ph*40)%360).toFixed(1)+')')}
   else{const b=Math.sin(t*.00137+a.ph);a.n.setAttribute('transform','translate(0 '+(b*-1.25-1.25).toFixed(2)+') rotate('+(b*.7+.7).toFixed(2)+' 0 8)')}}}
@@ -2813,7 +2891,8 @@ function sortFolk(){
  }
 }
 function updateActors(time,all=false){
- const swingNow=all||time-lastSwing>=31;
+ // Während der Kamerafahrt ruhen die kleinen Werkzeugbewegungen; laufende Figuren gehen weiter.
+ const swingNow=all||time-lastSwing>=31&&time-lastCamMove>120;
  if(swingNow)lastSwing=time;
  let moved=false;
  for(const person of people){const {node,body,tool,cargo,tile:t,v,j,spot,key}=person;
@@ -2861,14 +2940,18 @@ function startCamera(){resetCam();if(seafaring()&&!isPhone)return;cam.z=Math.min
 function clampCam(){const mx=mapWidth+60,my=mapHeight+60;cam.x=Math.min(mx,Math.max(-mx,cam.x));cam.y=Math.min(my,Math.max(-my,cam.y))}
 const mapMargin=200;
 const mapLayers=[el('sea'),el('life'),el('fx')];
-// Die Karte hat eine feste Zeichenauflösung. Im Zoom bewegt der Browser die
-// fertigen Ebenen gemeinsam. Beschriftungen und Häuser skalieren um ihren Anker.
-const mapScale=Math.min(1.4,2/(window.devicePixelRatio||1));
+// Zeichenauflösung der Karte in Pixeln je Karteneinheit. Während Zoom und Kamerafahrt bleibt sie stehen, der Browser verschiebt und
+// vergrössert nur die fertigen Ebenen (flüssig). Sobald die Kamera ruht, wird einmal in der Auflösung der aktuellen Zoomstufe
+// gezeichnet: Figuren, Gebäude und Gelände sind dann in jeder Stufe pixelgenau scharf.
+let mapScale=1,lastCamMove=0,lastZoomMove=0,camKey='',camZ=1,roadRes=0;
 const mapScene=el('mapScene'),numbersLayer=el('numbers');
-let homeTransform='',numberTransform='',iconScale=0;
-function positionIcon(node,x,y){
+let homeTransform='',numberTransform='',iconScale=0,homeRes=1,numberRes=1;
+// Häuser und Zahlen sind eigene kleine Flächen. homeRes/numberRes: Pixel je Einheit, in denen sie gezeichnet sind.
+function positionIcon(node,x,y,size,res){
+ node._at=[x,y,size];
  node.style.left=(x+mapWidth+mapMargin)*mapScale+'px';
- node.style.top=(y+mapHeight+mapMargin)*mapScale+'px'
+ node.style.top=(y+mapHeight+mapMargin)*mapScale+'px';
+ node.style.width=node.style.height=size*res+'px'
 }
 function buildNumbers(){
  numbersLayer.replaceChildren();
@@ -2877,20 +2960,54 @@ function buildNumbers(){
   const node=document.createElementNS('http://www.w3.org/2000/svg','svg');
   node.setAttribute('viewBox','-18 -18 36 36');
   node.innerHTML=numberToken(tile);
-  positionIcon(node,tile.x,tile.y+80);
+  positionIcon(node,tile.x,tile.y+80,36,numberRes);
   node.style.transform=numberTransform;
   numbersLayer.appendChild(node)
  }
 }
+const iconFactor=scale=>Math.max(1,1.25/scale);
+const homeGrow=scale=>Math.min(isPhone?1.7:1.5,Math.sqrt(iconFactor(scale)));
+const tokenGrow=scale=>Math.min(isPhone?1.9:1.7,Math.pow(iconFactor(scale),.55));
+// Zeichnet alle Kartenebenen in der angegebenen Auflösung neu (einmalig, nicht pro Bild).
+function setMapScale(res){
+ mapScale=res;
+ homeRes=res*homeGrow(res);numberRes=res*tokenGrow(res);iconScale=0;
+ const width=2*(mapWidth+mapMargin),height=2*(mapHeight+mapMargin);
+ for(const layer of mapLayers){
+  layer.style.width=width*res+'px';
+  layer.style.height=height*res+'px'
+ }
+ el('seaLow').style.width=width*res+'px';el('seaLow').style.height=height*res+'px';
+ for(const {node} of homeNodes.values())positionIcon(node,...node._at,homeRes);
+ for(const node of numbersLayer.children)positionIcon(node,...node._at,numberRes)
+}
+// Sehr grosse Ebenen begrenzen, damit auch Handys mit dreifacher Pixeldichte genug Speicher haben.
+function sharpScale(scale){
+ const longest=2*(Math.max(mapWidth,mapHeight)+mapMargin)*(window.devicePixelRatio||1);
+ return Math.min(scale,16000/longest)
+}
+const cameraBusy=()=>!!(zoomGoal||camFly||fling||pinchPending||pointers.size>1||panKeys.size||panVel.x||panVel.y);
+function sharpenMap(t){
+ const want=sharpScale(base*cam.z);
+ if(Math.abs(want/mapScale-1)<.001||cameraBusy()||t-lastCamMove<130)return;
+ mapScene.classList.remove('quick');
+ setMapScale(want);applyView()
+}
+// Entfernt sich der Zoom weit von der gezeichneten Auflösung, übernimmt unterwegs das fertige Kartenbild, und nur Figuren, Häuser und
+// Strassen werden gröber neu gezeichnet. Das kostet einen Bruchteil einer ganzen Karte und ist höchstens alle paar Zoomstufen nötig.
+function refitMoving(scale){
+ const off=scale/mapScale;if(!lowReady||off<5&&off>.6)return;
+ const goal=base*(zoomGoal?zoomGoal.z:camFly?camFly.z1:cam.z);
+ mapScene.classList.add('quick');
+ setMapScale(sharpScale(off>1?Math.min(goal,scale*1.5):Math.max(goal,scale/2.5)))
+}
 function scaleIcons(scale){
  if(iconScale===scale)return;
  iconScale=scale;
- const factor=Math.max(1,1.25/scale);
- const homeScale=Math.min(isPhone?1.7:1.5,Math.sqrt(factor));
- const tokenScale=Math.min(isPhone?1.9:1.7,Math.pow(factor,.55));
- // Die SVG-Flächen haben drei Pixel je Karteneinheit. Der Anker liegt beim Haus am Fuss, bei der Zahl in der Mitte.
- const homes='scale('+homeScale*mapScale/3+') translate(-50%,-75%)';
- const numbers='scale('+tokenScale*mapScale/3+') translate(-50%,-50%)';
+ const factor=iconFactor(scale);
+ // Der Anker liegt beim Haus am Fuss, bei der Zahl in der Mitte.
+ const homes='scale('+homeGrow(scale)*mapScale/homeRes+') translate(-50%,-75%)';
+ const numbers='scale('+tokenGrow(scale)*mapScale/numberRes+') translate(-50%,-50%)';
  if(homes!==homeTransform){
   homeTransform=homes;
   for(const {node} of homeNodes.values())node.style.transform=homes
@@ -2899,8 +3016,11 @@ function scaleIcons(scale){
   numberTransform=numbers;
   for(const node of numbersLayer.children)node.style.transform=numbers
  }
+ // Strassenbreite nur anpassen, wenn ohnehin neu gezeichnet wird: Jede Änderung zeichnet alle Strassen neu.
+ if(roadRes===mapScale)return;
+ roadRes=mapScale;
  const roads=el('pRoads');
- const roadScale=Math.min(isPhone?2:1.8,Math.pow(factor,.6)).toFixed(2);
+ const roadScale=Math.min(isPhone?2:1.8,Math.pow(iconFactor(mapScale),.6)).toFixed(2);
  if(roads.style.getPropertyValue('--rs')!==roadScale)roads.style.setProperty('--rs',roadScale)
 }
 function setCamera(){
@@ -2910,22 +3030,26 @@ function setCamera(){
  base=Math.min(area.w/(2*mapWidth+(sea?320:200)),area.h/(2*mapHeight+(sea?295:210)));
  const width=2*(mapWidth+mapMargin),height=2*(mapHeight+mapMargin);
  const box=[-width/2,-height/2,width,height].join(' ');
- for(const layer of mapLayers){
-  layer.style.width=width*mapScale+'px';
-  layer.style.height=height*mapScale+'px';
-  if(layer.getAttribute('viewBox')!==box)layer.setAttribute('viewBox',box)
- }
+ for(const layer of mapLayers)if(layer.getAttribute('viewBox')!==box)layer.setAttribute('viewBox',box);
+ clampCam();setMapScale(sharpScale(base*cam.z));
  applyView()
 }
 function applyView(){
  if(!area.w||!area.h)return;
- const scale=base*cam.z,ratio=scale/mapScale;
+ const scale=base*cam.z;
+ refitMoving(scale);
+ const ratio=scale/mapScale;
  view.w=area.w/scale;
  view.h=area.h/scale;
  clampCam();
- const x=area.w/2-(cam.x+mapWidth+mapMargin)*scale;
- const y=area.h/2-(cam.y+mapHeight+mapMargin)*scale;
- mapScene.style.transform='translate('+x+'px,'+y+'px) scale('+ratio+')';
+ let x=area.w/2-(cam.x+mapWidth+mapMargin)*scale;
+ let y=area.h/2-(cam.y+mapHeight+mapMargin)*scale;
+ const key=cam.x+' '+cam.y+' '+cam.z;
+ if(key!==camKey){camKey=key;lastCamMove=performance.now();if(cam.z!==camZ){camZ=cam.z;lastZoomMove=lastCamMove}}
+ // In Originalgrösse auf ganze Bildpunkte einrasten, sonst verwischt der Browser die Kanten.
+ const exact=Math.abs(ratio-1)<1e-6,dpr=window.devicePixelRatio||1;
+ if(exact){x=Math.round(x*dpr)/dpr;y=Math.round(y*dpr)/dpr}
+ mapScene.style.transform='translate('+x+'px,'+y+'px)'+(exact?'':' scale('+ratio+')');
  scaleIcons(scale);
  zoomText()
 }
@@ -2988,6 +3112,7 @@ function animate(t){
  if(fling){panScreen(fling.x*dt,fling.y*dt);const k=Math.exp(-dt*4.2);fling.x*=k;fling.y*=k;if(Math.hypot(fling.x,fling.y)<20)fling=null}
  if(zoomGoal)stepZoom(dt);
  if(warAnim)stepWar(t);if(camFly)stepCamFly(t);
+ sharpenMap(t);
 
  if(!document.hidden&&!menuOpen){
   if(t-lastActors>=15){lastActors=t;updateActors(t)}
