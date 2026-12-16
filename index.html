@@ -1099,7 +1099,7 @@ function balancedLand(n){const w=[4,3,4,4,3],exact=w.map(x=>x*n/18),cnt=exact.ma
 function generateMap(radius,sea=false,shape='hex'){
  buildGeometry(radius,shape);
  const N=tiles.length,deserts=radius===2?1:radius===3?2:3;
- const pool=[0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4],numPool=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
+ const pool=[0,0,0,0,1,1,1,2,2,2,2,3,3,3,3,4,4,4],calmPool=[2,3,3,4,4,5,5,9,9,10,10,11,11,12];
  const fill=(base,n)=>{const out=[];while(out.length+base.length<=n)out.push(...base);return out.concat(shuffle(base.slice()).slice(0,n-out.length))};
  const {water,routes}=sea?seaLayout():{water:new Map(),routes:[]};
  let layout=null;
@@ -1108,8 +1108,10 @@ function generateMap(radius,sea=false,shape='hex'){
  const ordinary=N-deserts-water.size-gold;
  const ground=shuffle([...balancedLand(ordinary),...Array(deserts).fill(5),...Array(gold).fill(GOLD_VEIN)]);
  const kinds=tiles.map(t=>water.has(t.id)?water.get(t.id):ground.pop());
- const land=tiles.map(t=>t.id).filter(id=>kinds[id]<5),nums=fill(numPool,land.length);
- const reds=shuffle(nums.filter(isRed)),rest=shuffle(nums.filter(n=>!isRed(n))),redTiles=new Set();
+ const land=tiles.map(t=>t.id).filter(id=>kinds[id]<5),redCount=Math.floor(land.length*4/18);
+ // Rote Zahlen im festen Verhältnis zu den Rohstofffeldern an Land: 4 auf 18 wie im Klassiker, abgerundet. Wasser, Fisch, Wal, Gold
+ // und Wüste zählen nicht mit. 6 und 8 kommen gleich oft vor, bei ungerader Zahl entscheidet das Los über die letzte.
+ const first=sample([6,8]),reds=shuffle(Array.from({length:redCount},(_,i)=>i%2?14-first:first)),rest=shuffle(fill(calmPool,land.length-redCount)),redTiles=new Set();
  for(const id of shuffle(land.slice())){if(redTiles.size===reds.length)break;if(tiles[id].adj.every(a=>!redTiles.has(a)))redTiles.add(id)}
  if(redTiles.size<reds.length)continue;
  const numbers=Array(N).fill(0);let ri=0,oi=0;for(const id of land)numbers[id]=redTiles.has(id)?reds[ri++]:rest[oi++];
