@@ -344,6 +344,9 @@ body.phone.veil .header-actions #newgame::before{content:'';width:18px;height:12
 .suptroops{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .suptroops span{display:grid;justify-items:center;gap:1px;padding:6px 3px;border-radius:8px;background:#ebe2c8;text-align:center}
 .suptroops small{font-size:10.5px;line-height:1.15;color:#5d5547;overflow-wrap:anywhere;hyphens:auto}
+
+/* Ruhezustand auf dem Handy: auch das Glimmen und Blinken hält an. */
+body.resting *{animation-play-state:paused!important}
 </style></head><body><div id="startup" style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:#183b35;color:#fff3d1;font:17px/1.5 Georgia;padding:24px"><strong style="font-size:30px">Fünfmark</strong><span id="startupText">Spiel wird geladen …<br>Falls diese Ansicht stehen bleibt, die HTML-Datei herunterladen und direkt in einem Browser mit JavaScript öffnen.</span></div><script>
 window.addEventListener('error',function(event){
 const status=document.getElementById('startupText');
@@ -2928,7 +2931,23 @@ function drawMap(){
 const calmMotion=matchMedia('(prefers-reduced-motion: reduce)');
 function collectAmbient(){ambient=[...el('ships').querySelectorAll('.mill-blades,.ship-bob')].map((n,i)=>{const m=/translate\(([-\d.]+)[ ,]+([-\d.]+)/.exec(n.parentNode.getAttribute('transform')||'')||[0,0,0];return {n,x:+m[1],y:+m[2],mill:n.classList.contains('mill-blades'),ph:i*1.7}})}
 // Nur während des kurzen Zoomens stehen sie still, damit der Zoom nicht stockt.
-function stepAmbient(t){if(calmMotion.matches||t-lastAmbient<49||t-lastZoomMove<100)return;lastAmbient=t;const vw=view.w/2+60,vh=view.h/2+80;
+// Handy: Jede kleine Bewegung lässt das iPhone die Karte neu zeichnen, das kostet Strom und macht warm. Darum laufen Werkzeuge, Schiffe
+// und Mühlen dort im gemeinsamen Takt (11-mal statt bis zu 60-mal je Sekunde). Nach 20 Sekunden ohne Berührung und ohne Spielzug ruhen
+// sie ganz (resting), bis wieder etwas geschieht.
+const REST_AFTER=20000,SOUND_REST=12000;
+let lastWake=performance.now(),resting=false,lastSound=0;
+function wakeUp(){lastWake=performance.now();if(resting){resting=false;document.body.classList.remove('resting')}}
+function checkRest(t){
+ if(!isPhone){if(resting)wakeUp();return}
+ const busy=cameraBusy()||deliver.size||warBusy();
+ if(busy)wakeUp();
+ else if(!resting&&t-lastWake>REST_AFTER){resting=true;document.body.classList.add('resting')}
+ // Ein laufender Tonkanal hält die Audio-Hardware wach, auch wenn nichts zu hören ist.
+ if(audio.ctx?.state==='running'&&!music.source&&!playingEffects.size&&t-lastSound>SOUND_REST){lastSound=t;audio.ctx.suspend().catch(()=>{})}
+}
+for(const type of ['pointerdown','keydown','wheel'])document.addEventListener(type,wakeUp,{passive:true,capture:true});
+const tick=()=>isPhone?90:31;
+function stepAmbient(t){if(calmMotion.matches||resting||t-lastAmbient<(isPhone?90:49)||t-lastZoomMove<100)return;lastAmbient=t;const vw=view.w/2+60,vh=view.h/2+80;
  for(const a of ambient){if(Math.abs(a.x-cam.x)>vw||Math.abs(a.y-cam.y)>vh)continue;
   if(a.mill){a.n.setAttribute('transform','rotate('+((t*.0225+a.ph*40)%360).toFixed(1)+')')}
   else{const b=Math.sin(t*.00137+a.ph);a.n.setAttribute('transform','translate(0 '+(b*-1.25-1.25).toFixed(2)+') rotate('+(b*.7+.7).toFixed(2)+' 0 8)')}}}
@@ -2951,7 +2970,7 @@ function sortFolk(){
 }
 function updateActors(time,all=false){
  // Während der Kamerafahrt ruhen die kleinen Werkzeugbewegungen; laufende Figuren gehen weiter.
- const swingNow=all||time-lastSwing>=31&&time-lastCamMove>120;
+ const swingNow=all||!resting&&time-lastSwing>=tick()&&time-lastCamMove>120;
  if(swingNow)lastSwing=time;
  let moved=false;
  for(const person of people){const {node,body,tool,cargo,tile:t,v,j,spot,key}=person;
@@ -2969,6 +2988,8 @@ function updateActors(time,all=false){
    continue
   }
  if(!all&&offscreen)continue;
+  // Umherstreifende Banditen: auf dem Handy im selben Takt wie die Werkzeuge.
+  if(!h&&!all&&isPhone&&!swingNow)continue;
  const x0=h?h.x-t.x:0,y0=h?h.y-t.y:0,dx=spot?spot[0]:h?x0*.38+(j?4:-4):-18+j*32,dy=spot?spot[1]:h?y0*.38+(j?4:-4):4;
  const age=queue?.length?time-queue[0]:-1,going=age>=1500&&age<5000,rest=age>=5000&&age<5600,back=age>=5600&&age<9300;
  const progress=going?ease((age-1500)/3500):rest?1:back?1-ease((age-5600)/3700):0;
@@ -3191,9 +3212,10 @@ function animate(t){
  sharpenMap(t);
 
  if(!document.hidden&&!menuOpen){
-  if(t-lastActors>=15){lastActors=t;updateActors(t)}
+  if(t-lastActors>=(isPhone?30:15)){lastActors=t;updateActors(t)}
   stepAmbient(t)
  }
+ if(!document.hidden)checkRest(t);
  requestAnimationFrame(animate)
 }
 function mini(id,box='0 0 25 25'){return '<svg viewBox="'+box+'" aria-hidden="true"><use href="#'+id+'"/></svg>'}
@@ -4028,7 +4050,7 @@ function scheduleAI(){clearTimeout(aiTimer);if(menuOpen||s.phase==='won'||(net&&
 function pickDialog(){const c=s.pick.cards;dialog('Buchdruck','<p>Wähle eine der beiden Karten. Die andere wird zurück in den Stapel gemischt.</p><div class="links pick-cards">'+c.map((k,i)=>'<button class="action" data-keep="'+i+'"><b>'+cardNames[k]+'</b><br><small>'+cardHelp[k]+'</small></button>').join('')+'</div>',true,'pick');
  el('dBody').querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{closeDialog();command({type:'keep',i:+b.dataset.keep})})}
 function refresh(){
- if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
+ wakeUp();if(menuOpen)return;configureMap(s.map);updateStock();el('ratTab').classList.toggle('turn',canAct()&&el('panel').classList.contains('hidden'));
  {const tc=el('tradeCard'),o=s.trade,me=viewer(),open=!!o,forMe=open&&o.from!==me&&me>=0&&me<s.count&&!o.res?.[me];tc.classList.toggle('offer',forMe||open&&o.from===me);
   el('tradeCardSub').textContent=forMe?who(o.from)+' bietet etwas an':open&&o.from===me?'dein Angebot liegt auf dem Tisch':open?'Handel läuft am Tisch':canAct()&&s.phase==='action'?'mit Mitspielern und Bank':'Kurse und Lager ansehen'}if(rollsOpen)renderRolls();winStats();stealFx();gainFx();cultureFx();
  if(!net&&s.cfg.kind==='local'){let next=decision();if(s.trade){const q=s.cfg.seats.findIndex((h,i)=>!h.ai&&i!==s.trade.from&&!s.trade.res[i]);if(q>=0)next=q}
@@ -4880,6 +4902,7 @@ const playingEffects=new Set();
 let effectSession=0;
 function soundContext(resume=true){
  if(!audio.on)return null;
+ lastSound=performance.now();
  try{
   if(!audio.ctx){
    const Context=window.AudioContext||window.webkitAudioContext;
