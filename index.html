@@ -302,21 +302,26 @@ body.gap{--sab:0px}
 /* Liegt die Seite als Home-Bildschirm-App unter der Statusleiste, zeichnet iOS dort einen Schleier, der rund 30 Punkte weiter reicht als die
    Leiste selbst. Der ganze Inhalt rückt so weit nach unten, dass nichts mehr darunter liegt. */
 body.veil{--sat:calc(env(safe-area-inset-top) + 32px)}
+/* Beginnt die Seite unter der Statusleiste, lässt sich der Schleier ganz abschalten: Liegt am oberen Rand ein fixiertes, einfarbiges
+   Element (mindestens 90 % breit, höher als 10 px), verlängert iOS dessen Farbe in die Statusleiste und zeichnet keinen Schleier.
+   Dieses Element ist die leere Kopfzeile. Höhe, position:fixed und die deckende Farbe hier nicht ändern. */
+body.veil.below{--sat:12px}
+body.phone.veil header{position:fixed;top:0;left:0;right:0;width:100%;z-index:1;background:#142d30}
 body.gap.phone .hud{background:#163437}
 /* Home-Bildschirm-App: Im Schleier lässt sich nichts gut lesen. Die Kopfzeile bleibt dort leer, dafür entfällt ihre eigene Zeile:
    Ton, Regeln und Menü schweben als runde Knöpfe rechts unter der Rohstoffleiste auf der Karte (Spalte, die Karten und Tipps freilassen). */
 body.phone.veil header{height:var(--sat);padding-top:0;padding-bottom:0;border-bottom:0}
-body.phone.veil main{height:calc(100dvh - var(--sat))}
+body.phone.veil main{height:calc(100dvh - var(--sat));margin-top:var(--sat)}
 /* Das Wappen steht als Erstes in der Rohstoffleiste, vor den Rohstoffen. */
-body.phone.veil #stockStrip{padding-left:40px}
+body.phone.veil #stockStrip{left:0;right:0;border-width:0 0 1px;border-radius:0 0 16px 16px;background:#142d30;padding:0 10px 6px 46px}
 body.phone #stockStrip.closed{align-items:center}
 body.phone #stockStrip.closed #stockToggle{align-self:center}
 /* Gezeichneter Pfeil: Das Schriftzeichen macht iOS zu einem blauen Emoji. */
 #stockStrip .hp-arrow{flex:none;display:inline-block;width:7px;height:9px;font-size:0;background:#f0cf7a;clip-path:polygon(0 0,100% 50%,0 100%)}
-body.phone.veil .brand{position:fixed;z-index:1;top:calc(var(--sat) + 8px);left:14px;width:27px;height:28px;font-size:0;gap:0;pointer-events:none}
+body.phone.veil .brand{position:fixed;z-index:1;top:var(--sat);left:14px;width:27px;height:28px;font-size:0;gap:0;pointer-events:none}
 body.phone.veil .brand svg{width:25px;height:28px}
 body.phone.veil:has(#tip:not([hidden])) .brand{display:none}
-body.phone.veil #stockStrip{top:3px}
+body.phone.veil #stockStrip{top:0}
 body.phone.veil .header-actions{position:fixed;z-index:1;top:calc(var(--sat) + var(--striph,0px) + 12px);right:8px;display:flex;flex-direction:column-reverse;gap:8px}
 body.phone.veil .header-actions #soundBtn,body.phone.veil .header-actions #rules,body.phone.veil .header-actions #newgame{display:grid;place-items:center;place-content:center;width:42px;height:42px;min-height:0;padding:0;border:1px solid #7b8e6b;border-radius:50%;background:rgba(17,40,43,.9);color:#f6edd9;box-shadow:0 3px 10px #0004}
 body.phone.veil .header-actions #rules,body.phone.veil .header-actions #newgame{font-size:0}
@@ -347,6 +352,9 @@ body.phone.veil .header-actions #newgame::before{content:'';width:18px;height:12
 
 /* Ruhezustand auf dem Handy: auch das Glimmen und Blinken hält an. */
 body.resting *{animation-play-state:paused!important}
+
+/* Hauptmenü ohne Schleier: oben in der Farbe beginnen, die iOS in die Statusleiste verlängert, sonst entsteht eine Kante. */
+body.veil.below .menu-screen{background:linear-gradient(#10292c,#10292c00 150px),radial-gradient(ellipse at 50% 25%,#2b5651f0,#10292cf7 70%),#10292c}
 </style></head><body><div id="startup" style="position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;background:#183b35;color:#fff3d1;font:17px/1.5 Georgia;padding:24px"><strong style="font-size:30px">Fünfmark</strong><span id="startupText">Spiel wird geladen …<br>Falls diese Ansicht stehen bleibt, die HTML-Datei herunterladen und direkt in einem Browser mit JavaScript öffnen.</span></div><script>
 window.addEventListener('error',function(event){
 const status=document.getElementById('startupText');
@@ -3022,6 +3030,7 @@ const homeApp=()=>navigator.standalone===true||navigator.standalone!==undefined&
 function fitStandalone(){
  const upright=homeApp()&&innerHeight>innerWidth,behind=safeProbe.offsetHeight>=20,short=screen.height-innerHeight>=30;
  document.body.classList.toggle('veil',upright&&(behind||short));
+ document.body.classList.toggle('below',upright&&!behind&&short);
  document.body.classList.toggle('gap',upright&&behind&&short)
 }
 // Handy: in der zugeklappten Leiste nur der Vorname («Spieler 2» bleibt ganz), ausser zwei Spieler heissen gleich.
