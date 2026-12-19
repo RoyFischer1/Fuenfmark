@@ -3258,7 +3258,7 @@ const AI_CULT={french:{units:['foot','spear','bow'],aggr:1,cards:1.6},english:{r
  german:{units:['foot','spear','bow'],aggr:1,mark:1.5,city:1.15},norse:{res:{0:1.1},units:['foot','spear','bow'],aggr:1.45},
  persia:{res:{1:1.1,3:1.1,4:1.1},units:['bow','foot','spear'],aggr:1.05,cards:1.3,city:.7},byz:{res:{5:1.5},units:['foot','spear','bow'],aggr:1,mark:1},
  rus:{res:{0:1.3},units:['spear','foot','bow'],aggr:.85,village:1},steppe:{units:['foot','bow','spear'],aggr:1.45},
- italy:{port:1.6,units:['bow','spear','foot'],aggr:.95,mark:.95,res:{4:1.25,3:1.1}},japan:{units:['foot','spear','bow'],aggr:1.1,mark:.9},china:{units:['spear','bow','foot'],aggr:.85,city:1.05}};
+ italy:{port:1.6,units:['bow','spear','foot'],aggr:.95,mark:.95},japan:{units:['foot','spear','bow'],aggr:1.1,mark:.9},china:{units:['spear','bow','foot'],aggr:.85,city:1.05}};
 const AIW={city:1.3};
 // Günstigster einzelner Banktausch aus dem Überschuss sur für die Ware j (use: abgegebene Karten).
 function oneTrade(p,sur,j){const rt=[0,1,2,3,4].map(x=>rate(p,x)),av=[0,1,2,3,4].filter(x=>x!==j&&sur[x]>0);if(sur[GOLD]>0)return {type:'bank',i:GOLD,j,use:[GOLD]};
@@ -3405,7 +3405,7 @@ function aiMoveFull(){
  if(ready('roads')&&candidates('road').length&&(g==='road'||g==='village'))a={type:'play',k:'roads'};
  else if(ready('plenty')&&total(s.bank.slice(0,names.length))>=2){const rs=[];const h2=hand.slice();for(let n=0;n<2;n++){const r=[0,1,2,3,4].filter(i=>s.bank[i]>rs.filter(x=>x===i).length).sort((i,j)=>(need[j]-h2[j])-(need[i]-h2[i]))[0];rs.push(r);h2[r]++}a={type:'play',k:'plenty',rs}}
  else if(ready('monopoly')){const r=bestResource(p),others=s.bags.reduce((n,b,i)=>i===p?n:n+b[r],0);if(others>=3)a={type:'play',k:'monopoly',rs:[r]}}
- else if(war()&&ready('knight')&&recruitSpots(p).length&&unitCount(p)+2<=UNIT_CAP&&!(isCul(p,'italy')&&(hand[4]<1||!aiEasy(p)&&g==='city'&&hand[4]-need[4]<1&&candidates('city').length)))a={type:'play',k:'knight'};
+ else if(war()&&ready('knight')&&recruitSpots(p).length&&unitCount(p)+2<=UNIT_CAP&&!(isCul(p,'italy')&&hand[4]<1))a={type:'play',k:'knight'};
  else if(war()&&ready('bribe')&&tiles[s.bandit].vs.some(v=>s.homes[v]?.p===p))a={type:'play',k:'bribe'};
  else if(!war()&&ready('knight')&&(tiles[s.bandit].vs.some(v=>s.homes[v]?.p===p)||s.knights[p]+1>=Math.max(3,...s.knights.filter((_,i)=>i!==p))))a={type:'play',k:'knight'}}
  if(!a&&markSpots(p).length&&enough(hand,MARK_COST)){const prod=production(p),id=best(markSpots(p),v=>vertices[v].ts.reduce((n,i)=>n+PIPS(tiles[i].n||0),0));a={type:'build',k:'landmark',id,ware:prod.slice(0,5).indexOf(Math.max(...prod.slice(0,5)))}}
@@ -3657,10 +3657,10 @@ function aiWar(p){if(!war()||s.phase!=='action')return null;const hand=s.bags[p]
  if(idle&&enough(hand,recipes.road)&&candidates('road').length){const dist=enemyDistance(p);const e=best(candidates('road'),e=>-Math.min(dist[e.a]??99,dist[e.b]??99)+Math.random()*.1);if(e)return {type:'build',k:'road',id:e.id}}
  // 5) Rekrutieren: normal nur mit Überschuss; beim Plündern oder gegen den Spitzenreiter gezielt
  const total0=total(hand),need=(()=>{const g=aiGoal(p);return g?goalCost(g,p):bag()})(),uc0=unitCount(p);
- const SX=cultOn()&&isCul(p,'italy')&&!aiEasy(p)?{rt:4,rt2:4,min:12}:warStyle(p)||{};const want=I.k==='normal'?(uc0<I.cap&&total0>=(SX.rt??6)||uc0<(SX.min??4)&&Math.random()<.35):uc0<I.cap&&(I.k==='stop'||total0>=4||uc0<6);
+ const SX=warStyle(p)||{};const want=I.k==='normal'?(uc0<I.cap&&total0>=(SX.rt??6)||uc0<(SX.min??4)&&Math.random()<.35):uc0<I.cap&&(I.k==='stop'||total0>=4||uc0<6);
  if(uc0+2<=UNIT_CAP&&want){const spots=recruitSpots(p);if(spots.length){
   const front=best(spots,v=>{const d=pathStep(p,v.id,w=>isTarget(w),8);return (s.homes[v.id]?.p===p?2:0)+(d?3:0)+Math.random()});
-  const ar=Object.values(s.armies).filter(x=>x.p===p),fe=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='foot').length,0),bw=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='bow').length,0),order=isCul(p,'italy')&&!aiEasy(p)?(bw<uc0/3?['bow','foot','spear']:['foot','bow','spear']):uc0<4?['spear','foot','bow']:bw<uc0/4?['bow','foot','spear']:fe<uc0/2?['foot','spear','bow']:['foot','spear','bow'].sort(()=>Math.random()-.5);
+  const ar=Object.values(s.armies).filter(x=>x.p===p),fe=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='foot').length,0),bw=ar.reduce((n,x)=>n+x.units.filter(u=>u.t==='bow').length,0),order=uc0<4?['spear','foot','bow']:bw<uc0/4?['bow','foot','spear']:fe<uc0/2?['foot','spear','bow']:['foot','spear','bow'].sort(()=>Math.random()-.5);
   for(const k of order){const c=unitCost(k,p),after=hand.map((x,i)=>x-(c[i]||0));if(!after.every(x=>x>=0))continue;
    if(I.k==='stop'||I.k==='raid'&&uc0<6||total0>=(SX.rt2??7)||missing(after,need)<=missing(hand,need))return {type:'recruit',k,id:front.id}}}}
  return null}
